@@ -273,3 +273,50 @@ label.field > input, label.field > textarea, label.field > select { display: blo
   .chat-head .ctl > * { flex: none; }
   .grid3 { grid-template-columns: 1fr; }
 }
+
+/* ---------- avisos, janela de 24 h e modelos ---------- */
+.notice { display: flex; align-items: center; gap: 12px; padding: 10px 18px; background: var(--danger-soft); color: var(--danger); border-bottom: 1px solid var(--line); font-size: 14px; }
+.notice a, .notice button { margin-left: auto; white-space: nowrap; }
+.window-bar { display: flex; align-items: center; gap: 12px; padding: 10px 18px; background: #f6e5b8; color: #5c3f00; border-top: 1px solid var(--line); font-size: 14px; }
+.window-bar button { margin-left: auto; white-space: nowrap; }
+@media (prefers-color-scheme: dark) { .window-bar { background: #4a3a10; color: #f0cf7a; } }
+.tpl-panel { padding: 12px 18px 14px; background: var(--surface); border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; max-height: 46vh; overflow-y: auto; }
+.tpl-panel .tpl-head { display: flex; align-items: center; gap: 8px; }
+.tpl-panel .tpl-head b { flex: 1; }
+.tpl-preview { white-space: pre-wrap; background: var(--out); border-radius: 12px; padding: 8px 12px; }
+.tpl-vars { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; }
+
+/* ---------- janelas (modal) ---------- */
+.modal { position: fixed; inset: 0; background: #000a; display: flex; align-items: center; justify-content: center; z-index: 60; padding: 16px; }
+.modal-box { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); width: min(580px, 100%); max-height: 92vh; overflow-y: auto; padding: 22px 24px; }
+.modal-box h2 { font-size: 19px; font-weight: 600; margin-bottom: 4px; }
+.modal-box .row.end { justify-content: flex-end; margin-top: 18px; }
+.qr-box { display: flex; flex-direction: column; align-items: center; gap: 10px; margin: 14px 0 6px; }
+.qr-box img { width: 264px; height: 264px; background: #fff; padding: 8px; border-radius: 12px; border: 1px solid var(--line); }
+.steps { margin: 8px 0 0; padding-left: 20px; }
+.steps li { margin: 6px 0; }
+.copy-row { display: flex; gap: 6px; align-items: center; margin: 4px 0 10px; }
+.copy-row code { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: var(--surface-2); padding: 7px 9px; border-radius: 6px; font-size: 13px; }
+details.help { margin-top: 12px; border: 1px solid var(--line); border-radius: var(--r-md); padding: 10px 14px; background: var(--surface-2); }
+details.help summary { cursor: pointer; font-weight: 500; }
+#toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 10px; font-size: 14px; z-index: 70; max-width: 90vw; }
+
+/* ---------- conexoes ---------- */
+.chan { display: flex; gap: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); padding: 14px 16px; margin: 10px 0; }
+.chan .strip.on { background: var(--ok); }
+.chan .strip.mid { background: var(--attn); }
+.chan .strip.off { background: var(--danger); }
+.chan .body { flex: 1; min-width: 0; }
+.chan h4 { margin: 0; font-size: 16px; font-weight: 600; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.chan .kv { display: grid; grid-template-columns: max-content 1fr; gap: 3px 14px; margin: 8px 0 10px; font-size: 14px; }
+.chan .kv dt { color: var(--muted); }
+.chan .kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.chan .actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.chan .actions button { font-size: 14px; padding: 5px 11px; }
+.chip.ok { background: #d6efe1; color: #14573a; }
+.chip.warn { background: #f6e5b8; color: #6b4a00; }
+.chip.bad { background: var(--danger-soft); color: var(--danger); }
+@media (prefers-color-scheme: dark) { .chip.ok { background: #1a4430; color: #8fe0b8; } .chip.warn { background: #4a3a10; color: #f0cf7a; } }
+table.tpls { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 8px; }
+table.tpls th, table.tpls td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.tpls small { display: block; max-width: 280px; }
