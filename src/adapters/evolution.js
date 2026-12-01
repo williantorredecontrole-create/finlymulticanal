@@ -4,6 +4,9 @@
 const baseUrl = () => (process.env.EVOLUTION_URL || '').replace(/\/+$/, '');
 const enc = encodeURIComponent;
 
+// Evolution travada nao pode prender o worker de campanhas: 25 s nas chamadas comuns, 60 s nas de midia.
+const timeoutFor = (path) => (/sendMedia|sendWhatsAppAudio|getBase64FromMediaMessage/.test(path) ? 60000 : 25000);
+
 async function call(path, { method = 'POST', body } = {}) {
   const res = await fetch(`${baseUrl()}${path}`, {
     method,
@@ -12,6 +15,7 @@ async function call(path, { method = 'POST', body } = {}) {
       apikey: process.env.EVOLUTION_API_KEY || '',
     },
     body: body ? JSON.stringify(body) : undefined,
+    signal: AbortSignal.timeout(timeoutFor(path)),
   });
 
   const text = await res.text();
@@ -111,7 +115,18 @@ export async function instanceState(instance) {
 
 export const logoutInstance = (instance) => call(`/instance/logout/${enc(instance)}`, { method: 'DELETE' });
 export const deleteInstance = (instance) => call(`/instance/delete/${enc(instance)}`, { method: 'DELETE' });
-export const restartInstance = (instance) => call(`/instance/restart/${enc(instance)}`, { method: 'PUT' });
+
+// Evolution v2.3.7 responde 404 em PUT /instance/restart/:instance; versoes antigas so aceitam PUT.
+// Tenta POST primeiro e cai para PUT se a rota nao existir (404/405).
+export async function restartInstance(instance) {
+  const path = `/instance/restart/${enc(instance)}`;
+  try {
+    return await call(path, { method: 'POST' });
+  } catch (e) {
+    if (e.status !== 404 && e.status !== 405) throw e;
+    return call(path, { method: 'PUT' });
+  }
+}
 
 // Aponta o webhook da instancia para o Finly (as versoes da Evolution usam rotas diferentes: tenta as duas).
 export async function setWebhook(instance, url) {
