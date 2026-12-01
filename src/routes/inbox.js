@@ -15,7 +15,7 @@ const bad = (res, msg) => res.status(400).json({ error: msg });
 
 const CONV_FIELDS =
   'id,status,unread_count,last_message_at,last_message_preview,assigned_to,channel_id,external_chat_id,' +
-  'team_id,last_inbound_at,contact:contacts(name,phone),channel:channels(id,name,type,driver),assignee:agents(id,name),team:teams(id,name)';
+  'team_id,last_inbound_at,awaiting_reply,contact:contacts(name,phone),channel:channels(id,name,type,driver),assignee:agents(id,name),team:teams(id,name)';
 
 router.get('/me', (req, res) => res.json({ agent: req.agent }));
 
@@ -41,6 +41,7 @@ async function unreadConversations() {
     .from('conversations')
     .select('id', { count: 'exact', head: true })
     .eq('status', 'open')
+    .eq('awaiting_reply', false)
     .gt('unread_count', 0);
   return count || 0;
 }
@@ -58,7 +59,13 @@ router.get('/inbox/conversations', async (req, res) => {
       .order('last_message_at', { ascending: false, nullsFirst: false })
       .limit(100);
 
-    query = filter === 'closed' ? query.eq('status', 'closed') : query.eq('status', 'open');
+    if (filter === 'waiting') {
+      // Disparos ainda sem resposta: so o administrador consulta (ficam fora do atendimento)
+      if (req.agent.role !== 'admin') return res.json({ items: [], unread_conversations: unread });
+      query = query.eq('awaiting_reply', true);
+    } else {
+      query = (filter === 'closed' ? query.eq('status', 'closed') : query.eq('status', 'open')).eq('awaiting_reply', false);
+    }
     if (filter === 'mine') {
       if (!req.agent.id) return res.json({ items: [], unread_conversations: unread });
       query = query.eq('assigned_to', req.agent.id);
