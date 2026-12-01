@@ -118,7 +118,19 @@ export async function getOrCreateConversation(channelId, jid, contactId) {
   return data;
 }
 
-async function touchConversation(conversationId, preview, inbound, at = new Date()) {
+// Conversa criada/reaberta por um disparo fica OCULTA (awaiting_reply) ate o cliente responder.
+// Continua visivel se o cliente falou ha pouco tempo ou se ja ha um atendente cuidando dela.
+const KEEP_VISIBLE_MS = 7 * 86400000;
+function campaignTouch(campaignId, conversation) {
+  if (!campaignId) return {};
+  if (conversation.awaiting_reply) return { awaiting_reply: true };
+  const lastIn = conversation.last_inbound_at ? new Date(conversation.last_inbound_at).getTime() : 0;
+  const recentlyActive = lastIn && Date.now() - lastIn <= KEEP_VISIBLE_MS;
+  const inService = conversation.status === 'open' && !!conversation.assigned_to;
+  return recentlyActive || inService ? {} : { awaiting_reply: true };
+}
+
+async function touchConversation(conversationId, preview, inbound, at = new Date(), extra = {}) {
   let unread = 0;
   if (inbound) {
     // mensagem recebida: soma 1 ao contador de nao lidas (enviar zera, sem precisar consultar)
@@ -133,6 +145,7 @@ async function touchConversation(conversationId, preview, inbound, at = new Date
       unread_count: unread,
       status: 'open',
       ...(inbound ? { last_inbound_at: at.toISOString() } : {}), // inicio da janela de 24 h
+      ...extra,
     })
     .eq('id', conversationId);
 }
@@ -266,7 +279,7 @@ async function sendAndRecord({ channel, conversation, base, preview, send, after
   const finish = () =>
     Promise.all([
       row && externalId ? finalizeOutbound(row, externalId) : row?.id ?? null,
-      touchConversation(conversation.id, preview, false),
+      touchConversation(conversation.id, preview, false, new Date(), campaignTouch(base.campaign_id, conversation)),
       afterSend ? Promise.resolve().then(afterSend).catch((e) => console.error('Pos-envio:', e.message)) : null,
     ]);
 
@@ -426,7 +439,7 @@ export async function sendMediaMessage({
 
   const [messageId] = await Promise.all([
     row && externalId ? finalizeOutbound(row, externalId) : row?.id ?? null,
-    touchConversation(conversation.id, previewFor(kind, text, name), false),
+    touchConversation(conversation.id, previewFor(kind, text, name), false, new Date(), campaignTouch(campaignId, conversation)),
     afterSend ? Promise.resolve().then(afterSend).catch((e) => console.error('Pos-envio:', e.message)) : null,
   ]);
   console.log(`[envio] midia(${kind}) total=${Date.now() - t0}ms canal=${evolutionMs}ms`);

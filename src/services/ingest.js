@@ -40,6 +40,13 @@ export async function ingestMessage(channel, m) {
 
   const optOut = !m.fromMe && !m.media && !!m.caption && isOptOut(m.caption);
 
+  // Cliente respondeu: a conversa (oculta desde o disparo) passa a aparecer no atendimento.
+  // Um simples SAIR/PARAR nao revela a conversa (nao ha o que atender).
+  if (!m.fromMe && !optOut && conversation.awaiting_reply) {
+    const { error } = await supabase.from('conversations').update({ awaiting_reply: false }).eq('id', conversation.id);
+    if (error) console.error('Nao foi possivel revelar a conversa:', error.message);
+  }
+
   // Cliente respondeu a uma campanha: direciona para a equipe da campanha
   if (!m.fromMe && !optOut) {
     routeCampaignReply(conversation.id).catch((e) => console.error('Direcionamento:', e.message));
