@@ -83,6 +83,7 @@
             <button data-f="unassigned">Sem dono</button>
             <button data-f="unread">Não lidas</button>
             <button data-f="closed">Encerradas</button>
+            <button data-f="waiting" id="fWaiting" hidden title="Disparos enviados que o cliente ainda não respondeu">Aguardando</button>
           </div>
           <select id="teamFilter" hidden aria-label="Filtrar por equipe"></select>
         </div>
@@ -170,6 +171,7 @@
   </div>
 </div>
 
+<script src="/assets/menu.js" defer></script>
 <script>
 const $ = (id) => document.getElementById(id);
 function el(tag, text, cls) {
@@ -291,6 +293,7 @@ async function start(agent) {
   $('tabTeam').hidden = agent.role !== 'admin';
   $('linkCamp').hidden = agent.role !== 'admin';
   $('linkConn').hidden = agent.role !== 'admin';
+  $('fWaiting').hidden = agent.role !== 'admin';
   showTab(location.hash === '#equipe' && agent.role === 'admin' ? 'team' : 'inbox');
   try { S.agents = await api('/api/agents'); } catch (_) { S.agents = []; }
   await loadTeams();
@@ -389,7 +392,7 @@ function renderList(items) {
   const list = $('list');
   const top = list.scrollTop;
   list.textContent = '';
-  if (!items.length) list.append(el('div', 'Nenhuma conversa aqui.', 'empty'));
+  if (!items.length) list.append(el('div', S.filter === 'waiting' ? 'Nenhum disparo aguardando resposta.' : 'Nenhuma conversa aqui.', 'empty'));
   for (const c of items) {
     const row = el('div', undefined, 'conv' + (c.id === S.sel ? ' on' : '') + (c.unread_count > 0 ? ' unread' : ''));
     const strip = el('span', undefined, 'strip tm' + (c.team ? '' : ' none'));
