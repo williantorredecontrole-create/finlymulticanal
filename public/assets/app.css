@@ -320,3 +320,17 @@ details.help summary { cursor: pointer; font-weight: 500; }
 table.tpls { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 8px; }
 table.tpls th, table.tpls td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
 table.tpls small { display: block; max-width: 280px; }
+
+/* ---------- menu lateral recolhivel ---------- */
+.rail-toggle { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 6px; align-self: flex-end; margin: -4px 0 6px; padding: 4px 8px; border-radius: var(--r-md); cursor: pointer; color: var(--rail-ink); font-size: 12px; }
+.rail-toggle:hover { background: var(--rail-hover); color: var(--rail-strong); }
+.rail-toggle:focus-visible { outline: 2px solid var(--attn); }
+.rail-toggle .ic { width: 16px; height: 16px; }
+@media (max-width: 1080px) { .rail-toggle span { display: none; } .rail-toggle { align-self: center; } }
+@media (max-width: 760px) { .rail-toggle { display: none; } }
+@media (min-width: 761px) {
+  #app.menu-hidden { grid-template-columns: 32px minmax(0, 1fr); }
+  #app.menu-hidden #rail { padding: 10px 4px; align-items: center; }
+  #app.menu-hidden #rail > :not(.rail-toggle) { display: none; }
+  #app.menu-hidden .rail-toggle { margin: 0; padding: 6px; align-self: center; }
+}
