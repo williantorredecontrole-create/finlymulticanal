@@ -1,6 +1,7 @@
 import express, { Router } from 'express';
 import { supabase } from '../db.js';
-import { sendMediaMessage, sendTextMessage } from '../services/messaging.js';
+import { sendMediaMessage, sendTemplateMessage, sendTextMessage } from '../services/messaging.js';
+import { metaDriver } from '../drivers/meta.js';
 import { MAX_BYTES, downloadMedia } from '../services/media.js';
 import { requireAdmin, createAgent, invalidateAgent } from '../services/auth.js';
 import { routeToTeam } from '../services/routing.js';
@@ -8,12 +9,13 @@ import { routeToTeam } from '../services/routing.js';
 // Montado dentro de /api (ja autenticado: req.agent existe).
 const router = Router();
 
-const fail = (res, e, code) => res.status(code || e.status || 500).json({ error: e.message || String(e) });
+const fail = (res, e, code) =>
+  res.status(code || e.status || 500).json({ error: e.message || String(e), ...(e.code && typeof e.code === 'string' ? { code: e.code } : {}) });
 const bad = (res, msg) => res.status(400).json({ error: msg });
 
 const CONV_FIELDS =
   'id,status,unread_count,last_message_at,last_message_preview,assigned_to,channel_id,external_chat_id,' +
-  'team_id,contact:contacts(name,phone),channel:channels(name,type),assignee:agents(id,name),team:teams(id,name)';
+  'team_id,last_inbound_at,contact:contacts(name,phone),channel:channels(id,name,type,driver),assignee:agents(id,name),team:teams(id,name)';
 
 router.get('/me', (req, res) => res.json({ agent: req.agent }));
 
@@ -109,7 +111,14 @@ router.get('/inbox/conversations/:id', async (req, res) => {
     if (error) throw error;
 
     const messages = data.reverse().map(({ media_path, ...m }) => ({ ...m, has_media: !!media_path }));
-    res.json({ conversation, messages });
+    // WhatsApp oficial: texto livre so ate 24 h depois da ultima mensagem do cliente
+    let window = { required: false, open: true, expires_at: null };
+    if (conversation.channel?.driver === 'meta_cloud') {
+      const last = conversation.last_inbound_at ? new Date(conversation.last_inbound_at).getTime() : 0;
+      const expires = last ? last + metaDriver.windowMs : 0;
+      window = { required: true, open: !!last && expires > Date.now(), expires_at: expires ? new Date(expires).toISOString() : null };
+    }
+    res.json({ conversation, messages, window });
   } catch (e) {
     fail(res, e);
   }
@@ -236,6 +245,52 @@ router.get('/media/:id', async (req, res) => {
       'Cache-Control': 'private, max-age=86400',
     });
     res.send(buffer);
+  } catch (e) {
+    fail(res, e);
+  }
+});
+
+// Envia um modelo aprovado (WhatsApp oficial): unica forma de falar com o cliente fora da janela de 24 h.
+// { name, language, params: ["valor da variavel 1", ...] }
+router.post('/inbox/conversations/:id/template', async (req, res) => {
+  try {
+    const { name, language, params } = req.body || {};
+    if (!name || !language) return bad(res, 'escolha o modelo');
+
+    const { data: found, error } = await supabase
+      .from('conversations')
+      .select('*, channel:channels(*)')
+      .eq('id', req.params.id)
+      .maybeSingle();
+    if (error) throw error;
+    if (!found) return res.status(404).json({ error: 'conversa nao encontrada' });
+    const { channel, ...conversation } = found;
+    if (channel?.driver !== 'meta_cloud') return bad(res, 'modelos so existem no WhatsApp oficial (Meta)');
+
+    const { data: tpl } = await supabase
+      .from('message_templates')
+      .select('*')
+      .eq('channel_id', channel.id)
+      .eq('name', name)
+      .eq('language', language)
+      .maybeSingle();
+    if (!tpl || tpl.status !== 'APPROVED' || !tpl.supported) return bad(res, 'modelo nao encontrado ou nao aprovado');
+
+    const values = Array.isArray(params) ? params.map((p) => String(p ?? '').trim()) : [];
+    if (values.length !== tpl.params_count || values.some((v) => !v)) {
+      return bad(res, `preencha as ${tpl.params_count} variavel(is) do modelo`);
+    }
+
+    const claim = !conversation.assigned_to && req.agent.id;
+    const message = await sendTemplateMessage({
+      channel,
+      conversation,
+      template: tpl,
+      params: values,
+      sentBy: req.agent.id,
+      afterSend: claim ? () => supabase.from('conversations').update({ assigned_to: req.agent.id }).eq('id', conversation.id) : null,
+    });
+    res.json({ ok: true, message });
   } catch (e) {
     fail(res, e);
   }

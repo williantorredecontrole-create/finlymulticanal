@@ -1,6 +1,7 @@
 import express, { Router } from 'express';
 import { supabase } from '../db.js';
 import { normalizePhone } from '../services/messaging.js';
+import { prettyName } from '../services/names.js';
 import { MAX_BYTES, defaultName, kindFromMime, mediaPath, uploadMedia } from '../services/media.js';
 
 // Estas rotas sao montadas dentro de /api (ja protegidas pelo login; somente administradores).
@@ -21,21 +22,6 @@ const clamp = (v, min, max, def) => {
 };
 
 // ---------- contatos ----------
-
-// Planilhas costumam vir em MAIUSCULAS (ou minusculas): arruma para "Maria Irislandia da Silva".
-// Nomes ja bem escritos (misturando maiusculas e minusculas) nao sao mexidos.
-const PARTICLES = new Set(['da', 'de', 'do', 'das', 'dos', 'e']);
-function prettyName(raw) {
-  const s = String(raw || '').trim().replace(/\s+/g, ' ');
-  if (!s || !/[a-zà-ÿ]/i.test(s)) return s;
-  if (s !== s.toUpperCase() && s !== s.toLowerCase()) return s;
-  return s
-    .toLowerCase()
-    .split(' ')
-    .map((w, i) => (i > 0 && PARTICLES.has(w) ? w : w.replace(/(^|[-'])([a-zà-ÿ])/g, (_m, p, c) => p + c.toUpperCase())))
-    .join(' ');
-}
-
 
 router.get('/contacts/summary', async (_req, res) => {
   try {
@@ -154,8 +140,16 @@ router.get('/campaigns', async (_req, res) => {
     const empty = { total: 0, pending: 0, sent: 0, delivered: 0, read: 0, failed: 0, skipped: 0 };
     const { data: teams } = await supabase.from('teams').select('id,name');
     const teamName = new Map((teams || []).map((t) => [t.id, t.name]));
+    const { data: chans } = await supabase.from('channels').select('id,name,driver');
+    const chanOf = new Map((chans || []).map((c) => [c.id, c]));
     res.json(
-      camps.map((c) => ({ ...c, team_name: c.team_id ? teamName.get(c.team_id) || null : null, stats: stats[c.id] || empty }))
+      camps.map((c) => ({
+        ...c,
+        team_name: c.team_id ? teamName.get(c.team_id) || null : null,
+        channel_name: chanOf.get(c.channel_id)?.name || null,
+        channel_driver: chanOf.get(c.channel_id)?.driver || null,
+        stats: stats[c.id] || empty,
+      }))
     );
   } catch (e) {
     fail(res, e);
@@ -167,7 +161,7 @@ router.post('/campaigns', async (req, res) => {
     const b = req.body || {};
     const name = String(b.name || '').trim();
     const messageBody = String(b.message_body || '').trim();
-    if (!name || !messageBody) return bad(res, 'informe name e message_body');
+    if (!name) return bad(res, 'informe o nome da campanha');
 
     const minDelay = clamp(b.min_delay_s, 3, 600, 10);
     const maxDelay = Math.max(minDelay, clamp(b.max_delay_s, 3, 1200, 30));
@@ -182,18 +176,47 @@ router.post('/campaigns', async (req, res) => {
       if (!team) return bad(res, 'equipe nao encontrada');
     }
 
-    let chQuery = supabase.from('channels').select('*').eq('driver', 'evolution_baileys');
-    if (b.channel_id) chQuery = chQuery.eq('id', b.channel_id);
+    // Canal escolhido (qualquer tipo). Sem escolha: o primeiro numero por QR Code.
+    let chQuery = supabase.from('channels').select('*');
+    chQuery = b.channel_id ? chQuery.eq('id', b.channel_id) : chQuery.eq('driver', 'evolution_baileys');
     const { data: channel, error: eCh } = await chQuery.order('created_at').limit(1).maybeSingle();
     if (eCh) throw eCh;
     if (!channel) return bad(res, 'nenhum canal encontrado');
+
+    // WhatsApp oficial: a campanha usa um MODELO aprovado pela Meta (texto livre so vale na janela de 24 h)
+    let template = null;
+    let templateParams = [];
+    if (channel.driver === 'meta_cloud') {
+      const tn = String(b.template_name || '').trim();
+      const tl = String(b.template_language || '').trim();
+      if (!tn || !tl) return bad(res, 'no WhatsApp oficial a campanha precisa de um modelo aprovado');
+      const { data: t } = await supabase
+        .from('message_templates')
+        .select('*')
+        .eq('channel_id', channel.id)
+        .eq('name', tn)
+        .eq('language', tl)
+        .maybeSingle();
+      if (!t || t.status !== 'APPROVED' || !t.supported) return bad(res, 'modelo nao encontrado ou nao aprovado');
+      templateParams = Array.isArray(b.template_params) ? b.template_params.map(String) : [];
+      if (templateParams.length !== t.params_count) {
+        return bad(res, `o modelo tem ${t.params_count} variavel(is): informe o que vai em cada uma`);
+      }
+      if (!templateParams.every((p) => ['first_name', 'full_name'].includes(p) || /^text:.{1,200}$/.test(p))) {
+        return bad(res, 'variavel invalida (use primeiro nome, nome completo ou um texto fixo)');
+      }
+      template = t;
+    } else if (!messageBody) {
+      return bad(res, 'informe a mensagem');
+    }
 
     const { data: camp, error } = await supabase
       .from('campaigns')
       .insert({
         name,
         channel_id: channel.id,
-        message_body: messageBody,
+        message_body: template ? template.body_text : messageBody,
+        ...(template ? { template_name: template.name, template_language: template.language, template_params: templateParams } : {}),
         min_delay_s: minDelay,
         max_delay_s: maxDelay,
         daily_limit: dailyLimit,
@@ -304,6 +327,10 @@ router.post('/campaigns/:id/media', rawBody, async (req, res) => {
     if (!c) return res.status(404).json({ error: 'campanha nao encontrada' });
     if (!['draft', 'paused'].includes(c.status)) {
       return bad(res, 'so e possivel trocar o anexo de uma campanha em rascunho ou pausada');
+    }
+    const { data: ch } = await supabase.from('channels').select('driver').eq('id', c.channel_id).maybeSingle();
+    if (ch?.driver === 'meta_cloud') {
+      return bad(res, 'no WhatsApp oficial a campanha usa um modelo aprovado; anexos ainda nao sao suportados nesse canal');
     }
 
     const buffer = req.body;

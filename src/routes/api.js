@@ -10,6 +10,7 @@ import {
 import campaignsRouter from './campaigns.js';
 import inboxRouter from './inbox.js';
 import teamsRouter from './teams.js';
+import channelsRouter from './channels.js';
 import { authenticate, requireAdmin } from '../services/auth.js';
 
 const router = Router();
@@ -26,12 +27,6 @@ async function pickChannel(channelId) {
 }
 
 const fail = (res, e) => res.status(500).json({ error: e.message || String(e) });
-
-router.get('/channels', async (_req, res) => {
-  const { data, error } = await supabase.from('channels').select('*').order('created_at');
-  if (error) return fail(res, error);
-  res.json(data);
-});
 
 router.get('/conversations', async (_req, res) => {
   const { data, error } = await supabase
@@ -104,6 +99,7 @@ router.post('/conversations/:id/reply', async (req, res) => {
 
 router.use(inboxRouter);
 router.use(teamsRouter);
+router.use(channelsRouter);
 // Contatos e campanhas: somente administradores
 router.use(requireAdmin, campaignsRouter);
 

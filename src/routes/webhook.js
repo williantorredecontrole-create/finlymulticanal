@@ -1,18 +1,11 @@
 import { Router } from 'express';
 import { supabase } from '../db.js';
-import {
-  canonicalPhone,
-  getChannelByInstance,
-  getOrCreateContact,
-  getOrCreateConversation,
-  isOptOut,
-  saveMessage,
-  sendTextMessage,
-  updateMessageStatus,
-} from '../services/messaging.js';
-import { MAX_INBOUND_BYTES, MEDIA_TYPES, fetchInboundMedia, previewFor } from '../services/media.js';
-import { routeCampaignReply } from '../services/routing.js';
+import * as evolution from '../adapters/evolution.js';
+import { canonicalPhone, getChannelByInstance, updateMessageStatus } from '../services/messaging.js';
+import { MAX_INBOUND_BYTES, MEDIA_TYPES, previewFor } from '../services/media.js';
+import { ingestMessage } from '../services/ingest.js';
 
+// Webhook da Evolution (WhatsApp por QR Code). O da API oficial fica em meta.js.
 const router = Router();
 
 const STATUS_MAP = {
@@ -60,6 +53,18 @@ function extractText(msg = {}) {
 
 const sizeOf = (node) => Number(node?.fileLength?.low ?? node?.fileLength) || 0;
 
+// Como baixar a midia desta mensagem na Evolution
+function evolutionFetcher(channel, key, rawMessage) {
+  return async () => {
+    const r = await evolution.getMediaBase64(channel.instance_name, key, rawMessage);
+    return {
+      buffer: Buffer.from(String(r.base64).replace(/^data:[^,]*,/, ''), 'base64'),
+      mime: r.mimetype,
+      name: r.fileName,
+    };
+  };
+}
+
 async function handleUpsert(channel, m) {
   const key = m?.key;
   if (!key?.remoteJid || !key.id) return;
@@ -80,10 +85,7 @@ async function handleUpsert(channel, m) {
   // Telefone real (quando o WhatsApp manda o identificador "lid", usa o alternativo se existir)
   const phoneJid = [jid, key.remoteJidAlt].find((j) => j && j.endsWith('@s.whatsapp.net'));
   const phone = phoneJid ? canonicalPhone(phoneJid.split('@')[0].replace(/\D/g, '')) : null;
-
   const fromMe = !!key.fromMe;
-  const contact = await getOrCreateContact({ phone, name: fromMe ? null : m.pushName });
-  const conversation = await getOrCreateConversation(channel.id, jid, contact?.id || null);
 
   let type;
   let body;
@@ -108,51 +110,19 @@ async function handleUpsert(channel, m) {
   const raw = Number(m.messageTimestamp?.low ?? m.messageTimestamp);
   const timestamp = Number.isFinite(raw) && raw > 0 ? new Date(raw * 1000) : new Date();
 
-  const saved = await saveMessage({
-    channel,
-    conversation,
-    direction: fromMe ? 'out' : 'in',
+  await ingestMessage(channel, {
+    jid,
+    phone,
+    pushName: m.pushName,
+    fromMe,
+    externalId: key.id,
     type,
     body,
     preview,
-    externalId: key.id,
     timestamp,
+    caption,
+    media: mediaKey ? { tooBig, fetch: evolutionFetcher(channel, key, m.message) } : null,
   });
-  if (!saved) return; // ja existia
-
-  // Baixa a midia em segundo plano. Se fomos nos que enviamos pelo painel, espera um pouco
-  // para a mensagem do painel assumir o registro antes de baixar de novo.
-  if (mediaKey && !tooBig) {
-    setTimeout(() => {
-      fetchInboundMedia({
-        channel,
-        messageId: saved.id,
-        conversationId: conversation.id,
-        type,
-        key,
-        rawMessage: m.message,
-      }).catch((e) => console.error('Midia nao baixada:', e.message));
-    }, fromMe ? 8000 : 0);
-  }
-
-  // Cliente respondeu a uma campanha: direciona para a equipe da campanha
-  if (!fromMe && !(caption && !mediaKey && isOptOut(caption))) {
-    routeCampaignReply(conversation.id).catch((e) => console.error('Direcionamento:', e.message));
-  }
-
-  // Descadastro automatico: o contato responde SAIR / PARAR
-  if (!mediaKey && !fromMe && contact && caption && isOptOut(caption)) {
-    await supabase.from('contacts').update({ opted_out: true }).eq('id', contact.id);
-    try {
-      await sendTextMessage({
-        channel,
-        conversation,
-        text: 'Pronto! Você não receberá mais mensagens nossas.',
-      });
-    } catch (e) {
-      console.error('Falha ao confirmar descadastro:', e.message);
-    }
-  }
 }
 
 async function handleEvent(payload) {
@@ -167,7 +137,7 @@ async function handleEvent(payload) {
     const state = payload.data?.state;
     if (state) {
       const status = state === 'open' ? 'connected' : state === 'connecting' ? 'connecting' : 'disconnected';
-      await supabase.from('channels').update({ status }).eq('id', channel.id);
+      await supabase.from('channels').update({ status, updated_at: new Date().toISOString() }).eq('id', channel.id);
     }
     return;
   }
