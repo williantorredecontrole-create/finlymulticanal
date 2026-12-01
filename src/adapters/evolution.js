@@ -85,6 +85,45 @@ export async function checkNumbers(instance, numbers) {
   return Array.isArray(data) ? data : [];
 }
 
+// ---------- instancias (numeros conectados) ----------
+
+const WEBHOOK_EVENTS = ['QRCODE_UPDATED', 'CONNECTION_UPDATE', 'MESSAGES_UPSERT', 'MESSAGES_UPDATE'];
+
+const webhookBlock = (url) => ({ url, byEvents: false, base64: false, events: WEBHOOK_EVENTS });
+
+// Cria a instancia ja com o webhook apontando para o Finly. Devolve { instance, hash, qrcode }.
+export async function createInstance(instance, { webhookUrl } = {}) {
+  const body = { instanceName: instance, qrcode: true, integration: 'WHATSAPP-BAILEYS' };
+  if (webhookUrl) body.webhook = webhookBlock(webhookUrl);
+  return call('/instance/create', { body });
+}
+
+// Pede um QR Code novo. Devolve { base64, code, pairingCode } (ou {} se ja estiver conectado).
+export async function connectInstance(instance) {
+  return call(`/instance/connect/${enc(instance)}`, { method: 'GET' });
+}
+
+// "open" (conectado) | "connecting" | "close" (desconectado)
+export async function instanceState(instance) {
+  const data = await call(`/instance/connectionState/${enc(instance)}`, { method: 'GET' });
+  return data?.instance?.state || data?.state || 'close';
+}
+
+export const logoutInstance = (instance) => call(`/instance/logout/${enc(instance)}`, { method: 'DELETE' });
+export const deleteInstance = (instance) => call(`/instance/delete/${enc(instance)}`, { method: 'DELETE' });
+export const restartInstance = (instance) => call(`/instance/restart/${enc(instance)}`, { method: 'PUT' });
+
+// Aponta o webhook da instancia para o Finly (as versoes da Evolution usam rotas diferentes: tenta as duas).
+export async function setWebhook(instance, url) {
+  const body = { webhook: { enabled: true, ...webhookBlock(url) } };
+  try {
+    return await call(`/webhook/set/${enc(instance)}`, { body });
+  } catch (e) {
+    if (e.status !== 404) throw e;
+    return call(`/event/webhook/set/${enc(instance)}`, { body });
+  }
+}
+
 export async function connectionState(instance) {
   return call(`/instance/connectionState/${enc(instance)}`, { method: 'GET' });
 }
