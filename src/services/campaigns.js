@@ -267,6 +267,8 @@ export function startCampaignWorker() {
       const ids = new Set((running || []).map((c) => c.id));
       for (const id of mediaCache.keys()) if (!ids.has(id)) mediaCache.delete(id);
       for (const id of templateCache.keys()) if (!ids.has(id)) templateCache.delete(id);
+      for (const id of nextAt.keys()) if (!ids.has(id)) nextAt.delete(id);
+      for (const id of failStreak.keys()) if (!ids.has(id)) failStreak.delete(id);
     } catch (e) {
       console.error('Worker de campanhas:', e.message);
     } finally {
