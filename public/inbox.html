@@ -667,7 +667,7 @@ function renderMsgs(serverMsgs, forceScroll) {
   for (const m of msgs) {
     const day = new Date(m.created_at).toDateString();
     if (day !== lastDay) { box.append(el('div', fmtDay(m.created_at), 'day')); lastDay = day; }
-    const b = el('div', undefined, 'bubble' + (m.direction === 'out' ? ' out' : ''));
+    const b = el('div', undefined, 'bubble' + (m.type === 'note' ? ' note' : m.direction === 'out' ? (m.campaign_id || m.type === 'template' ? ' auto' : ' out') : ''));
     if (m.direction === 'out' && m.sender && m.sender.name) b.append(el('div', m.sender.name, 'who'));
     const mn = mediaNode(m);
     if (mn) b.append(mn);

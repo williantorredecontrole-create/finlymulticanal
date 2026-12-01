@@ -244,6 +244,7 @@ function renderChannels() {
       add('Testar conexão', () => metaTest(c), 'primary');
       if (!m.subscribed) add('Ativar recebimento', () => metaSubscribe(c));
       add('Sincronizar modelos', () => syncTemplates(c));
+      add('Criar modelo', () => createTemplateModal(c));
       add('Ver modelos', () => showTemplates(c), 'ghost');
       add('Dados do webhook', () => showWebhook(c), 'ghost');
       add('Atualizar token', () => updateCredentials(c), 'ghost');
@@ -326,13 +327,15 @@ $('btnAddQr').onclick = () => {
   const ok = el('button', 'Criar e mostrar o código', 'primary');
   const cancel = el('button', 'Cancelar'); cancel.onclick = () => closeModal();
   ok.onclick = async () => {
+    if (ok.disabled) return; // evita clique duplo (criaria a instancia duas vezes)
     err.textContent = '';
-    ok.disabled = true;
+    ok.disabled = true; ok.textContent = 'Criando...';
     try {
       const r = await post('/channels/evolution', { name: $('qrName').value });
       await loadChannels();
       connectFlow(r.channel, r.qr);
-    } catch (e) { err.textContent = e.message; ok.disabled = false; }
+    } catch (e) { err.textContent = e.message; }
+    finally { ok.disabled = false; ok.textContent = 'Criar e mostrar o código'; }
   };
   box.append(err, modalButtons(cancel, ok));
   showModal(box);
@@ -439,6 +442,125 @@ async function showTemplates(c) {
   const close = el('button', 'Fechar'); close.onclick = () => closeModal();
   box.append(modalButtons(close));
   showModal(box);
+}
+
+// ---------- criar modelo (template) na Meta ----------
+// Mesma regra do servidor: minusculas, sem acento, so a-z, 0-9 e _
+function sanitizeTplName(v) {
+  return String(v || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9_]+/g, '_').replace(/_+/g, '_').replace(/^_+|_+$/g, '');
+}
+function tplVars(text) {
+  const nums = [...String(text || '').matchAll(/\{\{\s*(\d+)\s*\}\}/g)].map((m) => Number(m[1]));
+  return [...new Set(nums)].sort((a, b) => a - b);
+}
+
+function createTemplateModal(c) {
+  const box = el('div');
+  box.append(el('h2', 'Criar modelo de mensagem'));
+  box.append(el('p', 'O modelo é enviado para análise da Meta e fica como “Pendente” até ser aprovado. Depois de aprovado, clique em Sincronizar modelos.', 'hint'));
+
+  box.append(field('Nome do modelo', 'tName', { placeholder: 'Ex.: Lembrete de parcela' }));
+  const preview = el('div', undefined, 'hint tpl-name-preview'); preview.id = 'tNamePreview';
+  box.append(preview);
+
+  const catL = el('label', undefined, 'field');
+  catL.append(document.createTextNode('Categoria'));
+  const cat = el('select'); cat.id = 'tCat';
+  for (const [v, t] of [['UTILITY', 'Utilidade (avisos, lembretes, cobranças)'], ['MARKETING', 'Marketing (ofertas, novidades)']]) { const o = el('option', t); o.value = v; cat.append(o); }
+  catL.append(cat);
+  box.append(catL);
+
+  const langL = el('label', undefined, 'field');
+  langL.append(document.createTextNode('Idioma'));
+  const lang = el('select'); lang.id = 'tLang';
+  const lo = el('option', 'Português (Brasil) - pt_BR'); lo.value = 'pt_BR'; lang.append(lo);
+  langL.append(lang);
+  box.append(langL);
+
+  const bodyL = el('label', undefined, 'field');
+  bodyL.append(document.createTextNode('Texto da mensagem'));
+  const body = el('textarea'); body.id = 'tBody'; body.rows = 5; body.maxLength = 1024;
+  body.placeholder = 'Ex.: Olá {{1}}, sua parcela de {{2}} vence amanhã.';
+  bodyL.append(body);
+  box.append(bodyL);
+
+  const bodyTools = el('div', undefined, 'row between tpl-tools');
+  const addVar = el('button', '+ Adicionar variável {{1}}', 'ghost');
+  addVar.type = 'button';
+  const counter = el('span', '0/1024', 'hint'); counter.id = 'tCount';
+  bodyTools.append(addVar, counter);
+  box.append(bodyTools);
+
+  const exWrap = el('div', undefined, 'tpl-examples'); exWrap.id = 'tExamples';
+  box.append(exWrap);
+
+  box.append(field('Rodapé (opcional)', 'tFooter', { placeholder: 'Ex.: Responda SAIR para não receber mais' }));
+
+  const err = el('div', undefined, 'err'); err.id = 'tErr';
+  const ok = el('button', 'Enviar para a Meta', 'primary');
+  const cancel = el('button', 'Cancelar'); cancel.onclick = () => closeModal();
+  box.append(err, modalButtons(cancel, ok));
+  showModal(box);
+
+  const exValues = {}; // numero da variavel -> exemplo digitado (preserva ao editar o texto)
+  $('tFooter').maxLength = 60;
+  $('tName').maxLength = 120;
+
+  const refreshName = () => {
+    const n = sanitizeTplName($('tName').value);
+    preview.textContent = n ? 'Nome na Meta: ' + n : 'O nome na Meta usa só letras minúsculas, números e _ (sem acentos).';
+  };
+  const refreshVars = () => {
+    const vars = tplVars(body.value);
+    counter.textContent = body.value.length + '/1024';
+    addVar.textContent = '+ Adicionar variável {{' + (vars.length ? Math.max(...vars) + 1 : 1) + '}}';
+    exWrap.textContent = '';
+    if (!vars.length) return;
+    exWrap.append(el('div', 'Exemplos (a Meta exige um valor de exemplo para cada variável)', 'hint'));
+    for (const n of vars) {
+      const l = el('label', undefined, 'field');
+      l.append(document.createTextNode('Exemplo para {{' + n + '}}'));
+      const i = el('input'); i.type = 'text'; i.className = 'tpl-ex'; i.dataset.n = String(n);
+      i.value = exValues[n] || ''; i.placeholder = n === 1 ? 'Ex.: Maria' : 'Ex.: R$ 150,00';
+      i.oninput = () => { exValues[n] = i.value; };
+      l.append(i);
+      exWrap.append(l);
+    }
+  };
+  $('tName').addEventListener('input', refreshName);
+  body.addEventListener('input', refreshVars);
+  addVar.onclick = () => {
+    const vars = tplVars(body.value);
+    const token = '{{' + (vars.length ? Math.max(...vars) + 1 : 1) + '}}';
+    const a = body.selectionStart ?? body.value.length, b = body.selectionEnd ?? a;
+    body.value = body.value.slice(0, a) + token + body.value.slice(b);
+    body.focus();
+    body.setSelectionRange(a + token.length, a + token.length);
+    refreshVars();
+  };
+  refreshName(); refreshVars();
+
+  ok.onclick = async () => {
+    if (ok.disabled) return;
+    err.textContent = '';
+    const vars = tplVars(body.value);
+    const examples = vars.map((n) => String(exValues[n] || '').trim());
+    if (sanitizeTplName($('tName').value).length < 2) { err.textContent = 'Informe um nome para o modelo.'; return; }
+    if (!body.value.trim()) { err.textContent = 'Escreva o texto da mensagem.'; return; }
+    if (vars.some((n, i) => n !== i + 1)) { err.textContent = 'As variáveis precisam estar em sequência: {{1}}, {{2}}, {{3}}...'; return; }
+    if (examples.some((x) => !x)) { err.textContent = 'Preencha o exemplo de cada variável.'; return; }
+    ok.disabled = true; ok.textContent = 'Enviando...';
+    try {
+      const r = await post(`/channels/${c.id}/templates`, {
+        name: $('tName').value, category: cat.value, language: lang.value,
+        body_text: body.value, footer_text: $('tFooter').value, examples,
+      });
+      closeModal();
+      toast(`Modelo «${r.template.name}» enviado. A Meta vai analisar (status: Pendente).`);
+    } catch (e) { err.textContent = e.message; }
+    finally { ok.disabled = false; ok.textContent = 'Enviar para a Meta'; }
+  };
 }
 
 function updateCredentials(c) {
