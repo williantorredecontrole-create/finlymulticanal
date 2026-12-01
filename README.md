@@ -88,3 +88,26 @@ Rode `finly_migracao_03_inbox.sql` no Supabase antes do deploy.
 - Se `evolution` for a maior parte do tempo, a demora esta na Evolution/WhatsApp. Se `total` for muito maior que
   `evolution`, a demora esta na distancia entre o servidor e o Supabase (confira as regioes dos dois).
 - `COMPANY_NAME` (opcional) mostra o nome da empresa na tela de entrada.
+
+## Dois modelos de WhatsApp (QR Code e API oficial da Meta)
+
+Cada numero cadastrado em **/conexoes** tem um "driver":
+
+- **QR Code (Evolution):** cria o numero e mostra o QR Code dentro do Finly, configurando o webhook sozinho.
+  Texto livre a qualquer momento.
+- **API oficial (Meta):** cadastro com Phone Number ID, WABA ID, token e App Secret (guardados criptografados).
+  Texto livre so ate 24 h depois da ultima mensagem do cliente (`conversations.last_inbound_at`); fora disso,
+  so **modelo aprovado**. Sincronize os modelos em Conexoes; atendentes enviam pelo painel de modelos e
+  campanhas escolhem o modelo e de onde vem cada variavel ({{1}}, {{2}}...).
+- Webhooks: `/webhook/evolution?secret=...` e `/webhook/meta` (verificacao por token e assinatura
+  `X-Hub-Signature-256` com o App Secret).
+- Modelos que o Finly ainda nao envia (midia no cabecalho, variavel nomeada, botao com variavel) ficam
+  marcados como "nao suportados".
+- Rotas: `GET /api/channels`, `GET /api/channels/status`, `POST /api/channels/evolution|meta`,
+  `POST /api/channels/:id/qr|restart|logout|webhook|update|delete`, `POST /api/channels/:id/meta/test|subscribe|credentials`,
+  `POST /api/channels/:id/templates/sync`, `GET /api/channels/:id/templates`,
+  `POST /api/inbox/conversations/:id/template`. Rode `finly_migracao_07_conexoes_meta.sql` antes do deploy.
+
+Variaveis opcionais: `SECRETS_KEY` (chave para criptografar tokens; sem ela usa a SUPABASE_SERVICE_ROLE_KEY),
+`META_GRAPH_VERSION` (padrao v24.0), `PUBLIC_URL` (endereco publico, se o detectado estiver errado),
+`META_VERIFY_TOKEN` (token de verificacao global opcional).
