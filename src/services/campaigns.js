@@ -1,5 +1,11 @@
 import { supabase } from '../db.js';
-import { getOrCreateConversation, resolveJid, sendMediaMessage, sendTextMessage } from './messaging.js';
+import {
+  getOrCreateConversation,
+  resolveJid,
+  sendMediaMessage,
+  sendTemplateMessage,
+  sendTextMessage,
+} from './messaging.js';
 import { downloadMedia } from './media.js';
 
 // Motor de disparos. Roda dentro do proprio servidor: a cada 1 segundo olha as
@@ -30,6 +36,25 @@ function brtDayStartISO() {
 // Texto da mensagem:
 //  {Ola|Oi|Bom dia} -> sorteia uma das opcoes (varia o texto de cada envio)
 //  {nome}           -> primeiro nome do contato
+// Primeiro nome arrumado ("MARIA SILVA" -> "Maria"). Sem nome: "cliente" (a Meta nao aceita variavel vazia).
+export function firstNameOf(name) {
+  let first = String(name || '').trim().split(/\s+/)[0] || '';
+  if (!first) return 'cliente';
+  if (first === first.toUpperCase() || first === first.toLowerCase()) first = first.charAt(0).toUpperCase() + first.slice(1).toLowerCase();
+  else first = first.charAt(0).toUpperCase() + first.slice(1);
+  return first;
+}
+
+// Valores das variaveis do modelo ({{1}}, {{2}}...) para um contato.
+// spec: ["first_name", "full_name", "text:texto fixo"]
+export function buildTemplateParams(spec, contact) {
+  return (spec || []).map((p) => {
+    if (p === 'first_name') return firstNameOf(contact?.name);
+    if (p === 'full_name') return String(contact?.name || '').trim() || 'cliente';
+    return String(p).startsWith('text:') ? String(p).slice(5) : String(p);
+  });
+}
+
 export function renderMessage(template, contact) {
   let t = String(template || '');
   t = t.replace(/\{([^{}|]+(?:\|[^{}]+)+)\}/g, (_m, opts) => {
@@ -64,6 +89,24 @@ async function markRecipient(id, status, error = null) {
   await supabase.from('campaign_recipients').update({ status, error }).eq('id', id);
 }
 
+const templateCache = new Map(); // campanha -> modelo
+
+async function campaignTemplate(c) {
+  const key = `${c.id}|${c.template_name}|${c.template_language}`;
+  const hit = templateCache.get(c.id);
+  if (hit && hit.key === key) return hit.template;
+  const { data: t } = await supabase
+    .from('message_templates')
+    .select('*')
+    .eq('channel_id', c.channel_id)
+    .eq('name', c.template_name)
+    .eq('language', c.template_language)
+    .maybeSingle();
+  if (!t || t.status !== 'APPROVED') throw new Error('modelo nao encontrado ou nao esta aprovado');
+  templateCache.set(c.id, { key, template: t });
+  return t;
+}
+
 async function campaignMedia(c) {
   const hit = mediaCache.get(c.id);
   if (hit && hit.path === c.media_path) return hit;
@@ -75,6 +118,28 @@ async function campaignMedia(c) {
 async function sendOne(c, channel, recipient, contact, media) {
   const text = renderMessage(c.message_body, contact);
   try {
+    if (channel.driver === 'meta_cloud') {
+      // WhatsApp oficial: envia o MODELO aprovado (nao ha consulta previa de numero)
+      const template = await campaignTemplate(c);
+      const conversation = await getOrCreateConversation(channel.id, `${contact.phone}@s.whatsapp.net`, contact.id);
+      const msg = await sendTemplateMessage({
+        channel,
+        conversation,
+        template,
+        params: buildTemplateParams(c.template_params, contact),
+        campaignId: c.id,
+      });
+      const { data: m } = await supabase.from('messages').select('status').eq('id', msg.id).maybeSingle();
+      const status = ['sent', 'delivered', 'read'].includes(m?.status) ? m.status : 'sent';
+      await supabase
+        .from('campaign_recipients')
+        .update({ status, sent_at: new Date().toISOString(), message_id: msg.id, error: null })
+        .eq('id', recipient.id);
+      failStreak.set(c.id, 0);
+      nextAt.set(c.id, Date.now() + rand(c.min_delay_s, c.max_delay_s) * 1000);
+      return;
+    }
+
     // Confirma o endereco real do numero (com ou sem o nono digito). Sem WhatsApp = ignora.
     const jid = await resolveJid(channel, contact.phone);
     if (!jid) {
@@ -146,7 +211,7 @@ async function processCampaign(c) {
   }
 
   let media = null;
-  if (c.media_path) {
+  if (c.media_path && channel.driver !== 'meta_cloud') {
     try {
       media = await campaignMedia(c);
     } catch (e) {
@@ -201,6 +266,7 @@ export function startCampaignWorker() {
       // Libera da memoria o anexo de campanhas que nao estao mais rodando
       const ids = new Set((running || []).map((c) => c.id));
       for (const id of mediaCache.keys()) if (!ids.has(id)) mediaCache.delete(id);
+      for (const id of templateCache.keys()) if (!ids.has(id)) templateCache.delete(id);
     } catch (e) {
       console.error('Worker de campanhas:', e.message);
     } finally {

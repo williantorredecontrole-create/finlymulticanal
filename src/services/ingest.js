@@ -1,0 +1,62 @@
+import { supabase } from '../db.js';
+import { getOrCreateContact, getOrCreateConversation, isOptOut, saveMessage, sendTextMessage } from './messaging.js';
+import { fetchInboundMedia } from './media.js';
+import { routeCampaignReply } from './routing.js';
+
+// Recebe uma mensagem JA TRADUZIDA por qualquer tipo de canal (QR Code ou API oficial) e faz o resto:
+// contato, conversa, gravacao, download da midia, direcionamento de resposta de campanha e descadastro.
+//
+// m = { jid, phone, pushName, fromMe, externalId, type, body, preview, timestamp: Date,
+//       caption, media: { tooBig, fetch: async () => ({ buffer, mime, name }) } | null }
+export async function ingestMessage(channel, m) {
+  const contact = await getOrCreateContact({ phone: m.phone, name: m.fromMe ? null : m.pushName });
+  const conversation = await getOrCreateConversation(channel.id, m.jid, contact?.id || null);
+
+  const saved = await saveMessage({
+    channel,
+    conversation,
+    direction: m.fromMe ? 'out' : 'in',
+    type: m.type,
+    body: m.body,
+    preview: m.preview,
+    externalId: m.externalId,
+    timestamp: m.timestamp,
+  });
+  if (!saved) return null; // ja existia
+
+  // Baixa a midia em segundo plano. Se fomos nos que enviamos pelo painel, espera um pouco
+  // para a mensagem do painel assumir o registro antes de baixar de novo.
+  if (m.media && !m.media.tooBig) {
+    setTimeout(() => {
+      fetchInboundMedia({
+        channel,
+        messageId: saved.id,
+        conversationId: conversation.id,
+        type: m.type,
+        fetcher: m.media.fetch,
+      }).catch((e) => console.error('Midia nao baixada:', e.message));
+    }, m.fromMe ? 8000 : 0);
+  }
+
+  const optOut = !m.fromMe && !m.media && !!m.caption && isOptOut(m.caption);
+
+  // Cliente respondeu a uma campanha: direciona para a equipe da campanha
+  if (!m.fromMe && !optOut) {
+    routeCampaignReply(conversation.id).catch((e) => console.error('Direcionamento:', e.message));
+  }
+
+  // Descadastro automatico: o contato responde SAIR / PARAR
+  if (optOut && contact) {
+    await supabase.from('contacts').update({ opted_out: true }).eq('id', contact.id);
+    try {
+      await sendTextMessage({
+        channel,
+        conversation: { ...conversation, last_inbound_at: m.timestamp.toISOString() }, // acabou de escrever: janela aberta
+        text: 'Pronto! Você não receberá mensagens nossas.',
+      });
+    } catch (e) {
+      console.error('Falha ao confirmar descadastro:', e.message);
+    }
+  }
+  return { saved, conversation, contact };
+}

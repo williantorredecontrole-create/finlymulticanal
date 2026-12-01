@@ -1,6 +1,5 @@
 import crypto from 'node:crypto';
 import { supabase } from '../db.js';
-import * as evolution from '../adapters/evolution.js';
 
 export const BUCKET = 'media';
 export const MAX_BYTES = 20 * 1024 * 1024; // envio pelo painel
@@ -86,8 +85,9 @@ export async function downloadMedia(path) {
 
 // ---------- midia recebida ----------
 
-// Baixa da Evolution e guarda no Storage. Tenta 3 vezes (a Evolution pode demorar a ter o arquivo).
-export async function fetchInboundMedia({ channel, messageId, conversationId, type, key, rawMessage }) {
+// Baixa a midia (com a funcao "fetcher" do canal) e guarda no Storage. Tenta 3 vezes: o canal pode demorar a ter o arquivo.
+// fetcher() devolve { buffer, mime, name }.
+export async function fetchInboundMedia({ channel, messageId, conversationId, type, fetcher }) {
   let lastErr;
   for (const wait of [0, 4000, 12000]) {
     if (wait) await sleep(wait);
@@ -95,13 +95,13 @@ export async function fetchInboundMedia({ channel, messageId, conversationId, ty
       const { data: row } = await supabase.from('messages').select('id,media_path').eq('id', messageId).maybeSingle();
       if (!row || row.media_path) return; // sumiu, ou ja tem (ex.: enviada pelo painel)
 
-      const r = await evolution.getMediaBase64(channel.instance_name, key, rawMessage);
-      const buffer = Buffer.from(String(r.base64).replace(/^data:[^,]*,/, ''), 'base64');
-      if (!buffer.length) throw new Error('midia vazia');
+      const got = await fetcher();
+      const buffer = got.buffer;
+      if (!buffer || !buffer.length) throw new Error('midia vazia');
       if (buffer.length > MAX_INBOUND_BYTES) throw new Error('midia grande demais');
 
-      const mime = String(r.mimetype || 'application/octet-stream').split(';')[0].trim().toLowerCase();
-      const name = r.fileName || defaultName(type, mime);
+      const mime = String(got.mime || 'application/octet-stream').split(';')[0].trim().toLowerCase();
+      const name = got.name || defaultName(type, mime);
       const path = mediaPath(channel.id, conversationId, name);
       await uploadMedia(path, buffer, mime);
 
