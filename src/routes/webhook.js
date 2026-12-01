@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import { Router } from 'express';
 import { supabase } from '../db.js';
 import * as evolution from '../adapters/evolution.js';
@@ -158,11 +159,18 @@ async function handleEvent(payload) {
   }
 }
 
+// Compara o segredo sem vazar informacao pelo tempo de resposta (buffers do mesmo tamanho)
+function secretOk(given) {
+  const expected = process.env.WEBHOOK_SECRET;
+  if (!expected || typeof given !== 'string') return false;
+  const a = crypto.createHash('sha256').update(given).digest();
+  const b = crypto.createHash('sha256').update(expected).digest();
+  return crypto.timingSafeEqual(a, b);
+}
+
 // URL configurada na Evolution: /webhook/evolution?secret=SEU_WEBHOOK_SECRET
 router.post('/evolution', (req, res) => {
-  if (!process.env.WEBHOOK_SECRET || req.query.secret !== process.env.WEBHOOK_SECRET) {
-    return res.sendStatus(401);
-  }
+  if (!secretOk(req.query.secret)) return res.sendStatus(401);
   res.sendStatus(200); // responde rapido; processa em seguida
   handleEvent(req.body).catch((e) => console.error('Erro no webhook:', e));
 });

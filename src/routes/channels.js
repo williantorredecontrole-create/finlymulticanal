@@ -141,8 +141,10 @@ router.post('/channels/evolution', requireAdmin, async (req, res) => {
     const instance = slug(req.body?.instance_name || name);
     if (instance.length < 2) return bad(res, 'nome da instancia invalido (use letras e numeros)');
 
-    const { data: exists } = await supabase.from('channels').select('id').eq('instance_name', instance).maybeSingle();
-    if (exists) return bad(res, 'ja existe um numero com este nome de instancia');
+    // Mesmo nome de instancia ja cadastrado? Reaproveita o registro em vez de duplicar (clique duplo, tela recarregada...)
+    const { data: existing } = await supabase.from('channels').select('*').eq('instance_name', instance).eq('driver', 'evolution_baileys').maybeSingle();
+    const { data: otherDriver } = existing ? { data: null } : await supabase.from('channels').select('id').eq('instance_name', instance).maybeSingle();
+    if (otherDriver) return bad(res, 'ja existe um numero com este nome de instancia');
 
     const hook = process.env.WEBHOOK_SECRET
       ? `${publicBase(req)}/webhook/evolution?secret=${encodeURIComponent(process.env.WEBHOOK_SECRET)}`
@@ -151,15 +153,33 @@ router.post('/channels/evolution', requireAdmin, async (req, res) => {
     try {
       created = await evolution.createInstance(instance, { webhookUrl: hook });
     } catch (e) {
-      return bad(res, 'A Evolution recusou criar o numero: ' + e.message);
+      // Instancia ja existe na Evolution (criada por uma tentativa anterior): pede um QR novo para ela
+      if (existing && (e.status === 403 || e.status === 409 || /already|existe/i.test(e.message))) {
+        try {
+          created = await evolution.connectInstance(instance);
+        } catch (e2) {
+          return bad(res, 'A Evolution recusou criar o numero: ' + e2.message);
+        }
+      } else {
+        return bad(res, 'A Evolution recusou criar o numero: ' + e.message);
+      }
     }
 
-    const { data: row, error } = await supabase
-      .from('channels')
-      .insert({ name, type: 'whatsapp', driver: 'evolution_baileys', instance_name: instance, status: 'connecting' })
-      .select()
-      .single();
-    if (error) throw error;
+    let row;
+    if (existing) {
+      const patch = { name, status: 'connecting', status_detail: null, updated_at: new Date().toISOString() };
+      const { data, error } = await supabase.from('channels').update(patch).eq('id', existing.id).select().single();
+      if (error) throw error;
+      row = data;
+    } else {
+      const { data, error } = await supabase
+        .from('channels')
+        .insert({ name, type: 'whatsapp', driver: 'evolution_baileys', instance_name: instance, status: 'connecting' })
+        .select()
+        .single();
+      if (error) throw error;
+      row = data;
+    }
     res.json({ ok: true, channel: publicChannel(row, req), qr: qrFrom(created) });
   } catch (e) {
     fail(res, e);
@@ -358,6 +378,44 @@ router.post('/channels/:id/templates/sync', requireAdmin, async (req, res) => {
       approved: rows.filter((r) => r.status === 'APPROVED').length,
       usable: rows.filter((r) => r.status === 'APPROVED' && r.supported).length,
     });
+  } catch (e) {
+    fail(res, e);
+  }
+});
+
+// Cria um modelo na Meta direto pelo Finly e ja guarda como PENDING (a Meta analisa; "Sincronizar" atualiza o status)
+router.post('/channels/:id/templates', requireAdmin, async (req, res) => {
+  try {
+    const channel = await requireMeta(req, res);
+    if (!channel) return;
+    const b = req.body || {};
+    let created;
+    try {
+      created = await metaDriver.createTemplate(channel, {
+        name: b.name,
+        category: b.category,
+        language: b.language || 'pt_BR',
+        bodyText: b.body_text ?? b.bodyText,
+        footerText: b.footer_text ?? b.footerText,
+        examples: b.examples,
+      });
+    } catch (e) {
+      return fail(res, e, e.status === 400 ? 400 : 502);
+    }
+    const parsed = parseTemplate({
+      name: created.name,
+      language: created.language,
+      category: created.category,
+      status: created.status || 'PENDING',
+      components: created.components,
+    });
+    const { data: row, error } = await supabase
+      .from('message_templates')
+      .upsert({ ...parsed, status: 'PENDING', channel_id: channel.id, synced_at: new Date().toISOString() }, { onConflict: 'channel_id,name,language' })
+      .select('id,name,language,category,status,body_text,params_count,header_format,supported')
+      .single();
+    if (error) throw error;
+    res.json({ ok: true, template: row });
   } catch (e) {
     fail(res, e);
   }

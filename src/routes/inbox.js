@@ -110,7 +110,7 @@ router.get('/inbox/conversations/:id', async (req, res) => {
     const { data, error } = await supabase
       .from('messages')
       .select(
-        'id,direction,type,body,status,error,created_at,media_path,media_mime,media_name,media_size,sender:agents(name)'
+        'id,direction,type,body,status,error,created_at,campaign_id,media_path,media_mime,media_name,media_size,sender:agents(name)'
       )
       .eq('conversation_id', conversation.id)
       .order('created_at', { ascending: false })
