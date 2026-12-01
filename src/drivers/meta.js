@@ -30,11 +30,35 @@ const FRIENDLY = {
   133010: 'numero de telefone nao registrado na API oficial',
   130429: 'limite de envios por segundo atingido',
   131030: 'numero de destino nao esta na lista permitida (modo de teste)',
+  // criacao de modelos
+  368: 'a conta foi temporariamente bloqueada por violar politicas da Meta',
+  2388019: 'ja existe um modelo com este nome e idioma (ou ele foi excluido ha pouco: aguarde 4 semanas ou use outro nome)',
+  2388023: 'o idioma deste modelo esta sendo excluido: aguarde ou escolha outro nome',
+  2388024: 'exemplos das variaveis ausentes ou invalidos',
+  2388040: 'o texto do modelo passou do limite de caracteres',
+  2388047: 'o rodape passou de 60 caracteres',
+  2388072: 'o texto nao pode comecar nem terminar com variavel',
+  2388073: 'variaveis demais para o tamanho do texto: escreva mais texto entre elas',
+  2388293: 'o texto nao pode comecar nem terminar com variavel',
+  2388299: 'o nome so pode ter letras minusculas, numeros e underline',
+  2494102: 'formato de variavel invalido (use {{1}}, {{2}}... em sequencia)',
 };
 
 export function describeMetaError(e = {}) {
   const base = FRIENDLY[e.code] || e.error_data?.details || e.message || e.title || 'erro desconhecido';
   return e.code ? `${base} (codigo ${e.code})` : base;
+}
+
+// Nome de modelo aceito pela Meta: minusculas, sem acento, so a-z, 0-9 e _ (max. 512)
+export function sanitizeTemplateName(name) {
+  return String(name || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9_]+/g, '_')
+    .replace(/_+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 512);
 }
 
 function metaError(status, data) {
@@ -70,7 +94,8 @@ async function graph(channel, path, { method = 'GET', body, form } = {}) {
     payload = JSON.stringify(body);
   }
   const url = `${graphBase()}/${versionOf(channel)}/${String(path).replace(/^\/+/, '')}`;
-  return parse(await fetch(url, { method, headers, body: payload }));
+  // 25 s nas chamadas comuns; 60 s quando envia arquivo (upload de midia)
+  return parse(await fetch(url, { method, headers, body: payload, signal: AbortSignal.timeout(form ? 60000 : 25000) }));
 }
 
 const messageId = (data) => data?.messages?.[0]?.id || null;
@@ -178,7 +203,7 @@ export const metaDriver = {
   async downloadMedia(channel, mediaId) {
     const { token } = creds(channel);
     const info = await graph(channel, String(mediaId));
-    const res = await fetch(info.url, { headers: { Authorization: `Bearer ${token}` } });
+    const res = await fetch(info.url, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(60000) });
     if (!res.ok) throw new Error(`Meta: nao foi possivel baixar a midia (${res.status})`);
     return { buffer: Buffer.from(await res.arrayBuffer()), mime: info.mime_type };
   },
@@ -197,6 +222,59 @@ export const metaDriver = {
     return graph(channel, `${wabaId}/subscribed_apps`, { method: 'POST' });
   },
 
+  // Cria um modelo na Meta (fica em analise). Devolve { id, status, category, name, language, body_text, ... }
+  async createTemplate(channel, { name, category, language, bodyText, footerText, examples = [] }) {
+    const { wabaId } = creds(channel);
+    if (!wabaId) throw Object.assign(new Error('informe o ID da conta do WhatsApp Business (WABA)'), { status: 400 });
+
+    const cleanName = sanitizeTemplateName(name);
+    if (cleanName.length < 2) throw Object.assign(new Error('informe um nome valido para o modelo (letras e numeros)'), { status: 400 });
+    const cat = String(category || '').toUpperCase();
+    if (!['MARKETING', 'UTILITY'].includes(cat)) throw Object.assign(new Error('categoria invalida (use MARKETING ou UTILITY)'), { status: 400 });
+    const lang = String(language || 'pt_BR').trim();
+    if (!/^[a-z]{2,3}(_[A-Z]{2})?$/.test(lang)) throw Object.assign(new Error('idioma invalido (ex.: pt_BR)'), { status: 400 });
+
+    const text = String(bodyText || '').trim();
+    if (!text) throw Object.assign(new Error('escreva o texto da mensagem'), { status: 400 });
+    if (text.length > 1024) throw Object.assign(new Error('o texto passou de 1024 caracteres'), { status: 400 });
+
+    // Variaveis {{1}}, {{2}}... precisam ser numericas e em sequencia (sem pular numero)
+    const found = [...text.matchAll(/\{\{\s*([^}]*?)\s*\}\}/g)].map((m) => m[1]);
+    if (found.some((p) => !/^\d+$/.test(p))) throw Object.assign(new Error('use so variaveis numericas: {{1}}, {{2}}...'), { status: 400 });
+    const vars = [...new Set(found.map(Number))].sort((a, b) => a - b);
+    if (vars.some((n, i) => n !== i + 1)) throw Object.assign(new Error('as variaveis precisam estar em sequencia: {{1}}, {{2}}, {{3}}...'), { status: 400 });
+
+    const body = { type: 'BODY', text };
+    if (vars.length) {
+      const ex = (Array.isArray(examples) ? examples : []).map((x) => String(x ?? '').trim());
+      if (ex.length !== vars.length || ex.some((x) => !x)) {
+        throw Object.assign(new Error(`informe um exemplo para cada variavel (o texto tem ${vars.length}, vieram ${ex.filter(Boolean).length})`), { status: 400 });
+      }
+      body.example = { body_text: [ex] }; // a Meta espera uma lista de listas
+    }
+    const components = [body];
+    const footer = String(footerText || '').trim();
+    if (footer) {
+      if (footer.length > 60) throw Object.assign(new Error('o rodape passou de 60 caracteres'), { status: 400 });
+      components.push({ type: 'FOOTER', text: footer });
+    }
+
+    const data = await graph(channel, `${wabaId}/message_templates`, {
+      method: 'POST',
+      body: { name: cleanName, category: cat, language: lang, components },
+    });
+    return {
+      id: data.id || null,
+      name: cleanName,
+      language: lang,
+      category: data.category || cat,
+      status: data.status || 'PENDING',
+      body_text: text,
+      params_count: vars.length,
+      components,
+    };
+  },
+
   async listTemplates(channel) {
     const { token, wabaId } = creds(channel);
     if (!wabaId) throw Object.assign(new Error('informe o ID da conta do WhatsApp Business (WABA)'), { status: 400 });
@@ -206,7 +284,7 @@ export const metaDriver = {
       out.push(...(data.data || []));
       const next = data.paging?.next;
       if (!next) break;
-      data = await parse(await fetch(next, { headers: { Authorization: `Bearer ${token}` } }));
+      data = await parse(await fetch(next, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(25000) }));
     }
     return out;
   },
