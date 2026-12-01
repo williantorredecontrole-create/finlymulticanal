@@ -2,6 +2,7 @@ import express from 'express';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import webhook from './routes/webhook.js';
+import metaWebhook from './routes/meta.js';
 import api from './routes/api.js';
 import authRoutes from './routes/auth.js';
 import { ensureAdmin } from './services/auth.js';
@@ -11,7 +12,15 @@ import { startCampaignWorker } from './services/campaigns.js';
 
 const app = express();
 app.set('trust proxy', 1); // Railway: IP real do usuario (limite de tentativas de login)
-app.use(express.json({ limit: '10mb' }));
+// rawBody: a Meta assina o corpo exato do webhook; precisamos dele para conferir a assinatura
+app.use(
+  express.json({
+    limit: '10mb',
+    verify: (req, _res, buf) => {
+      if (req.originalUrl.startsWith('/webhook/meta')) req.rawBody = buf;
+    },
+  })
+);
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -22,7 +31,9 @@ app.get('/', (_req, res) => res.redirect('/inbox'));
 // Nome da empresa exibido na tela de entrada (opcional): variavel COMPANY_NAME
 app.get('/brand', (_req, res) => res.json({ company: process.env.COMPANY_NAME || '' }));
 app.get('/health', (_req, res) => res.json({ ok: true, app: 'finly-backend' }));
+app.get('/conexoes', (_req, res) => res.sendFile(path.join(here, '..', 'public', 'conexoes.html')));
 app.get('/campanhas', (_req, res) => res.sendFile(path.join(here, '..', 'public', 'campanhas.html')));
+app.use('/webhook/meta', metaWebhook);
 app.use('/webhook', webhook);
 app.use('/auth', authRoutes);
 // Tela de atendimento: /inbox
