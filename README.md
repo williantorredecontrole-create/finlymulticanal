@@ -111,3 +111,16 @@ Cada numero cadastrado em **/conexoes** tem um "driver":
 Variaveis opcionais: `SECRETS_KEY` (chave para criptografar tokens; sem ela usa a SUPABASE_SERVICE_ROLE_KEY),
 `META_GRAPH_VERSION` (padrao v24.0), `PUBLIC_URL` (endereco publico, se o detectado estiver errado),
 `META_VERIFY_TOKEN` (token de verificacao global opcional).
+
+## Instagram Direct (Instagram Messaging API da Meta)
+
+- Cadastro em **/conexoes** > "Conectar Instagram": nome da conta, Instagram Business Account ID, Access Token e App Secret
+  (token e secret ficam criptografados). O Finly mostra a URL do webhook e o token de verificacao.
+- Webhook: o mesmo `/webhook/meta` do WhatsApp; no painel da Meta, em Webhooks > objeto **Instagram**, assine `messages`
+  (e `messaging_seen`). A assinatura `X-Hub-Signature-256` e conferida com o App Secret de cada conta.
+- Recebe texto, imagem, video e audio (ecos das mensagens enviadas pelo proprio Finly sao ignorados). Responde so ate 24 h
+  depois da ultima mensagem do cliente; fora disso o Finly avisa. Sem legenda em midia (vai como texto logo depois), sem documentos,
+  sem modelos e sem campanhas. Textos acima de 1000 bytes sao divididos em varias mensagens.
+- O contato e salvo com o @username e o nome vindos do perfil do Instagram. Rode `finly_migracao_08_instagram.sql` antes do deploy.
+- Rotas: `POST /api/channels/instagram`, `POST /api/channels/:id/instagram/test|credentials`.
+- Variaveis opcionais: `INSTAGRAM_GRAPH_VERSION` (padrao v21.0).
