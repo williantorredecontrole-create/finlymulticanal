@@ -323,7 +323,17 @@ function fmtTime(iso) {
 const fmtHour = (iso) => new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 const fmtDay = (iso) => new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: 'long' });
 function convName(c) {
-  return (c.contact && (c.contact.name || c.contact.phone)) || String(c.external_chat_id || '').split('@')[0];
+  const ct = c.contact || {};
+  return ct.name || ct.phone || (ct.instagram_username ? '@' + ct.instagram_username : '') || String(c.external_chat_id || '').split('@')[0];
+}
+// Etiqueta do canal: Instagram (rosa/roxo) ou WhatsApp (verde)
+const isIg = (chan) => !!chan && chan.driver === 'instagram';
+function chBadge(chan) {
+  const ig = isIg(chan);
+  const b = el('span', undefined, 'ch-badge ' + (ig ? 'ig' : 'wa'));
+  b.title = ig ? 'Conversa do Instagram Direct' : 'Conversa do WhatsApp';
+  b.append(icon(ig ? 'instagram' : 'message'), document.createTextNode(ig ? 'Instagram' : 'WhatsApp'));
+  return b;
 }
 function beep() {
   try {
@@ -401,12 +411,12 @@ function renderList(items) {
     list.append(box);
   }
   for (const c of items) {
-    const row = el('div', undefined, 'conv' + (c.id === S.sel ? ' on' : '') + (c.unread_count > 0 ? ' unread' : ''));
+    const row = el('div', undefined, 'conv' + (isIg(c.channel) ? ' ig' : '') + (c.id === S.sel ? ' on' : '') + (c.unread_count > 0 ? ' unread' : ''));
     const mid = el('div', undefined, 'mid');
     const t = el('div', undefined, 'top');
     t.append(el('span', convName(c), 'name'), el('span', fmtTime(c.last_message_at), 'time'));
     const meta = el('div', undefined, 'meta');
-    meta.append(el('span', c.assignee ? c.assignee.name : 'Sem atendente', 'hint'));
+    meta.append(chBadge(c.channel), el('span', c.assignee ? c.assignee.name : 'Sem atendente', 'hint'));
     if (c.team) meta.append(teamChip(c.team));
     if (c.unread_count > 0) meta.append(el('span', String(c.unread_count), 'badge'));
     mid.append(t, el('div', c.last_message_preview || '', 'prev'), meta);
@@ -472,7 +482,9 @@ function renderHead(c, w) {
 
   const sub = $('chatSub');
   sub.textContent = '';
+  if (c.channel) sub.append(chBadge(c.channel));
   if (c.contact && c.contact.phone) sub.append(el('span', '+' + c.contact.phone));
+  if (c.contact && c.contact.instagram_username) sub.append(el('span', '@' + c.contact.instagram_username));
   sub.append(el('span', c.assignee ? 'Atendente: ' + c.assignee.name : 'Sem atendente'));
   if (c.team) sub.append(teamChip(c.team));
   if (S.channelStatus.length > 1 && c.channel) sub.append(el('span', c.channel.name + (c.channel.driver === 'meta_cloud' ? ' (oficial)' : ''), 'chip'));
@@ -826,12 +838,18 @@ function applyWindow(conv, w) {
   S.chan = conv.channel || null;
   S.window = w || { required: false, open: true };
   const official = !!S.chan && S.chan.driver === 'meta_cloud';
+  const insta = isIg(S.chan);
   $('tplBtn').hidden = !official;
   const closed = !!S.window.required && !S.window.open;
   $('windowBar').hidden = !closed;
+  // Instagram não tem modelo: só dá para responder depois que o cliente escrever de novo
+  $('windowBtn').hidden = insta;
+  $('windowText').textContent = insta
+    ? 'A janela de 24 horas do Instagram terminou. Só é possível responder depois que o cliente enviar uma nova mensagem.'
+    : 'A janela de 24 horas terminou. No WhatsApp oficial só é possível enviar um modelo aprovado.';
   S.locked = closed;
   if (!$('send').dataset.busy) { $('text').disabled = closed; $('attach').disabled = closed; $('attachMedia').disabled = closed; $('send').disabled = closed; }
-  $('text').placeholder = closed ? 'Janela de 24 horas encerrada: envie um modelo' : 'Escreva uma mensagem';
+  $('text').placeholder = closed ? (insta ? 'Janela de 24 horas encerrada: aguarde o cliente escrever' : 'Janela de 24 horas encerrada: envie um modelo') : 'Escreva uma mensagem';
   if (!official) $('tplPanel').hidden = true;
 }
 

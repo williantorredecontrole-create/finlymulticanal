@@ -388,7 +388,7 @@ S.templates = [];
 const isMeta = () => { const c = S.channels.find((x) => x.id === $('cChannel').value); return !!c && c.driver === 'meta_cloud'; };
 
 async function loadChannels() {
-  try { S.channels = await api('/channels'); } catch (_) { S.channels = []; }
+  try { S.channels = (await api('/channels')).filter((c) => c.driver !== 'instagram'); } catch (_) { S.channels = []; } // campanhas so existem no WhatsApp
   const sel = $('cChannel');
   const cur = sel.value;
   sel.textContent = '';

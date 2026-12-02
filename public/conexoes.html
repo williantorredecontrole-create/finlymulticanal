@@ -50,13 +50,14 @@
 
         <div class="page-head">
           <div class="titles">
-            <span class="crumb" data-ic-wrap="plug">Canais de WhatsApp</span>
+            <span class="crumb" data-ic-wrap="plug">Canais de atendimento</span>
             <h1>Conexões</h1>
-            <p>O Finly funciona com dois modelos de WhatsApp: por <b>QR Code</b> (rápido de começar) e pela <b>API oficial da Meta</b> (para escalar com segurança). Você pode usar os dois ao mesmo tempo.</p>
+            <p>O Finly funciona com dois modelos de WhatsApp: por <b>QR Code</b> (rápido de começar) e pela <b>API oficial da Meta</b> (para escalar com segurança). Você pode usar os dois ao mesmo tempo, e ainda conectar o <b>Instagram Direct</b> para atender as mensagens da sua conta profissional no mesmo painel.</p>
           </div>
           <div class="head-actions">
             <button class="ghost" id="btnRefresh" type="button"><span data-ic="refresh"></span>Atualizar estado</button>
             <button id="btnAddMeta" type="button"><span data-ic="shield-check"></span>Cadastrar WhatsApp oficial (Meta)</button>
+            <button id="btnAddIg" type="button"><span data-ic="instagram"></span>Conectar Instagram</button>
             <button class="primary" id="btnAddQr" type="button"><span data-ic="qr-code"></span>Conectar número por QR Code</button>
           </div>
         </div>
@@ -77,6 +78,10 @@
           <section class="panel">
             <h2><span data-ic="shield-check"></span>API oficial (Meta)</h2>
             <p>Mais estável e segura para disparos em escala. Só permite texto livre até 24 horas depois da última mensagem do cliente; fora disso, é preciso enviar um <b>modelo</b> aprovado pela Meta. A Meta cobra por mensagem conforme a categoria do modelo (consulte a tabela de preços atual dela).</p>
+          </section>
+          <section class="panel">
+            <h2><span data-ic="instagram"></span>Instagram Direct</h2>
+            <p>Recebe e responde as mensagens diretas da sua conta profissional do Instagram. Só é possível responder até 24 horas depois da última mensagem do cliente, e o Instagram não aceita modelos, documentos nem disparos em massa.</p>
           </section>
         </div>
       </div>
@@ -264,7 +269,10 @@ function field(label, id, opts = {}) {
 function modalButtons(...btns) { const r = el('div', undefined, 'row end'); r.append(...btns); return r; }
 
 // ---------- menu suspenso de acoes ----------
-function closeMenus() { document.querySelectorAll('.menu').forEach((m) => m.remove()); }
+function closeMenus() {
+  document.querySelectorAll('.menu').forEach((m) => m.remove());
+  document.querySelectorAll('.chan.menu-open').forEach((c) => c.classList.remove('menu-open')); // devolve o card ao empilhamento normal
+}
 document.addEventListener('click', (e) => { if (!e.target.closest('.menu-wrap')) closeMenus(); });
 
 // itens: [{ label, icon, fn, danger }] ou { sep: true } ou { group: 'Texto' }
@@ -287,6 +295,8 @@ function actionMenu(items) {
       m.append(b);
     }
     wrap.append(m);
+    const card = wrap.closest('.chan');
+    if (card) card.classList.add('menu-open'); // sobe acima dos cards vizinhos
     const r = trigger.getBoundingClientRect();
     if (window.innerHeight - r.bottom < m.offsetHeight + 24) m.classList.add('up');
   };
@@ -348,21 +358,27 @@ function renderChannels() {
   for (const c of S.channels) {
     const [label, tone] = ST[c.status] || ST.disconnected;
     const isMeta = c.driver === 'meta_cloud';
+    const isIg = c.driver === 'instagram';
     const m = c.meta || {};
+    const ig = c.instagram || {};
     const card = el('div', undefined, 'chan');
 
     // cabecalho: icone, nome, numero, status
     const head = el('div', undefined, 'chan-head');
-    const tile = el('div', undefined, 'chan-ic' + (isMeta ? ' meta' : '') + (c.status === 'disconnected' ? ' off' : ''));
-    tile.append(ic(isMeta ? 'shield-check' : 'smartphone'));
+    const tile = el('div', undefined, 'chan-ic' + (isIg ? ' ig' : isMeta ? ' meta' : '') + (c.status === 'disconnected' ? ' off' : ''));
+    tile.append(ic(isIg ? 'instagram' : isMeta ? 'shield-check' : 'smartphone'));
     const titles = el('div', undefined, 'chan-title');
-    titles.append(el('h4', c.name), el('div', isMeta ? (m.display_phone_number || 'Número ainda não confirmado') : (c.instance_name || '-'), 'chan-num'));
+    const subtitle = isIg ? (ig.username ? '@' + ig.username : '-') : isMeta ? (m.display_phone_number || 'Número ainda não confirmado') : (c.instance_name || '-');
+    titles.append(el('h4', c.name), el('div', subtitle, 'chan-num'));
     head.append(tile, titles, el('span', label, 'pill ' + tone));
     card.append(head);
 
     // etiquetas
     const tags = el('div', undefined, 'chan-tags');
-    tags.append(el('span', isMeta ? 'API oficial' : 'QR Code', 'chip ' + (isMeta ? 'info' : '')));
+    const plat = el('span', undefined, 'ch-badge ' + (isIg ? 'ig' : 'wa'));
+    plat.append(ic(isIg ? 'instagram' : 'message'), document.createTextNode(isIg ? 'Instagram' : 'WhatsApp'));
+    tags.append(plat);
+    if (!isIg) tags.append(el('span', isMeta ? 'API oficial' : 'QR Code', 'chip ' + (isMeta ? 'info' : '')));
     const q = isMeta ? QUALITY[m.quality_rating] : null;
     if (q) tags.append(el('span', q[0], 'chip ' + q[1]));
     card.append(tags);
@@ -372,6 +388,13 @@ function renderChannels() {
         ['Nome verificado', m.verified_name],
         ['Phone Number ID', m.phone_number_id], ['Conta (WABA)', m.waba_id],
         ['Recebimento', m.subscribed ? 'ativo' : 'ainda não ativado'],
+      ]));
+    }
+    if (isIg) {
+      card.append(kv([
+        ['Conta', ig.username ? '@' + ig.username : null],
+        ['Nome', ig.verified_name],
+        ['Instagram Business ID', ig.ig_business_id],
       ]));
     }
     if (c.status_detail) card.append(el('div', c.status_detail, 'note'));
@@ -384,7 +407,15 @@ function renderChannels() {
       { label: 'Remover número', icon: 'trash', fn: () => removeChannel(c), danger: true },
     ];
     let items;
-    if (isMeta) {
+    if (isIg) {
+      actions.append(btn('Testar conexão', 'wifi', 'primary', () => igTest(c)));
+      items = [
+        { group: 'Configuração' },
+        { label: 'Dados do webhook', icon: 'link', fn: () => showIgWebhook(c) },
+        { label: 'Atualizar token', icon: 'key', fn: () => igCredentials(c) },
+        ...common,
+      ];
+    } else if (isMeta) {
       actions.append(btn('Testar conexão', 'wifi', 'primary', () => metaTest(c)));
       if (!m.subscribed) actions.append(btn('Ativar recebimento', 'zap', null, () => metaSubscribe(c)));
       items = [
@@ -458,25 +489,41 @@ async function connectFlow(channel, initialQr) {
   box.append(modalButtons(again, close));
 
   let alive = true;
-  let qrBusy = false; // uma consulta de QR por vez
-  const finish = () => { if (!alive) return; alive = false; closeModal(); toast('Número conectado!'); loadChannels(true); };
+  let qrBusy = false;   // uma consulta de QR por vez
+  let pollBusy = false; // uma consulta de estado por vez
+  let poll = null, renew = null, limit = null;
+  // Para TUDO de uma vez: acompanhamento do estado, renovação do QR e limite de tempo.
+  const stop = () => { alive = false; clearInterval(poll); clearInterval(renew); clearTimeout(limit); poll = renew = limit = null; };
+  const finish = () => { if (!alive) return; stop(); closeModal(); toast('Número conectado!'); loadChannels(true); };
+
+  // Renovar o código (POST /qr) só pede outro QR à Evolution: não cria nem altera número nenhum.
   async function newQr() {
     if (qrBusy || !alive) return;
     qrBusy = true; again.disabled = true;
     try {
       const r = await post(`/channels/${channel.id}/qr`);
+      if (!alive) return;
       if (r.connected) return finish();
       if (r.qr) { img.src = r.qr.image; status.textContent = 'Aguardando a leitura do código...'; }
       else status.textContent = 'A Evolution ainda está preparando o código; tente novamente em instantes.';
-    } catch (e) { status.textContent = 'Erro: ' + e.message; }
+    } catch (e) { if (alive) status.textContent = 'Erro: ' + e.message; }
     finally { qrBusy = false; again.disabled = false; }
   }
   again.onclick = newQr;
-  const poll = setInterval(async () => {
-    try { const s = await api(`/channels/${channel.id}/state`); if (s.status === 'connected') finish(); } catch (_) { /* tenta de novo */ }
+
+  // Acompanhamento: SÓ a rota GET de estado, nunca duas ao mesmo tempo, e o setInterval morre assim que conectar.
+  poll = setInterval(async () => {
+    if (!alive || pollBusy) return;
+    pollBusy = true;
+    try {
+      const s = await api(`/channels/${channel.id}/state`);
+      if (s.status === 'connected') finish();
+    } catch (_) { /* tenta de novo no próximo ciclo */ }
+    finally { pollBusy = false; }
   }, 3000);
-  const renew = setInterval(newQr, 40000);
-  showModal(box, () => { alive = false; clearInterval(poll); clearInterval(renew); });
+  renew = setInterval(newQr, 40000);
+  limit = setTimeout(() => { if (alive) { stop(); status.textContent = 'Tempo esgotado. Feche esta janela e clique em «Conectar (QR Code)» para tentar de novo.'; } }, 10 * 60 * 1000);
+  showModal(box, stop);
   if (initialQr) { img.src = initialQr.image; status.textContent = 'Aguardando a leitura do código...'; } else newQr();
 }
 
@@ -756,6 +803,87 @@ function updateCredentials(c) {
     if ($('uWaba').value) body.waba_id = $('uWaba').value;
     if (!Object.keys(body).length) { err.textContent = 'Preencha pelo menos um campo.'; return; }
     try { await post(`/channels/${c.id}/meta/credentials`, body); closeModal(); toast('Credenciais atualizadas. Clique em Testar conexão.'); loadChannels(); }
+    catch (e) { err.textContent = e.message; }
+  };
+  box.append(err, modalButtons(cancel, ok));
+  showModal(box);
+}
+
+// ---------- Instagram Direct ----------
+const IG_STEPS = [
+  'A conta do Instagram precisa ser profissional (Comercial ou Criador de conteúdo) e estar vinculada a uma Página do Facebook.',
+  'No Instagram (celular): Configurações > Mensagens e respostas de stories > Controles de mensagem > Ferramentas conectadas > ative “Permitir acesso às mensagens”.',
+  'Em developers.facebook.com, crie um aplicativo do tipo Empresa e adicione o produto Instagram. As permissões necessárias são instagram_basic, instagram_manage_messages, pages_show_list e pages_manage_metadata.',
+  'Instagram Business Account ID: no Graph API Explorer, consulte me/accounts?fields=instagram_business_account e copie o id que aparece dentro de instagram_business_account.',
+  'Access Token: gere um token de longa duração (de preferência de um usuário do sistema, que não expira) com as permissões acima.',
+  'App Secret: Configurações do aplicativo > Básico. Ele é usado para conferir que as mensagens recebidas vieram mesmo da Meta.',
+];
+
+$('btnAddIg').onclick = () => {
+  const box = el('div');
+  box.append(modalHead('instagram', 'Conectar Instagram Direct', 'Preencha com os dados do aplicativo da Meta. O token e o App Secret ficam guardados criptografados e nunca aparecem de volta na tela.'));
+  const help = el('details', undefined, 'help');
+  help.append(el('summary', 'Onde encontro cada informação?'));
+  const ol = el('ol', undefined, 'steps');
+  for (const t of IG_STEPS) ol.append(el('li', t));
+  help.append(ol, el('p', '(Os nomes dos menus da Meta mudam de tempos em tempos; se algo não bater, procure por termos parecidos.)', 'hint'));
+  box.append(help);
+  box.append(field('Nome da conta', 'igName', { placeholder: 'Ex.: @minhaloja' }));
+  box.append(field('Instagram Business Account ID', 'igId', { placeholder: 'só números' }));
+  box.append(field('Access Token', 'igToken', { type: 'password', autocomplete: 'off' }));
+  box.append(field('App Secret', 'igSecret', { type: 'password', autocomplete: 'off' }));
+  const err = el('div', undefined, 'err'); err.id = 'igErr';
+  const ok = btn('Cadastrar e testar', null, 'primary');
+  const cancel = btn('Cancelar', null, null, () => closeModal());
+  ok.onclick = async () => {
+    if (ok.disabled) return;
+    err.textContent = '';
+    ok.disabled = true; ok.textContent = 'Conferindo com a Meta...';
+    try {
+      const r = await post('/channels/instagram', { name: $('igName').value, ig_business_id: $('igId').value, access_token: $('igToken').value, app_secret: $('igSecret').value });
+      await loadChannels();
+      showIgWebhook(r.channel, true);
+    } catch (e) { err.textContent = e.message; ok.disabled = false; ok.textContent = 'Cadastrar e testar'; }
+  };
+  box.append(err, modalButtons(cancel, ok));
+  showModal(box);
+};
+
+// URL e token que a Meta pede + próximos passos
+function showIgWebhook(c, justCreated) {
+  const ig = c.instagram || {};
+  const box = el('div');
+  box.append(modalHead('link', justCreated ? 'Conta cadastrada. Falta o webhook.' : 'Dados do webhook', 'O webhook é como a Meta avisa o Finly das mensagens recebidas. Configure no painel da Meta:'));
+  box.append(copyRow('URL de retorno de chamada (Callback URL)', ig.webhook_url));
+  box.append(copyRow('Token de verificação (Verify token)', ig.verify_token));
+  const ol = el('ol', undefined, 'steps');
+  for (const t of ['No aplicativo da Meta, abra Webhooks e escolha o objeto Instagram.', 'Cole a URL e o token acima e clique em Verificar e salvar.', 'Assine os campos messages e messaging_seen.', 'Volte aqui e clique em Testar conexão. Depois peça para alguém mandar uma mensagem para a conta: ela aparece no atendimento.']) ol.append(el('li', t));
+  box.append(ol, modalButtons(btn('Fechar', null, 'primary', () => closeModal())));
+  showModal(box);
+}
+
+async function igTest(c) {
+  try {
+    const r = await post(`/channels/${c.id}/instagram/test`);
+    toast(`Conexão ok: ${r.info.username ? '@' + r.info.username : ''} ${r.info.name ? '(' + r.info.name + ')' : ''}`);
+  } catch (e) { toast('Falhou: ' + e.message, 'error'); }
+  loadChannels();
+}
+
+function igCredentials(c) {
+  const box = el('div');
+  box.append(modalHead('key', 'Atualizar credenciais do Instagram', 'Preencha só o que mudou. Os valores atuais não são exibidos.'));
+  box.append(field('Novo Access Token', 'uigToken', { type: 'password', autocomplete: 'off' }));
+  box.append(field('Novo App Secret', 'uigSecret', { type: 'password', autocomplete: 'off' }));
+  const err = el('div', undefined, 'err');
+  const ok = btn('Salvar', null, 'primary');
+  const cancel = btn('Cancelar', null, null, () => closeModal());
+  ok.onclick = async () => {
+    const body = {};
+    if ($('uigToken').value) body.access_token = $('uigToken').value;
+    if ($('uigSecret').value) body.app_secret = $('uigSecret').value;
+    if (!Object.keys(body).length) { err.textContent = 'Preencha pelo menos um campo.'; return; }
+    try { await post(`/channels/${c.id}/instagram/credentials`, body); closeModal(); toast('Credenciais atualizadas. Clique em Testar conexão.'); loadChannels(); }
     catch (e) { err.textContent = e.message; }
   };
   box.append(err, modalButtons(cancel, ok));
