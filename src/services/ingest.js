@@ -2,14 +2,39 @@ import { supabase } from '../db.js';
 import { getOrCreateContact, getOrCreateConversation, isOptOut, saveMessage, sendTextMessage } from './messaging.js';
 import { fetchInboundMedia } from './media.js';
 import { routeCampaignReply } from './routing.js';
+import { prettyName } from './names.js';
 
 // Recebe uma mensagem JA TRADUZIDA por qualquer tipo de canal (QR Code ou API oficial) e faz o resto:
 // contato, conversa, gravacao, download da midia, direcionamento de resposta de campanha e descadastro.
 //
 // m = { jid, phone, pushName, fromMe, externalId, type, body, preview, timestamp: Date,
-//       caption, media: { tooBig, fetch: async () => ({ buffer, mime, name }) } | null }
+//       caption, media: { tooBig, fetch: async () => ({ buffer, mime, name }) } | null,
+//       instagramId?: ID do cliente no Instagram (canais Instagram nao tem telefone),
+//       enrichContact?: async () => ({ name, username }) | null  (busca o perfil; so roda se faltar o @username) }
+
+// Guarda @username e nome do Instagram no contato. Falha do perfil nunca derruba o recebimento da mensagem.
+async function enrichInstagramContact(contact, fetchProfile) {
+  try {
+    const p = await fetchProfile();
+    if (!p) return contact;
+    const patch = {};
+    if (p.username) patch.instagram_username = p.username;
+    if (p.name && !contact.name) patch.name = prettyName(p.name);
+    if (!Object.keys(patch).length) return contact;
+    const { error } = await supabase.from('contacts').update(patch).eq('id', contact.id);
+    if (error) throw error;
+    return { ...contact, ...patch };
+  } catch (e) {
+    console.error('Perfil do Instagram nao atualizado:', e.message);
+    return contact;
+  }
+}
+
 export async function ingestMessage(channel, m) {
-  const contact = await getOrCreateContact({ phone: m.phone, name: m.fromMe ? null : m.pushName });
+  let contact = await getOrCreateContact({ phone: m.phone, instagramId: m.instagramId, name: m.fromMe ? null : m.pushName });
+  if (contact && m.enrichContact && !m.fromMe && !contact.instagram_username) {
+    contact = await enrichInstagramContact(contact, m.enrichContact);
+  }
   const conversation = await getOrCreateConversation(channel.id, m.jid, contact?.id || null);
 
   const saved = await saveMessage({

@@ -1,7 +1,7 @@
 import { supabase } from '../db.js';
 import { driverFor } from '../drivers/index.js';
 import { renderTemplateBody } from '../drivers/meta.js';
-import { defaultName, kindFromMime, mediaPath, previewFor, uploadMedia } from './media.js';
+import { defaultName, kindFromMime, mediaPath, previewFor, signedMediaUrl, uploadMedia } from './media.js';
 import { prettyName } from './names.js';
 import { brVariants, canonicalPhone, jidDigits, normalizePhone } from './phone.js';
 
@@ -14,10 +14,11 @@ export async function resolveJid(channel, phone) {
   return driverFor(channel).resolveRecipient(channel, phone);
 }
 
-// Janela de 24 h do WhatsApp oficial: fora dela so e possivel enviar modelo aprovado.
+// Janela de 24 h (WhatsApp oficial e Instagram): fora dela o WhatsApp so aceita modelo aprovado e o Instagram so aceita resposta depois que o cliente escrever.
 function assertFreeTextAllowed(channel, conversation) {
-  if (!driverFor(channel).canSendFreeText(channel, conversation)) {
-    throw Object.assign(new Error('Janela de 24 h encerrada: neste canal so e possivel enviar um modelo aprovado.'), {
+  const driver = driverFor(channel);
+  if (!driver.canSendFreeText(channel, conversation)) {
+    throw Object.assign(new Error(driver.windowClosedMessage || 'Janela de 24 h encerrada: neste canal so e possivel enviar um modelo aprovado.'), {
       status: 409,
       code: 'window_closed',
     });
@@ -58,21 +59,29 @@ async function loadChannelByInstance(instance) {
     })
     .select()
     .single();
-  if (e2) throw e2;
+  if (e2) {
+    // 23505: a tela de Conexoes criou o mesmo canal ao mesmo tempo. Usa o que ja existe.
+    if (e2.code === '23505') {
+      const { data: again } = await supabase.from('channels').select('*').eq('driver', 'evolution_baileys').eq('instance_name', instance).limit(1).maybeSingle();
+      if (again) return again;
+    }
+    throw e2;
+  }
   return created;
 }
 
 // ---------- contatos e conversas ----------
 
-export async function getOrCreateContact({ phone, name }) {
-  if (!phone) return null;
+// Contato por telefone (WhatsApp) ou, sem telefone, pelo ID do Instagram (instagramId).
+export async function getOrCreateContact({ phone, name, instagramId = null }) {
+  if (!phone && !instagramId) return null;
   name = name ? prettyName(name) : name;
 
-  const { data: found, error } = await supabase
-    .from('contacts')
-    .select('*')
-    .eq('phone', phone)
-    .maybeSingle();
+  const byPhone = !!phone;
+  const lookup = () =>
+    supabase.from('contacts').select('*').eq(byPhone ? 'phone' : 'instagram_id', byPhone ? phone : String(instagramId)).maybeSingle();
+
+  const { data: found, error } = await lookup();
   if (error) throw error;
 
   if (found) {
@@ -85,10 +94,17 @@ export async function getOrCreateContact({ phone, name }) {
 
   const { data, error: e2 } = await supabase
     .from('contacts')
-    .insert({ phone, name: name || null })
+    .insert(byPhone ? { phone, name: name || null } : { instagram_id: String(instagramId), name: name || null })
     .select()
     .single();
-  if (e2) throw e2;
+  if (e2) {
+    if (e2.code === '23505') {
+      // duas mensagens do mesmo contato novo ao mesmo tempo: usa o registro que a outra criou
+      const { data: again } = await lookup();
+      if (again) return again;
+    }
+    throw e2;
+  }
   return data;
 }
 
@@ -385,15 +401,23 @@ export async function sendMediaMessage({
   };
 
   const insertP = supabase.from('messages').insert({ ...base, status: 'queued' }).select().single();
+  const driver = driverFor(channel);
   const uploadP = existingPath ? Promise.resolve() : uploadMedia(path, buffer, mime);
   const sendP = (async () => {
+    // Instagram: a Meta baixa o arquivo de um link, entao ele precisa estar no Storage antes do envio
+    let mediaUrl = null;
+    if (driver.needsMediaUrl) {
+      await uploadP;
+      mediaUrl = await signedMediaUrl(path, 600);
+    }
     const s = Date.now();
-    const r = await driverFor(channel).sendMedia(channel, conversation.external_chat_id, {
+    const r = await driver.sendMedia(channel, conversation.external_chat_id, {
       kind,
       mime,
       fileName: name,
       caption: text,
       buffer,
+      mediaUrl,
     });
     r.ms = Date.now() - s;
     return r;

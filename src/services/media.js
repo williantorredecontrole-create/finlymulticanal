@@ -77,6 +77,13 @@ export async function uploadMedia(path, buffer, mime) {
   if (error) throw error;
 }
 
+// Link temporario (para canais que baixam a midia de um endereco, como o Instagram)
+export async function signedMediaUrl(path, seconds = 600) {
+  const { data, error } = await supabase.storage.from(BUCKET).createSignedUrl(path, seconds);
+  if (error) throw error;
+  return data.signedUrl;
+}
+
 export async function downloadMedia(path) {
   const { data, error } = await supabase.storage.from(BUCKET).download(path);
   if (error) throw error;
