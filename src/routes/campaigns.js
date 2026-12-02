@@ -30,7 +30,7 @@ router.get('/contacts/summary', async (_req, res) => {
       if (error) throw error;
       return n || 0;
     };
-    const total = await count((q) => q);
+    const total = await count((q) => q.not('phone', 'is', null)); // contatos do Instagram nao tem telefone e ficam fora das campanhas
     const optIn = await count((q) => q.eq('opt_in', true).eq('opted_out', false));
     const optedOut = await count((q) => q.eq('opted_out', true));
     res.json({ total, opt_in: optIn, opted_out: optedOut });
@@ -182,6 +182,7 @@ router.post('/campaigns', async (req, res) => {
     const { data: channel, error: eCh } = await chQuery.order('created_at').limit(1).maybeSingle();
     if (eCh) throw eCh;
     if (!channel) return bad(res, 'nenhum canal encontrado');
+    if (channel.driver === 'instagram') return bad(res, 'campanhas so funcionam no WhatsApp (o Instagram nao permite disparo em massa)');
 
     // WhatsApp oficial: a campanha usa um MODELO aprovado pela Meta (texto livre so vale na janela de 24 h)
     let template = null;

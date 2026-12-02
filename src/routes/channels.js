@@ -3,12 +3,13 @@ import { Router } from 'express';
 import { supabase } from '../db.js';
 import * as evolution from '../adapters/evolution.js';
 import { metaDriver, parseTemplate } from '../drivers/meta.js';
+import { instagramDriver } from '../drivers/instagram.js';
 import { DRIVER_LABELS } from '../drivers/index.js';
 import { encryptSecret } from '../services/secrets.js';
 import { requireAdmin } from '../services/auth.js';
 import { forgetMetaChannelCache } from './meta.js';
 
-// Conexoes: numeros do WhatsApp (QR Code ou API oficial da Meta). Montado dentro de /api (ja autenticado).
+// Conexoes: numeros do WhatsApp (QR Code ou API oficial da Meta) e contas do Instagram Direct. Montado dentro de /api (ja autenticado).
 const router = Router();
 
 const fail = (res, e, code) => res.status(code || e.status || 500).json({ error: e.message || String(e) });
@@ -52,6 +53,18 @@ function publicChannel(c, req) {
             subscribed: !!cfg.subscribed,
           }
         : null,
+    instagram:
+      c.driver === 'instagram'
+        ? {
+            ig_business_id: cfg.ig_business_id || null,
+            username: cfg.username || null,
+            verified_name: cfg.display_name || null,
+            verify_token: cfg.verify_token || null,
+            webhook_url: req ? `${publicBase(req)}/webhook/meta` : null,
+            token_set: !!cfg.token_enc,
+            app_secret_set: !!cfg.app_secret_enc,
+          }
+        : null,
   };
 }
 
@@ -84,6 +97,13 @@ async function requireEvolution(req, res) {
   const channel = await getChannel(req.params.id);
   if (!channel) { res.status(404).json({ error: 'canal nao encontrado' }); return null; }
   if (channel.driver !== 'evolution_baileys') { bad(res, 'esta acao vale so para numeros conectados por QR Code'); return null; }
+  return channel;
+}
+
+async function requireInstagram(req, res) {
+  const channel = await getChannel(req.params.id);
+  if (!channel) { res.status(404).json({ error: 'canal nao encontrado' }); return null; }
+  if (channel.driver !== 'instagram') { bad(res, 'esta acao vale so para o Instagram'); return null; }
   return channel;
 }
 
@@ -134,57 +154,100 @@ router.get('/channels', requireAdmin, async (req, res) => {
 
 // ---------- numero por QR Code (Evolution) ----------
 
+// Cria OU atualiza o canal da instancia. Nunca gera duas linhas para a mesma instancia:
+// procura antes, atualiza se achar, e se outra requisicao/webhook criou no meio do caminho (erro 23505), atualiza essa.
+async function upsertQrChannel(instance, name) {
+  const patch = { name, status: 'connecting', status_detail: null, updated_at: new Date().toISOString() };
+  const find = () => supabase.from('channels').select('*').eq('instance_name', instance).eq('driver', 'evolution_baileys').limit(1).maybeSingle();
+  const update = async (id) => {
+    const { data, error } = await supabase.from('channels').update(patch).eq('id', id).select().single();
+    if (error) throw error;
+    return data;
+  };
+
+  const { data: existing, error: e1 } = await find();
+  if (e1) throw e1;
+  if (existing) return { row: await update(existing.id), reused: true };
+
+  const { data, error } = await supabase
+    .from('channels')
+    .insert({ name, type: 'whatsapp', driver: 'evolution_baileys', instance_name: instance, status: 'connecting' })
+    .select()
+    .single();
+  if (!error) return { row: data, reused: false };
+  if (error.code === '23505' || /duplicate/i.test(error.message)) {
+    const { data: again } = await find();
+    if (again) return { row: await update(again.id), reused: true };
+  }
+  throw error;
+}
+
+const creatingInstances = new Map(); // instancia -> Promise (cliques repetidos esperam a mesma criacao)
+
 router.post('/channels/evolution', requireAdmin, async (req, res) => {
+  const name = String(req.body?.name || '').trim().slice(0, 60);
+  if (name.length < 2) return bad(res, 'informe um nome para o numero (ex.: Atendimento)');
+  const instance = slug(req.body?.instance_name || name);
+  if (instance.length < 2) return bad(res, 'nome da instancia invalido (use letras e numeros)');
+
   try {
-    const name = String(req.body?.name || '').trim().slice(0, 60);
-    if (name.length < 2) return bad(res, 'informe um nome para o numero (ex.: Atendimento)');
-    const instance = slug(req.body?.instance_name || name);
-    if (instance.length < 2) return bad(res, 'nome da instancia invalido (use letras e numeros)');
-
-    // Mesmo nome de instancia ja cadastrado? Reaproveita o registro em vez de duplicar (clique duplo, tela recarregada...)
-    const { data: existing } = await supabase.from('channels').select('*').eq('instance_name', instance).eq('driver', 'evolution_baileys').maybeSingle();
-    const { data: otherDriver } = existing ? { data: null } : await supabase.from('channels').select('id').eq('instance_name', instance).maybeSingle();
-    if (otherDriver) return bad(res, 'ja existe um numero com este nome de instancia');
-
-    const hook = process.env.WEBHOOK_SECRET
-      ? `${publicBase(req)}/webhook/evolution?secret=${encodeURIComponent(process.env.WEBHOOK_SECRET)}`
-      : null;
-    let created;
-    try {
-      created = await evolution.createInstance(instance, { webhookUrl: hook });
-    } catch (e) {
-      // Instancia ja existe na Evolution (criada por uma tentativa anterior): pede um QR novo para ela
-      if (existing && (e.status === 403 || e.status === 409 || /already|existe/i.test(e.message))) {
-        try {
-          created = await evolution.connectInstance(instance);
-        } catch (e2) {
-          return bad(res, 'A Evolution recusou criar o numero: ' + e2.message);
-        }
-      } else {
-        return bad(res, 'A Evolution recusou criar o numero: ' + e.message);
-      }
+    // Ja ha uma criacao desta instancia em andamento (clique duplo, tela recarregada)? Espera e devolve o mesmo resultado.
+    let job = creatingInstances.get(instance);
+    if (!job) {
+      job = createQrChannel(req, name, instance).finally(() => creatingInstances.delete(instance));
+      creatingInstances.set(instance, job);
     }
-
-    let row;
-    if (existing) {
-      const patch = { name, status: 'connecting', status_detail: null, updated_at: new Date().toISOString() };
-      const { data, error } = await supabase.from('channels').update(patch).eq('id', existing.id).select().single();
-      if (error) throw error;
-      row = data;
-    } else {
-      const { data, error } = await supabase
-        .from('channels')
-        .insert({ name, type: 'whatsapp', driver: 'evolution_baileys', instance_name: instance, status: 'connecting' })
-        .select()
-        .single();
-      if (error) throw error;
-      row = data;
-    }
-    res.json({ ok: true, channel: publicChannel(row, req), qr: qrFrom(created) });
+    const out = await job;
+    res.json({ ok: true, reused: out.reused, channel: publicChannel(out.row, req), qr: out.qr });
   } catch (e) {
+    if (e.userError) return bad(res, e.message);
     fail(res, e);
   }
 });
+
+async function createQrChannel(req, name, instance) {
+  // Mesmo identificador de instancia em outro tipo de canal? Nao mistura.
+  const { data: other, error: eo } = await supabase.from('channels').select('id,driver').eq('instance_name', instance).limit(1).maybeSingle();
+  if (eo) throw eo;
+  if (other && other.driver !== 'evolution_baileys') {
+    throw Object.assign(new Error('ja existe um numero com este nome de instancia'), { userError: true });
+  }
+  const known = !!other;
+
+  // Ja conectado: nao mexe na Evolution, so atualiza o nome
+  let state = null;
+  if (known) {
+    try { state = await evolution.instanceState(instance); } catch (e) { state = null; }
+  }
+
+  let created = null;
+  if (state !== 'open') {
+    const hook = process.env.WEBHOOK_SECRET
+      ? `${publicBase(req)}/webhook/evolution?secret=${encodeURIComponent(process.env.WEBHOOK_SECRET)}`
+      : null;
+    try {
+      created = state ? await evolution.connectInstance(instance) : await evolution.createInstance(instance, { webhookUrl: hook });
+    } catch (e) {
+      // Instancia ja existe na Evolution (tentativa anterior): pede um QR novo para ela
+      if (e.status === 403 || e.status === 409 || /already|existe/i.test(e.message)) {
+        try {
+          created = await evolution.connectInstance(instance);
+        } catch (e2) {
+          throw Object.assign(new Error('A Evolution recusou criar o numero: ' + e2.message), { userError: true });
+        }
+      } else {
+        throw Object.assign(new Error('A Evolution recusou criar o numero: ' + e.message), { userError: true });
+      }
+    }
+  }
+
+  const { row, reused } = await upsertQrChannel(instance, name);
+  if (state === 'open') {
+    const connected = await setStatus(row, 'connected');
+    return { row: connected, reused: true, qr: null };
+  }
+  return { row, reused, qr: qrFrom(created) };
+}
 
 // QR Code novo (o da tela vence em ~1 minuto, entao a tela pede outro). Se ja estiver conectado, avisa.
 router.post('/channels/:id/qr', requireAdmin, async (req, res) => {
@@ -351,6 +414,95 @@ router.post('/channels/:id/meta/credentials', requireAdmin, async (req, res) => 
     if (waba !== undefined) {
       if (!/^\d{5,25}$/.test(String(waba).trim())) return bad(res, 'WABA invalido');
       config.waba_id = String(waba).trim();
+    }
+    await supabase.from('channels').update({ config, updated_at: new Date().toISOString() }).eq('id', channel.id);
+    forgetMetaChannelCache();
+    res.json({ ok: true });
+  } catch (e) {
+    fail(res, e);
+  }
+});
+
+// ---------- Instagram Direct ----------
+
+const cleanHandle = (v) => String(v || '').trim().replace(/^@+/, '');
+
+router.post('/channels/instagram', requireAdmin, async (req, res) => {
+  try {
+    const b = req.body || {};
+    const name = String(b.name || '').trim().slice(0, 60);
+    const igId = String(b.ig_business_id || '').replace(/\s/g, '');
+    const token = String(b.access_token || '').trim();
+    const appSecret = String(b.app_secret || '').trim();
+
+    if (name.length < 2) return bad(res, 'informe o nome da conta (ex.: @minhaloja)');
+    if (!/^\d{5,25}$/.test(igId)) return bad(res, 'Instagram Business Account ID invalido (so numeros)');
+    if (token.length < 20) return bad(res, 'informe o token de acesso (access token)');
+    if (appSecret.length < 16) return bad(res, 'informe o App Secret do aplicativo da Meta');
+
+    const { data: dup } = await supabase.from('channels').select('id').eq('driver', 'instagram').eq('config->>ig_business_id', igId).maybeSingle();
+    if (dup) return bad(res, 'esta conta do Instagram ja esta cadastrada');
+
+    // confere com a Meta antes de guardar (token criptografado desde ja)
+    const config = { ig_business_id: igId, token_enc: encryptSecret(token), app_secret_enc: encryptSecret(appSecret), verify_token: crypto.randomBytes(18).toString('hex') };
+    let info;
+    try {
+      info = await instagramDriver.testConnection({ id: 'novo', driver: 'instagram', config });
+    } catch (e) {
+      return bad(res, e.message);
+    }
+    config.username = info.username || cleanHandle(name) || null;
+    config.display_name = info.name || null;
+
+    const { data: row, error } = await supabase
+      .from('channels')
+      .insert({ name, type: 'instagram', driver: 'instagram', instance_name: null, status: 'connected', config })
+      .select()
+      .single();
+    if (error) {
+      if (error.code === '23505') return bad(res, 'esta conta do Instagram ja esta cadastrada');
+      throw error;
+    }
+    forgetMetaChannelCache();
+    res.json({ ok: true, channel: publicChannel(row, req) });
+  } catch (e) {
+    fail(res, e);
+  }
+});
+
+router.post('/channels/:id/instagram/test', requireAdmin, async (req, res) => {
+  try {
+    const channel = await requireInstagram(req, res);
+    if (!channel) return;
+    try {
+      const info = await instagramDriver.testConnection(channel);
+      const config = { ...channel.config, username: info.username || channel.config.username || null, display_name: info.name || null };
+      await supabase.from('channels').update({ config, status: 'connected', status_detail: null, updated_at: new Date().toISOString() }).eq('id', channel.id);
+      forgetMetaChannelCache();
+      res.json({ ok: true, info: { username: config.username, name: config.display_name } });
+    } catch (e) {
+      await setStatus(channel, 'disconnected', e.message.slice(0, 200));
+      bad(res, e.message);
+    }
+  } catch (e) {
+    fail(res, e);
+  }
+});
+
+// Troca token / App Secret (o token da Meta pode expirar ou ser regenerado)
+router.post('/channels/:id/instagram/credentials', requireAdmin, async (req, res) => {
+  try {
+    const channel = await requireInstagram(req, res);
+    if (!channel) return;
+    const config = { ...channel.config };
+    const { access_token: token, app_secret: secret } = req.body || {};
+    if (token !== undefined) {
+      if (String(token).trim().length < 20) return bad(res, 'token invalido');
+      config.token_enc = encryptSecret(String(token).trim());
+    }
+    if (secret !== undefined) {
+      if (String(secret).trim().length < 16) return bad(res, 'App Secret invalido');
+      config.app_secret_enc = encryptSecret(String(secret).trim());
     }
     await supabase.from('channels').update({ config, updated_at: new Date().toISOString() }).eq('id', channel.id);
     forgetMetaChannelCache();

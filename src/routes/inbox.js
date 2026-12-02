@@ -1,7 +1,7 @@
 import express, { Router } from 'express';
 import { supabase } from '../db.js';
 import { sendMediaMessage, sendTemplateMessage, sendTextMessage } from '../services/messaging.js';
-import { metaDriver } from '../drivers/meta.js';
+import { windowMsFor } from '../drivers/index.js';
 import { MAX_BYTES, downloadMedia } from '../services/media.js';
 import { requireAdmin, createAgent, invalidateAgent } from '../services/auth.js';
 import { routeToTeam } from '../services/routing.js';
@@ -15,7 +15,7 @@ const bad = (res, msg) => res.status(400).json({ error: msg });
 
 const CONV_FIELDS =
   'id,status,unread_count,last_message_at,last_message_preview,assigned_to,channel_id,external_chat_id,' +
-  'team_id,last_inbound_at,awaiting_reply,contact:contacts(name,phone),channel:channels(id,name,type,driver),assignee:agents(id,name),team:teams(id,name)';
+  'team_id,last_inbound_at,awaiting_reply,contact:contacts(name,phone,instagram_username),channel:channels(id,name,type,driver),assignee:agents(id,name),team:teams(id,name)';
 
 router.get('/me', (req, res) => res.json({ agent: req.agent }));
 
@@ -25,6 +25,8 @@ async function contactIdsMatching(q) {
   const digits = q.replace(/\D/g, '');
   const parts = [`name.ilike.%${q}%`];
   if (digits.length >= 3) parts.push(`phone.ilike.%${digits}%`);
+  const handle = q.replace(/^@+/, '');
+  if (handle) parts.push(`instagram_username.ilike.%${handle}%`);
   const { data, error } = await supabase.from('contacts').select('id').or(parts.join(',')).limit(200);
   if (error) throw error;
   return data.map((c) => c.id);
@@ -118,12 +120,18 @@ router.get('/inbox/conversations/:id', async (req, res) => {
     if (error) throw error;
 
     const messages = data.reverse().map(({ media_path, ...m }) => ({ ...m, has_media: !!media_path }));
-    // WhatsApp oficial: texto livre so ate 24 h depois da ultima mensagem do cliente
+    // WhatsApp oficial e Instagram: resposta livre so ate 24 h depois da ultima mensagem do cliente
     let window = { required: false, open: true, expires_at: null };
-    if (conversation.channel?.driver === 'meta_cloud') {
+    const windowMs = windowMsFor(conversation.channel);
+    if (windowMs) {
       const last = conversation.last_inbound_at ? new Date(conversation.last_inbound_at).getTime() : 0;
-      const expires = last ? last + metaDriver.windowMs : 0;
-      window = { required: true, open: !!last && expires > Date.now(), expires_at: expires ? new Date(expires).toISOString() : null };
+      const expires = last ? last + windowMs : 0;
+      window = {
+        required: true,
+        open: !!last && expires > Date.now(),
+        expires_at: expires ? new Date(expires).toISOString() : null,
+        platform: conversation.channel.driver === 'instagram' ? 'instagram' : 'whatsapp',
+      };
     }
     res.json({ conversation, messages, window });
   } catch (e) {

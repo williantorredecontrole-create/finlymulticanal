@@ -2,12 +2,14 @@ import crypto from 'node:crypto';
 import { Router } from 'express';
 import { supabase } from '../db.js';
 import { metaDriver, describeMetaError } from '../drivers/meta.js';
+import { instagramDriver } from '../drivers/instagram.js';
 import { decryptSecret } from '../services/secrets.js';
 import { canonicalPhone, updateMessageStatus } from '../services/messaging.js';
 import { previewFor } from '../services/media.js';
 import { ingestMessage } from '../services/ingest.js';
 
-// Webhook do WhatsApp oficial (Meta). Cadastrado no painel da Meta com:
+// Webhook da Meta: WhatsApp oficial (object = whatsapp_business_account) e Instagram Direct (object = instagram).
+// Cadastrado no painel da Meta com:
 //   URL: https://SEU-SERVIDOR/webhook/meta     Token de verificacao: o que o Finly mostra em Conexoes
 const router = Router();
 
@@ -30,8 +32,28 @@ async function channelByPhoneId(phoneNumberId) {
   return data;
 }
 
+// ---------- canal Instagram pelo ID da conta profissional (entry[].id) ----------
+
+const igCache = new Map(); // ig_business_id -> { channel, exp }
+
+async function channelByInstagramId(igId) {
+  const hit = igCache.get(igId);
+  if (hit && hit.exp > Date.now()) return hit.channel;
+  const { data, error } = await supabase
+    .from('channels')
+    .select('*')
+    .eq('driver', 'instagram')
+    .eq('config->>ig_business_id', String(igId))
+    .limit(1)
+    .maybeSingle();
+  if (error) throw error;
+  if (data) igCache.set(igId, { channel: data, exp: Date.now() + 60_000 });
+  return data;
+}
+
 export function forgetMetaChannelCache() {
   cache.clear();
+  igCache.clear();
 }
 
 // ---------- verificacao (Meta confirma que a URL e nossa) ----------
@@ -45,7 +67,7 @@ router.get('/', async (req, res) => {
 
     let ok = !!process.env.META_VERIFY_TOKEN && token === process.env.META_VERIFY_TOKEN;
     if (!ok) {
-      const { data } = await supabase.from('channels').select('config').eq('driver', 'meta_cloud');
+      const { data } = await supabase.from('channels').select('config').in('driver', ['meta_cloud', 'instagram']);
       ok = (data || []).some((c) => c.config?.verify_token && c.config.verify_token === token);
     }
     if (!ok) return res.sendStatus(403);
@@ -146,10 +168,125 @@ async function handleChange(channel, change) {
   }
 }
 
+// ---------- Instagram Direct ----------
+
+const IG_MEDIA = { image: 'image', video: 'video', audio: 'audio', file: 'document' };
+const IG_DEFAULT_MIME = { image: 'image/jpeg', video: 'video/mp4', audio: 'audio/mp4', document: 'application/octet-stream' };
+
+// Um evento messaging[] pode virar varias mensagens (texto + cada anexo). Devolve uma lista para o ingestMessage.
+function translateInstagram(channel, ev) {
+  const msg = ev.message;
+  const igId = String(channel.config?.ig_business_id || '');
+  const senderId = String(ev.sender?.id || '');
+  if (!msg || msg.is_deleted || !senderId || senderId === igId) return [];
+
+  const base = {
+    jid: senderId, // conversa = ID do cliente no Instagram
+    phone: null,
+    instagramId: senderId,
+    pushName: null,
+    fromMe: false,
+    timestamp: new Date(Number(ev.timestamp) || Date.now()),
+    media: null,
+    enrichContact: () => instagramDriver.fetchProfile(channel, senderId),
+  };
+
+  const pieces = [];
+  const story = msg.reply_to?.story ? 'Respondeu ao seu story: ' : '';
+  if (msg.text) pieces.push({ type: 'text', body: story + msg.text, caption: msg.text, preview: story + msg.text });
+
+  for (const a of msg.attachments || []) {
+    const url = a?.payload?.url || null;
+    const kind = IG_MEDIA[a?.type];
+    if (kind && url) {
+      pieces.push({
+        type: kind,
+        body: null,
+        caption: null,
+        preview: previewFor(kind, null, null),
+        media: {
+          tooBig: false,
+          fetch: async () => {
+            const r = await instagramDriver.downloadMedia(channel, url);
+            return { buffer: r.buffer, mime: r.mime && r.mime !== 'application/octet-stream' ? r.mime : IG_DEFAULT_MIME[kind] };
+          },
+        },
+      });
+    } else if (a?.type === 'like_heart') {
+      pieces.push({ type: 'text', body: '❤️', caption: '❤️', preview: '❤️' });
+    } else if (a?.type === 'story_mention') {
+      const t = 'Mencionou você em um story' + (url ? `: ${url}` : '');
+      pieces.push({ type: 'text', body: t, caption: t, preview: 'Mencionou você em um story' });
+    } else if (['share', 'ig_reel', 'reel', 'ig_post'].includes(a?.type)) {
+      const t = 'Compartilhou uma publicação' + (url ? `: ${url}` : '');
+      pieces.push({ type: 'text', body: t, caption: t, preview: 'Compartilhou uma publicação' });
+    } else {
+      const label = a?.type || 'anexo';
+      pieces.push({ type: label, body: `[${label}]`, caption: null, preview: `[${label}]` });
+    }
+  }
+  if (!pieces.length) {
+    const t = msg.is_unsupported ? 'Mensagem não suportada pela API do Instagram' : '[mensagem vazia]';
+    pieces.push({ type: 'text', body: t, caption: null, preview: t });
+  }
+  // ID da Meta (mid) e unico por mensagem; anexos extras ganham sufixo para nao colidir
+  return pieces.map((p, i) => ({ ...base, ...p, externalId: i === 0 ? msg.mid : `${msg.mid}#${i}` }));
+}
+
+async function handleInstagramEvent(channel, ev) {
+  const msg = ev.message;
+  if (msg) {
+    // Eco = mensagem que nos mesmos enviamos. O painel ja gravou; so garante o status "enviada" e nao cria duplicada.
+    if (msg.is_echo) {
+      if (msg.mid) await updateMessageStatus(channel.id, msg.mid, 'sent');
+      return;
+    }
+    for (const m of translateInstagram(channel, ev)) await ingestMessage(channel, m);
+    return;
+  }
+  // cliente leu as mensagens ate esta (mid)
+  if (ev.read?.mid) await updateMessageStatus(channel.id, ev.read.mid, 'read');
+}
+
+async function handleInstagram(req, res) {
+  const jobs = [];
+  const valid = new Map(); // ig_business_id -> assinatura confere?
+  let rejected = 0;
+
+  for (const entry of req.body.entry || []) {
+    const igId = String(entry.id || '');
+    if (!igId || !Array.isArray(entry.messaging)) continue;
+    const channel = await channelByInstagramId(igId);
+    if (!channel) continue; // conta que nao e nossa: ignora
+
+    if (!valid.has(igId)) {
+      let secret = '';
+      try {
+        secret = decryptSecret(channel.config?.app_secret_enc);
+      } catch (e) {
+        console.error('App Secret do Instagram ilegivel:', e.message);
+      }
+      valid.set(igId, validSignature(req.rawBody, req.get('x-hub-signature-256'), secret));
+    }
+    if (!valid.get(igId)) { rejected++; continue; }
+    for (const ev of entry.messaging) jobs.push({ channel, ev });
+  }
+
+  if (!jobs.length && rejected) return res.sendStatus(401);
+  res.sendStatus(200); // responde rapido; processa em seguida
+  // em ordem: duas mensagens seguidas do mesmo cliente nao disputam a criacao do contato/conversa
+  (async () => {
+    for (const { channel, ev } of jobs) {
+      await handleInstagramEvent(channel, ev).catch((e) => console.error('Erro no webhook do Instagram:', e));
+    }
+  })();
+}
+
 // ---------- recebimento ----------
 
 router.post('/', async (req, res) => {
   try {
+    if (req.body?.object === 'instagram') return await handleInstagram(req, res);
     if (req.body?.object !== 'whatsapp_business_account') return res.sendStatus(404);
 
     const jobs = [];
