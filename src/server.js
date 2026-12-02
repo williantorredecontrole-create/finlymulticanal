@@ -31,7 +31,9 @@ app.get('/', (_req, res) => res.redirect('/inbox'));
 // Nome da empresa exibido na tela de entrada (opcional): variavel COMPANY_NAME
 app.get('/brand', (_req, res) => res.json({ company: process.env.COMPANY_NAME || '' }));
 app.get('/health', (_req, res) => res.json({ ok: true, app: 'finly-backend' }));
+app.get('/login', (_req, res) => res.sendFile(path.join(here, '..', 'public', 'login.html')));
 app.get('/conexoes', (_req, res) => res.sendFile(path.join(here, '..', 'public', 'conexoes.html')));
+app.get('/equipes', (_req, res) => res.sendFile(path.join(here, '..', 'public', 'equipes.html')));
 app.get('/campanhas', (_req, res) => res.sendFile(path.join(here, '..', 'public', 'campanhas.html')));
 app.use('/webhook/meta', metaWebhook);
 app.use('/webhook', webhook);
