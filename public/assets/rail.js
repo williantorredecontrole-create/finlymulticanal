@@ -1,0 +1,243 @@
+// Finly - barra lateral moderna (estilo Linear) + biblioteca de icones SVG (estilo Lucide) + tema claro/escuro.
+//
+// COMO USAR (nas paginas com #app):
+//   <aside id="rail"></aside>                       <- vazio: o rail.js monta tudo
+//   <script src="/assets/rail.js"></script>         <- sem "defer", logo antes do script da pagina
+//   ...depois do login:  FinlyRail.setUser(agent);  <- nome, perfil, avatar e itens de administrador
+//
+// IDs preservados para a logica das paginas: #rail, #who, #meAvatar, #logout, #navBadge.
+// Em paginas antigas (menu ja escrito no HTML) o rail.js so adiciona o botao de ocultar menu e o tema.
+(function () {
+  'use strict';
+
+  var NS = 'http://www.w3.org/2000/svg';
+  var THEME_KEY = 'finly_theme';
+  var MENU_KEY = 'finly_menu_hidden';
+  var root = document.documentElement;
+
+  // ---------- armazenamento seguro ----------
+  function store(k, v) {
+    try {
+      if (v === undefined) return localStorage.getItem(k);
+      if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v);
+    } catch (_) { /* navegador sem armazenamento */ }
+    return null;
+  }
+
+  // ---------- tema (claro / escuro) ----------
+  function savedTheme() { var t = store(THEME_KEY); return t === 'light' || t === 'dark' ? t : null; }
+  function effectiveTheme() {
+    return savedTheme() || (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  }
+  function applyTheme(t) { if (t) root.setAttribute('data-theme', t); else root.removeAttribute('data-theme'); }
+  applyTheme(savedTheme());
+
+  // ---------- icones (traco fino, estilo Lucide) ----------
+  var ICONS = {
+    message: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+    megaphone: '<path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>',
+    users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+    user: '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+    'user-plus': '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/>',
+    plug: '<path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/>',
+    'log-out': '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/>',
+    moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>',
+    'panel-close': '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="m16 15-3-3 3-3"/>',
+    'panel-open': '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="m14 9 3 3-3 3"/>',
+    plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+    refresh: '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
+    'qr-code': '<rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M3 12h.01"/><path d="M12 3h.01"/><path d="M12 16v.01"/><path d="M16 12h1"/><path d="M21 12v.01"/><path d="M12 21v-1"/>',
+    'shield-check': '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',
+    shield: '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>',
+    more: '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
+    pencil: '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/>',
+    trash: '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
+    power: '<path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/>',
+    restart: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
+    link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+    key: '<path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/>',
+    'file-text': '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>',
+    'file-plus': '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M9 15h6"/><path d="M12 18v-6"/>',
+    list: '<path d="M3 12h.01"/><path d="M3 18h.01"/><path d="M3 6h.01"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M8 6h13"/>',
+    copy: '<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+    x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+    check: '<path d="M20 6 9 17l-5-5"/>',
+    'check-circle': '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
+    alert: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+    mail: '<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',
+    lock: '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+    eye: '<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/>',
+    'eye-off': '<path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/>',
+    zap: '<path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/>',
+    smartphone: '<rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/>',
+    sparkles: '<path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/>',
+    wifi: '<path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.859a10 10 0 0 1 14 0"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/>',
+    radio: '<path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/><path d="M19.1 4.9C23 8.8 23 15.1 19.1 19"/>',
+    send: '<path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/>',
+    crown: '<path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"/><path d="M5.5 21h13"/>',
+    'arrow-right': '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
+    loader: '<path d="M21 12a9 9 0 1 1-6.219-8.56"/>',
+    building: '<rect width="16" height="20" x="4" y="2" rx="2" ry="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01"/><path d="M16 6h.01"/><path d="M12 6h.01"/><path d="M12 10h.01"/><path d="M12 14h.01"/><path d="M16 10h.01"/><path d="M16 14h.01"/><path d="M8 10h.01"/><path d="M8 14h.01"/>',
+    inbox: '<polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
+    layers: '<path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/>'
+  };
+
+  function svgMarkup(name, cls) {
+    return '<svg class="ic' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" aria-hidden="true">' + (ICONS[name] || '') + '</svg>';
+  }
+  // Elemento SVG (usa o sprite #fi-<nome>) para montar telas via DOM
+  function iconEl(name, cls) {
+    var s = document.createElementNS(NS, 'svg');
+    s.setAttribute('class', 'ic' + (cls ? ' ' + cls : ''));
+    s.setAttribute('aria-hidden', 'true');
+    var u = document.createElementNS(NS, 'use');
+    u.setAttribute('href', '#fi-' + name);
+    s.appendChild(u);
+    return s;
+  }
+  function injectSprite() {
+    if (document.getElementById('finly-sprite')) return;
+    var html = '<svg id="finly-sprite" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">';
+    Object.keys(ICONS).forEach(function (k) {
+      html += '<symbol id="fi-' + k + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">' + ICONS[k] + '</symbol>';
+    });
+    html += '</svg>';
+    var d = document.createElement('div');
+    d.innerHTML = html;
+    document.body.insertBefore(d.firstChild, document.body.firstChild);
+  }
+
+  // ---------- logo do Finly ----------
+  var uid = 0;
+  function logo(size) {
+    var id = 'fg' + (++uid);
+    return '<svg viewBox="0 0 32 32" width="' + (size || 30) + '" height="' + (size || 30) + '" aria-hidden="true">' +
+      '<defs><linearGradient id="' + id + '" x1="4" y1="2" x2="28" y2="30" gradientUnits="userSpaceOnUse"><stop stop-color="#34d399"/><stop offset="1" stop-color="#059669"/></linearGradient></defs>' +
+      '<rect width="32" height="32" rx="9" fill="url(#' + id + ')"/>' +
+      '<rect x=".5" y=".5" width="31" height="31" rx="8.5" fill="none" stroke="#fff" stroke-opacity=".22"/>' +
+      '<path d="M11.5 22.5v-13h9.5M11.5 15.5h6.5" fill="none" stroke="#fff" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<circle cx="21.6" cy="21.6" r="2.3" fill="#fff" fill-opacity=".92"/></svg>';
+  }
+
+  // ---------- avatares ----------
+  function hash(str) { var h = 0; str = String(str || ''); for (var i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0; return h; }
+  function initials(name) {
+    var p = String(name || '?').trim().split(/\s+/).filter(Boolean);
+    if (!p.length) return '?';
+    return (p[0].charAt(0) + (p.length > 1 ? p[p.length - 1].charAt(0) : '')).toUpperCase();
+  }
+  function paintAvatar(node, name) {
+    node.textContent = initials(name);
+    node.style.setProperty('--av', String(hash(name) % 360));
+  }
+
+  // ---------- itens do menu ----------
+  var NAV = [
+    { section: 'Atendimento' },
+    { id: 'inbox', href: '/inbox', label: 'Conversas', icon: 'message', badge: true },
+    { id: 'campanhas', href: '/campanhas', label: 'Campanhas', icon: 'megaphone', admin: true },
+    { section: 'Administração', admin: true },
+    { id: 'equipes', href: '/equipes', label: 'Equipes', icon: 'users', admin: true },
+    { id: 'conexoes', href: '/conexoes', label: 'Conexões', icon: 'plug', admin: true }
+  ];
+
+  function activeId() {
+    var forced = document.getElementById('rail') && document.getElementById('rail').getAttribute('data-active');
+    if (forced) return forced;
+    var p = location.pathname.replace(/\/+$/, '') || '/';
+    for (var i = 0; i < NAV.length; i++) if (NAV[i].href && (p === NAV[i].href || p.indexOf(NAV[i].href + '/') === 0)) return NAV[i].id;
+    return '';
+  }
+
+  function build(rail) {
+    var cur = activeId();
+    var html = '<div class="brand">' + logo(30) + '<span>Finly</span></div><nav aria-label="Menu principal">';
+    NAV.forEach(function (it) {
+      if (it.section) { html += '<div class="rail-label"' + (it.admin ? ' data-admin hidden' : '') + '>' + it.section + '</div>'; return; }
+      html += '<a class="nav' + (it.id === cur ? ' on' : '') + '" href="' + it.href + '" data-nav="' + it.id + '"' +
+        (it.id === cur ? ' aria-current="page"' : '') + (it.admin ? ' data-admin hidden' : '') + ' title="' + it.label + '">' +
+        svgMarkup(it.icon) + '<span>' + it.label + '</span>' +
+        (it.badge ? '<i class="badge" id="navBadge" hidden></i>' : '') + '</a>';
+    });
+    html += '</nav><div class="rail-foot"><div class="me">' +
+      '<span class="avatar" id="meAvatar" aria-hidden="true">?</span>' +
+      '<div class="me-info"><span id="who"></span><span class="me-role" id="meRole"></span></div>' +
+      '<button type="button" id="themeBtn" class="icon-btn theme-btn" title="Alternar tema" aria-label="Alternar tema claro/escuro"></button>' +
+      '<button type="button" id="logout" class="icon-btn danger" title="Sair" aria-label="Sair">' + svgMarkup('log-out') + '</button>' +
+      '</div></div>';
+    rail.innerHTML = html;
+  }
+
+  // ---------- botao de ocultar menu ----------
+  function setupToggle(app, rail) {
+    if (rail.querySelector('.rail-toggle')) return; // menu.js (versao antiga) ja colocou um
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'rail-toggle';
+    rail.insertBefore(btn, rail.firstChild);
+    function hidden() { return store(MENU_KEY) === '1'; }
+    function render() {
+      var h = hidden();
+      app.classList.toggle('menu-hidden', h);
+      btn.innerHTML = svgMarkup(h ? 'panel-open' : 'panel-close');
+      var label = h ? 'Mostrar menu' : 'Ocultar menu';
+      btn.title = label; btn.setAttribute('aria-label', label); btn.setAttribute('aria-expanded', h ? 'false' : 'true');
+    }
+    btn.addEventListener('click', function () { store(MENU_KEY, hidden() ? '0' : '1'); render(); });
+    render();
+  }
+
+  // ---------- botao de tema ----------
+  function setupTheme(rail) {
+    var b = rail.querySelector('#themeBtn');
+    if (!b) return;
+    function render() {
+      var dark = effectiveTheme() === 'dark';
+      b.innerHTML = svgMarkup(dark ? 'sun' : 'moon');
+      b.title = dark ? 'Usar tema claro' : 'Usar tema escuro';
+    }
+    b.addEventListener('click', function () {
+      var next = effectiveTheme() === 'dark' ? 'light' : 'dark';
+      store(THEME_KEY, next); applyTheme(next); render();
+    });
+    render();
+  }
+
+  // ---------- API publica ----------
+  var api = {
+    icon: iconEl,
+    iconSvg: svgMarkup,
+    logo: logo,
+    initials: initials,
+    hash: hash,
+    paintAvatar: paintAvatar,
+    theme: { get: effectiveTheme, set: function (t) { store(THEME_KEY, t); applyTheme(t); } },
+    setUser: function (agent) {
+      if (!agent) return;
+      var admin = agent.role === 'admin';
+      var who = document.getElementById('who');
+      if (who) who.textContent = agent.name || '';
+      var role = document.getElementById('meRole');
+      if (role) role.textContent = admin ? 'Administrador' : 'Atendente';
+      var av = document.getElementById('meAvatar');
+      if (av) paintAvatar(av, agent.name);
+      var items = document.querySelectorAll('#rail [data-admin]');
+      for (var i = 0; i < items.length; i++) items[i].hidden = !admin;
+    }
+  };
+  window.FinlyRail = api;
+
+  // ---------- montagem ----------
+  function mount() {
+    injectSprite();
+    var app = document.getElementById('app');
+    var rail = document.getElementById('rail');
+    if (!app || !rail) return;
+    if (!rail.children.length) build(rail);   // vazio: monta o menu novo
+    setupToggle(app, rail);
+    setupTheme(rail);
+  }
+  if (document.body) mount();
+  else document.addEventListener('DOMContentLoaded', mount);
+})();
