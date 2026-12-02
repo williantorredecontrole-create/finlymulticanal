@@ -3,98 +3,109 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
 <title>Finly</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f3b3f'/%3E%3Cpath d='M11 9h11v3h-7.5v3H21v3h-6.5v5H11z' fill='%23e8a317'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='4' y1='2' x2='28' y2='30' gradientUnits='userSpaceOnUse'%3E%3Cstop stop-color='%2334d399'/%3E%3Cstop offset='1' stop-color='%23059669'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='9' fill='url(%23g)'/%3E%3Cpath d='M11.5 22.5v-13h9.5M11.5 15.5h6.5' fill='none' stroke='%23fff' stroke-width='2.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='21.6' cy='21.6' r='2.3' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<script>try{var t=localStorage.getItem('finly_theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
 <link rel="stylesheet" href="/assets/app.css">
 </head>
 <body>
 
-<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
-  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8z"/></symbol>
-  <symbol id="i-megaphone" viewBox="0 0 24 24"><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 6a9 9 0 0 1 0 12"/></symbol>
-  <symbol id="i-users" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9"/><path d="M16 3.1a4 4 0 0 1 0 7.8"/></symbol>
-  <symbol id="i-plug" viewBox="0 0 24 24"><path d="M15 7h3a5 5 0 0 1 0 10h-3m-6 0H6A5 5 0 0 1 6 7h3"/><line x1="8" y1="12" x2="16" y2="12"/></symbol>
-  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></symbol>
-  <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></symbol>
-  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7.5"/><line x1="21" y1="21" x2="16.7" y2="16.7"/></symbol>
-  <symbol id="i-send" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></symbol>
-  <symbol id="i-clip" viewBox="0 0 24 24"><path d="M21.4 11.1l-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></symbol>
-  <symbol id="i-x" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></symbol>
-  <symbol id="i-back" viewBox="0 0 24 24"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></symbol>
-  <symbol id="i-check" viewBox="0 0 24 24"><polyline points="5 12.5 10 17.5 19 7.5"/></symbol>
-  <symbol id="i-check2" viewBox="0 0 24 24"><polyline points="2 12.5 7 17.5 16 7.5"/><polyline points="12 16 14 18 22 7.5"/></symbol>
-  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></symbol>
-  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12" y2="17.01"/></symbol>
-</svg>
-
+<!-- Entrada (a conta é criada no clique, para o som de novas mensagens funcionar) -->
 <div id="login" class="login" hidden>
-  <div class="login-art">
-    <div class="brand">
-      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#e8a317"/><path d="M11 9h11v3h-7.5v3H21v3h-6.5v5H11z" fill="#0f3b3f"/></svg>
-      <span>Finly</span>
+  <section class="login-art">
+    <div class="brand" data-logo><span>Finly</span></div>
+    <div>
+      <span class="login-badge"><b>NOVO</b> Atendimento em equipe, no WhatsApp</span>
+      <h2 class="login-headline">Cada cliente com <em>a equipe certa.</em></h2>
+      <p class="login-sub">Atendimento e campanhas de WhatsApp em um só lugar.</p>
+      <small id="brandCompany" style="display:block;margin-top:14px"></small>
     </div>
-    <p>Atendimento e campanhas de WhatsApp, cada cliente com a equipe certa.</p>
-    <small id="brandCompany"></small>
-  </div>
-  <form class="login-form" id="loginForm">
-    <h1>Entrar</h1>
-    <label class="field">E-mail <input id="email" type="email" autocomplete="username" required></label>
-    <label class="field">Senha <input id="password" type="password" autocomplete="current-password" required></label>
-    <button class="primary" type="submit">Entrar</button>
-    <div class="err" id="loginErr"></div>
-  </form>
+    <div class="login-feats">
+      <span><span data-ic="message"></span>Conversas</span>
+      <span><span data-ic="megaphone"></span>Campanhas</span>
+      <span><span data-ic="users"></span>Equipes</span>
+    </div>
+  </section>
+  <main class="login-main">
+    <form class="login-form" id="loginForm">
+      <div class="brand-mini" data-logo><span>Finly</span></div>
+      <h1>Entrar</h1>
+      <p class="lead">Entre com seu e-mail e senha.</p>
+      <label class="field">E-mail <input id="email" type="email" autocomplete="username" required></label>
+      <label class="field">Senha <input id="password" type="password" autocomplete="current-password" required></label>
+      <button class="primary lg" type="submit">Entrar</button>
+      <div class="err" id="loginErr"></div>
+    </form>
+  </main>
 </div>
 
 <div id="app" hidden>
-  <aside id="rail">
-    <div class="brand">
-      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#e8a317"/><path d="M11 9h11v3h-7.5v3H21v3h-6.5v5H11z" fill="#0f3b3f"/></svg>
-      <span>Finly</span>
-    </div>
-    <nav>
-      <button id="tabInbox" class="nav on"><svg class="ic"><use href="#i-chat"/></svg><span>Conversas</span><i class="badge" id="navBadge" hidden></i></button>
-      <a id="linkCamp" class="nav" href="/campanhas" hidden><svg class="ic"><use href="#i-megaphone"/></svg><span>Campanhas</span></a>
-      <button id="tabTeam" class="nav" hidden><svg class="ic"><use href="#i-users"/></svg><span>Equipes</span></button>
-      <a id="linkConn" class="nav" href="/conexoes" hidden><svg class="ic"><use href="#i-plug"/></svg><span>Conexões</span></a>
-    </nav>
-    <div class="me">
-      <span class="avatar sm" id="meAvatar"></span>
-      <span id="who"></span>
-      <button id="logout" class="icon-btn" title="Sair" aria-label="Sair"><svg class="ic"><use href="#i-logout"/></svg></button>
-    </div>
-  </aside>
+  <aside id="rail" data-active="inbox"></aside>
 
   <div id="views">
     <div class="notice" id="chanBanner" role="alert" hidden>
+      <span data-ic="alert"></span>
       <span id="chanBannerText"></span>
       <a id="chanBannerLink" href="/conexoes" hidden>Reconectar</a>
     </div>
+
     <main class="split" id="inbox">
+      <!-- Painel esquerdo -->
       <aside id="side">
         <div class="side-top">
-          <h2>Conversas</h2>
-          <div class="search"><svg class="ic"><use href="#i-search"/></svg><input id="search" type="search" placeholder="Buscar nome ou telefone" aria-label="Buscar conversa"></div>
-          <div class="filters" id="filters">
-            <button data-f="all" class="on">Abertas</button>
-            <button data-f="mine">Minhas</button>
-            <button data-f="unassigned">Sem dono</button>
-            <button data-f="unread">Não lidas</button>
-            <button data-f="closed">Encerradas</button>
-            <button data-f="waiting" id="fWaiting" hidden title="Disparos enviados que o cliente ainda não respondeu">Aguardando</button>
+          <div class="side-title"><h2>Conversas</h2><small id="listCount"></small></div>
+          <div class="search"><span data-ic="search"></span><input id="search" type="search" placeholder="Buscar nome ou telefone" aria-label="Buscar conversa"></div>
+          <div id="filters">
+            <div class="tabs" role="tablist">
+              <button data-f="all" class="on" title="Conversas abertas">Todas <i class="count" id="cAll"></i></button>
+              <button data-f="mine">Minhas <i class="count" id="cMine"></i></button>
+              <button data-f="unread">Não lidas <i class="count" id="cUnread"></i></button>
+            </div>
+            <div class="subfilters" style="margin-top:10px">
+              <button data-f="unassigned">Sem dono</button>
+              <button data-f="closed">Encerradas</button>
+              <button data-f="waiting" id="fWaiting" hidden title="Disparos enviados que o cliente ainda não respondeu">Aguardando</button>
+            </div>
           </div>
           <select id="teamFilter" hidden aria-label="Filtrar por equipe"></select>
         </div>
         <div id="list"></div>
       </aside>
 
+      <!-- Área central -->
       <section id="chat">
-        <div id="chatEmpty"><svg class="ic"><use href="#i-chat"/></svg><span>Escolha uma conversa para começar</span></div>
+        <div id="chatEmpty">
+          <svg class="illus" viewBox="0 0 320 220" fill="none" aria-hidden="true">
+            <defs><linearGradient id="eg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#34d399"/><stop offset="1" stop-color="#059669"/></linearGradient></defs>
+            <ellipse cx="160" cy="204" rx="112" ry="9" style="fill:var(--line)" opacity=".7"/>
+            <rect x="30" y="26" width="176" height="92" rx="22" style="fill:var(--surface);stroke:var(--line-strong)" stroke-width="1.5"/>
+            <path d="M60 116 L46 146 L94 116" style="fill:var(--surface);stroke:var(--line-strong)" stroke-width="1.5" stroke-linejoin="round"/>
+            <rect x="52" y="112" width="44" height="8" style="fill:var(--surface)"/>
+            <circle cx="62" cy="56" r="13" fill="#a5b4fc"/><circle cx="62" cy="52" r="4.5" fill="#fff" opacity=".9"/><path d="M52 66a10 7 0 0 1 20 0" fill="#fff" opacity=".9"/>
+            <rect x="84" y="47" width="86" height="8" rx="4" style="fill:var(--surface-3)"/>
+            <rect x="84" y="63" width="108" height="8" rx="4" style="fill:var(--surface-2)"/>
+            <rect x="52" y="86" width="124" height="8" rx="4" style="fill:var(--surface-2)"/>
+            <rect x="112" y="92" width="182" height="88" rx="22" fill="url(#eg)"/>
+            <path d="M262 178 L282 204 L232 178Z" fill="#059669"/>
+            <rect x="136" y="116" width="100" height="8" rx="4" fill="#fff" opacity=".92"/>
+            <rect x="136" y="134" width="130" height="8" rx="4" fill="#fff" opacity=".6"/>
+            <rect x="136" y="152" width="64" height="8" rx="4" fill="#fff" opacity=".4"/>
+            <path d="M276 50v14M269 57h14" stroke="#10b981" stroke-width="2.4" stroke-linecap="round"/>
+            <path d="M22 168v10M17 173h10" stroke="#10b981" stroke-width="2" stroke-linecap="round" opacity=".7"/>
+            <circle cx="296" cy="112" r="3.5" fill="#10b981" opacity=".5"/>
+          </svg>
+          <h3>Selecione uma conversa</h3>
+          <p>Escolha um contato na lista ao lado para ler o histórico e responder. Você também pode colar uma imagem (Ctrl+V) ou arrastar um arquivo para enviar.</p>
+          <div class="row"><span><span data-ic="check-check"></span>Confirmação de leitura</span><span><span data-ic="paperclip"></span>Anexos até 20 MB</span><span><span data-ic="users"></span>Transferir para equipes</span></div>
+        </div>
+
         <div id="chatBox" hidden>
           <div class="chat-head">
-            <button id="back" class="icon-btn ghost" aria-label="Voltar"><svg class="ic"><use href="#i-back"/></svg></button>
+            <button id="back" class="icon-btn ghost" aria-label="Voltar"><span data-ic="arrow-left"></span></button>
             <div class="avatar" id="chatAvatar"></div>
             <div class="titles"><div class="t" id="chatTitle"></div><div class="s" id="chatSub"></div></div>
             <div class="ctl" id="chatCtl"></div>
@@ -110,7 +121,7 @@
             <button class="primary" id="windowBtn">Escolher modelo</button>
           </div>
           <div class="tpl-panel" id="tplPanel" hidden>
-            <div class="tpl-head"><b>Enviar modelo aprovado</b><button id="tplClose" class="icon-btn ghost" aria-label="Fechar"><svg class="ic"><use href="#i-x"/></svg></button></div>
+            <div class="tpl-head"><b>Enviar modelo aprovado</b><button id="tplClose" class="icon-btn ghost" aria-label="Fechar"><span data-ic="x"></span></button></div>
             <select id="tplSelect" aria-label="Modelo"></select>
             <div class="tpl-preview" id="tplPreview"></div>
             <div class="tpl-vars" id="tplVars"></div>
@@ -118,60 +129,22 @@
             <div class="row"><button class="primary" id="tplSend">Enviar modelo</button></div>
           </div>
           <div class="composer">
-            <button id="attach" class="icon-btn" title="Anexar arquivo (ou cole uma imagem com Ctrl+V)" aria-label="Anexar arquivo"><svg class="ic"><use href="#i-clip"/></svg></button>
-            <button id="tplBtn" class="icon-btn" hidden title="Enviar modelo aprovado" aria-label="Enviar modelo"><svg class="ic"><use href="#i-doc"/></svg></button>
+            <button id="attach" class="icon-btn" title="Anexar arquivo (ou cole uma imagem com Ctrl+V)" aria-label="Anexar arquivo"><span data-ic="paperclip"></span></button>
+            <button id="attachMedia" class="icon-btn" title="Enviar foto, vídeo ou áudio" aria-label="Enviar foto, vídeo ou áudio"><span data-ic="image"></span></button>
+            <button id="tplBtn" class="icon-btn" hidden title="Enviar modelo aprovado" aria-label="Enviar modelo"><span data-ic="file-text"></span></button>
             <input id="file" type="file" hidden>
             <textarea id="text" rows="1" placeholder="Escreva uma mensagem" title="Enter envia, Shift+Enter quebra a linha" aria-label="Mensagem"></textarea>
-            <button class="primary icon-btn" id="send" title="Enviar" aria-label="Enviar"><svg class="ic"><use href="#i-send"/></svg></button>
+            <button class="primary icon-btn" id="send" title="Enviar" aria-label="Enviar"><span data-ic="send"></span></button>
           </div>
         </div>
       </section>
     </main>
-
-    <main class="page" id="team" hidden>
-      <div class="page-inner">
-        <div class="page-head">
-          <h1>Equipes e atendentes</h1>
-          <p>Cada equipe tem uma cor. Quando alguém responde a uma campanha, a conversa vai para a equipe escolhida nela.</p>
-        </div>
-        <div class="cols2">
-          <section class="panel">
-            <div class="panel-head"><h2>Equipes</h2></div>
-            <p class="lead">Ex.: as respostas de uma campanha de cobrança podem ir para a equipe Financeiro.</p>
-            <div id="teams"></div>
-            <div class="fieldset">
-              <h3>Nova equipe</h3>
-              <div class="row">
-                <input id="tmName" placeholder="Nome da equipe" aria-label="Nome da equipe">
-                <button class="primary" id="tmAdd">Criar equipe</button>
-              </div>
-              <div class="err" id="tmErr"></div>
-            </div>
-          </section>
-          <section class="panel">
-            <div class="panel-head"><h2>Atendentes</h2></div>
-            <div id="agents"></div>
-            <div class="fieldset">
-              <h3>Novo atendente</h3>
-              <div class="row">
-                <input id="nName" placeholder="Nome" aria-label="Nome">
-                <input id="nEmail" type="email" placeholder="E-mail" aria-label="E-mail">
-              </div>
-              <div class="row" style="margin-top:8px">
-                <input id="nPass" type="text" placeholder="Senha (mínimo 8 caracteres)" aria-label="Senha">
-                <select id="nRole" aria-label="Perfil"><option value="agent">Atendente</option><option value="admin">Administrador</option></select>
-                <button class="primary" id="nAdd">Criar atendente</button>
-              </div>
-              <div class="err" id="teamErr"></div>
-            </div>
-          </section>
-        </div>
-      </div>
-    </main>
   </div>
 </div>
 
-<script src="/assets/menu.js" defer></script>
+<div id="toast" hidden role="status"></div>
+
+<script src="/assets/rail.js"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 function el(tag, text, cls) {
@@ -180,16 +153,29 @@ function el(tag, text, cls) {
   if (cls) e.className = cls;
   return e;
 }
-function icon(id, cls) {
-  const NS = 'http://www.w3.org/2000/svg';
-  const s = document.createElementNS(NS, 'svg');
-  s.setAttribute('class', 'ic' + (cls ? ' ' + cls : ''));
-  s.setAttribute('aria-hidden', 'true');
-  const u = document.createElementNS(NS, 'use');
-  u.setAttribute('href', '#i-' + id);
-  s.append(u);
-  return s;
+const R = window.FinlyRail;
+const icon = (id, cls) => R.icon(id, cls);
+
+// icones, logo e rotulos estaticos do HTML
+document.querySelectorAll('[data-ic]').forEach((n) => { n.outerHTML = R.iconSvg(n.getAttribute('data-ic')); });
+document.querySelectorAll('[data-logo]').forEach((n) => n.insertAdjacentHTML('afterbegin', R.logo(30)));
+
+let toastTimer;
+function toast(msg, kind) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.className = kind === 'error' ? 'error' : '';
+  t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.hidden = true; }, 5000);
 }
+
+// O navegador so libera o som depois de um clique: prepara na primeira interacao
+function initAudio() {
+  if (S.audio) return;
+  try { S.audio = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) { /* sem audio */ }
+}
+document.addEventListener('click', initAudio, { once: true });
 
 const S = {
   access: localStorage.getItem('finly_a'),
@@ -205,9 +191,17 @@ const HUES = [190, 28, 268, 340, 142, 216, 48, 8];
 function hash(str) { let h = 0; for (const c of String(str)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; }
 const teamHue = (id) => HUES[hash(id) % HUES.length];
 function avatarEl(name, cls) {
-  const a = el('div', (String(name || '?').trim().charAt(0) || '?').toUpperCase(), 'avatar' + (cls ? ' ' + cls : ''));
+  const a = el('div', undefined, 'avatar' + (cls ? ' ' + cls : ''));
+  if (/^[\d\s()+-]+$/.test(String(name || '').trim())) a.append(icon('user')); // so telefone: mostra o icone
+  else a.textContent = R.initials(name);
   a.style.setProperty('--av', String(hash(name) % 360));
   return a;
+}
+function paintAvatar(node, name) {
+  node.textContent = '';
+  if (/^[\d\s()+-]+$/.test(String(name || '').trim())) node.append(icon('user'));
+  else node.textContent = R.initials(name);
+  node.style.setProperty('--av', String(hash(name) % 360));
 }
 function teamChip(team) {
   const c = el('span', team.name, 'chip team tm');
@@ -288,18 +282,17 @@ $('logout').onclick = () => logout();
 async function start(agent) {
   S.me = agent;
   $('login').hidden = true; $('app').hidden = false;
-  $('who').textContent = agent.name + (agent.role === 'admin' ? ' (admin)' : '');
-  const av = $('meAvatar'); av.textContent = (agent.name || '?').trim().charAt(0).toUpperCase();
-  $('tabTeam').hidden = agent.role !== 'admin';
-  $('linkCamp').hidden = agent.role !== 'admin';
-  $('linkConn').hidden = agent.role !== 'admin';
+  R.setUser(agent);
   $('fWaiting').hidden = agent.role !== 'admin';
-  showTab(location.hash === '#equipe' && agent.role === 'admin' ? 'team' : 'inbox');
-  try { S.agents = await api('/api/agents'); } catch (_) { S.agents = []; }
+  // a gestao de equipes agora tem pagina propria
+  if (location.hash === '#equipe' && agent.role === 'admin') { location.replace('/equipes'); return; }
+  try { S.agents = (await api('/api/agents')).filter((a) => a.active !== false); } catch (_) { S.agents = []; }
   await loadTeams();
   loadChannelStatus();
   loadList();
+  loadCounts();
   S.timers.push(setInterval(loadList, 3000));
+  S.timers.push(setInterval(loadCounts, 15000));
   S.timers.push(setInterval(() => { if (S.sel && document.visibilityState === 'visible') loadChat(false); }, 2000));
   S.timers.push(setInterval(loadTeams, 60000));
   S.timers.push(setInterval(loadChannelStatus, 30000));
@@ -315,15 +308,9 @@ async function boot() {
   }
 }
 
-function showTab(t) {
-  $('inbox').hidden = t !== 'inbox';
-  $('team').hidden = t !== 'team';
-  $('tabInbox').classList.toggle('on', t === 'inbox');
-  $('tabTeam').classList.toggle('on', t === 'team');
-  if (t === 'team') loadTeam();
-}
-$('tabInbox').onclick = () => showTab('inbox');
-$('tabTeam').onclick = () => showTab('team');
+// "Conversas" no menu: ja estamos aqui, so volta para a lista
+const navInbox = document.querySelector('#rail [data-nav="inbox"]');
+if (navInbox) navInbox.addEventListener('click', (ev) => { ev.preventDefault(); if (S.sel) $('back').click(); });
 
 // ---------- utilidades ----------
 function fmtTime(iso) {
@@ -375,7 +362,18 @@ function updateUnread(n) {
   S.unread = n;
   document.title = (n ? `(${n}) ` : '') + 'Finly';
   const b = $('navBadge');
-  b.hidden = !n; b.textContent = String(n || '');
+  if (b) { b.hidden = !n; b.textContent = String(n || ''); }
+  $('cUnread').textContent = n ? String(n) : '';
+}
+
+function setCount(id, n) { $(id).textContent = n ? String(n) : ''; }
+// contadores das abas "Todas" e "Minhas" (as que nao estao abertas)
+async function loadCounts() {
+  try {
+    const mk = (f) => api('/api/inbox/conversations?' + new URLSearchParams({ filter: f, q: '', team: S.teamFilter }));
+    const [a, m] = await Promise.all([mk('all'), mk('mine')]);
+    setCount('cAll', a.items.length); setCount('cMine', m.items.length);
+  } catch (_) { /* tenta no proximo ciclo */ }
 }
 
 async function loadList() {
@@ -392,11 +390,18 @@ function renderList(items) {
   const list = $('list');
   const top = list.scrollTop;
   list.textContent = '';
-  if (!items.length) list.append(el('div', S.filter === 'waiting' ? 'Nenhum disparo aguardando resposta.' : 'Nenhuma conversa aqui.', 'empty'));
+  $('listCount').textContent = items.length ? items.length + (items.length === 1 ? ' conversa' : ' conversas') : '';
+  if (!S.q && S.filter === 'all') setCount('cAll', items.length);
+  if (!S.q && S.filter === 'mine') setCount('cMine', items.length);
+  if (!items.length) {
+    const box = el('div', undefined, 'empty-list');
+    const tile = el('div', undefined, 'es-ic'); tile.append(icon(S.filter === 'unread' ? 'check-check' : 'inbox'));
+    box.append(tile, el('b', S.filter === 'waiting' ? 'Nenhum disparo aguardando resposta' : S.q ? 'Nada encontrado' : S.filter === 'unread' ? 'Tudo em dia' : 'Nenhuma conversa aqui'));
+    box.append(el('span', S.q ? 'Tente buscar por outro nome ou telefone.' : 'As conversas aparecem aqui assim que chegarem.'));
+    list.append(box);
+  }
   for (const c of items) {
     const row = el('div', undefined, 'conv' + (c.id === S.sel ? ' on' : '') + (c.unread_count > 0 ? ' unread' : ''));
-    const strip = el('span', undefined, 'strip tm' + (c.team ? '' : ' none'));
-    if (c.team) strip.style.setProperty('--h', String(teamHue(c.team.id)));
     const mid = el('div', undefined, 'mid');
     const t = el('div', undefined, 'top');
     t.append(el('span', convName(c), 'name'), el('span', fmtTime(c.last_message_at), 'time'));
@@ -405,7 +410,7 @@ function renderList(items) {
     if (c.team) meta.append(teamChip(c.team));
     if (c.unread_count > 0) meta.append(el('span', String(c.unread_count), 'badge'));
     mid.append(t, el('div', c.last_message_preview || '', 'prev'), meta);
-    row.append(strip, avatarEl(convName(c)), mid);
+    row.append(avatarEl(convName(c)), mid);
     row.onclick = () => openConv(c.id);
     list.append(row);
   }
@@ -416,7 +421,7 @@ $('filters').onclick = (ev) => {
   const b = ev.target.closest('button[data-f]');
   if (!b) return;
   S.filter = b.dataset.f;
-  [...$('filters').children].forEach((x) => x.classList.toggle('on', x === b));
+  $('filters').querySelectorAll('button[data-f]').forEach((x) => x.classList.toggle('on', x === b));
   loadList();
 };
 let searchTimer;
@@ -463,9 +468,7 @@ function renderHead(c, w) {
   const name = convName(c);
   S.convContactName = (c.contact && c.contact.name) || '';
   $('chatTitle').textContent = name;
-  const av = $('chatAvatar');
-  av.textContent = (String(name).trim().charAt(0) || '?').toUpperCase();
-  av.style.setProperty('--av', String(hash(name) % 360));
+  paintAvatar($('chatAvatar'), name);
 
   const sub = $('chatSub');
   sub.textContent = '';
@@ -483,7 +486,8 @@ function renderHead(c, w) {
   const ctl = $('chatCtl');
   ctl.textContent = '';
   if (c.assigned_to !== S.me.id) {
-    const b = el('button', 'Assumir', 'primary');
+    const b = el('button', undefined, 'primary');
+    b.append(icon('user-check'), document.createTextNode('Assumir'));
     b.onclick = () => act(`/api/inbox/conversations/${c.id}/assign`, { agent_id: S.me.id });
     ctl.append(b);
   }
@@ -511,13 +515,14 @@ function renderHead(c, w) {
     ctl.append(ts);
   }
 
-  const closeBtn = el('button', c.status === 'open' ? 'Encerrar' : 'Reabrir');
+  const closeBtn = el('button');
+  closeBtn.append(icon(c.status === 'open' ? 'check-circle' : 'undo'), document.createTextNode(c.status === 'open' ? 'Encerrar' : 'Reabrir'));
   closeBtn.onclick = () => act(`/api/inbox/conversations/${c.id}/status`, { status: c.status === 'open' ? 'closed' : 'open' });
   ctl.append(closeBtn);
 }
 
 async function act(path, body) {
-  try { await post(path, body); } catch (e) { alert('Erro: ' + e.message); }
+  try { await post(path, body); } catch (e) { toast('Erro: ' + e.message, 'error'); }
   S.headSig = '';
   loadChat(false); loadList();
 }
@@ -601,20 +606,22 @@ function mediaNode(m) {
   if (!m.has_media) {
     if (m.body && m.body.startsWith('[arquivo grande')) return null;
     const old = Date.now() - new Date(m.created_at).getTime() > 3 * 60 * 1000;
-    wrap.append(el('div', old ? '⚠ Mídia indisponível' : '⏳ Baixando mídia...', 'mph'));
+    const ph0 = el('div', undefined, 'mph');
+    ph0.append(icon(old ? 'alert' : 'clock'), document.createTextNode(old ? 'Mídia indisponível' : 'Baixando mídia...'));
+    wrap.append(ph0);
     return wrap;
   }
 
   if (m.type === 'document') {
     const chip = el('div', undefined, 'file');
-    chip.append(el('span', '📄'), el('span', m.media_name || 'arquivo'), el('small', fmtSize(m.media_size)));
+    chip.append(icon('file-text'), el('span', m.media_name || 'arquivo'), el('small', fmtSize(m.media_size)));
     chip.onclick = async () => {
       try {
         const url = await getBlobUrl(m.id);
         const a = document.createElement('a');
         a.href = url; a.download = m.media_name || 'arquivo';
         document.body.append(a); a.click(); a.remove();
-      } catch (e) { alert('Erro ao baixar: ' + e.message); }
+      } catch (e) { toast('Erro ao baixar: ' + e.message, 'error'); }
     };
     wrap.append(chip);
     return wrap;
@@ -625,7 +632,7 @@ function mediaNode(m) {
   wrap.append(ph);
   lazy(ph, async () => {
     try { ph.replaceWith(buildMedia(m, await getBlobUrl(m.id))); }
-    catch (_) { ph.textContent = '⚠ Falha ao carregar'; }
+    catch (_) { ph.textContent = 'Falha ao carregar'; }
   });
   return wrap;
 }
@@ -635,8 +642,8 @@ function tick(m) {
   const s = el('span', undefined, 'tick');
   if (m.status === 'queued') s.append(icon('clock'));
   else if (m.status === 'sent') s.append(icon('check'));
-  else if (m.status === 'delivered') s.append(icon('check2'));
-  else if (m.status === 'read') s.append(icon('check2', 'read'));
+  else if (m.status === 'delivered') s.append(icon('check-check'));
+  else if (m.status === 'read') s.append(icon('check-check', 'read'));
   else if (m.status === 'failed') {
     s.className = 'tick bad';
     s.append(icon('alert'), document.createTextNode(' falhou'));
@@ -668,6 +675,11 @@ function renderMsgs(serverMsgs, forceScroll) {
     const day = new Date(m.created_at).toDateString();
     if (day !== lastDay) { box.append(el('div', fmtDay(m.created_at), 'day')); lastDay = day; }
     const b = el('div', undefined, 'bubble' + (m.type === 'note' ? ' note' : m.direction === 'out' ? (m.campaign_id || m.type === 'template' ? ' auto' : ' out') : ''));
+    if (m.direction === 'out' && (m.campaign_id || m.type === 'template')) {
+      const tag = el('div', undefined, 'bubble-tag');
+      tag.append(icon(m.campaign_id ? 'megaphone' : 'file-text'), document.createTextNode(m.campaign_id ? 'Disparo de campanha' : 'Modelo aprovado'));
+      b.append(tag);
+    }
     if (m.direction === 'out' && m.sender && m.sender.name) b.append(el('div', m.sender.name, 'who'));
     const mn = mediaNode(m);
     if (mn) b.append(mn);
@@ -701,7 +713,7 @@ async function uploadFile(convId, file, caption, retry = true) {
 }
 
 function setPending(file) {
-  if (file && file.size > MAX_UPLOAD) { alert('Arquivo muito grande (máximo 20 MB).'); return; }
+  if (file && file.size > MAX_UPLOAD) { toast('Arquivo muito grande (máximo 20 MB).', 'error'); return; }
   S.pending = file || null;
   $('pending').hidden = !file;
   $('pendName').textContent = file ? `${file.name} (${fmtSize(file.size)})` : '';
@@ -739,7 +751,7 @@ function sendText(text) {
         renderMsgs(S.lastMsgs, false);
         if (!$('text').value) $('text').value = text; // devolve o texto para tentar de novo
       }
-      alert('Erro ao enviar: ' + e.message);
+      toast('Erro ao enviar: ' + e.message, 'error');
       if (S.sel === conv) loadChat(false); // a janela de 24 h pode ter acabado
     }
   });
@@ -747,7 +759,7 @@ function sendText(text) {
 }
 
 async function sendFile(text, file) {
-  $('send').disabled = true; $('attach').disabled = true; $('send').dataset.busy = '1';
+  $('send').disabled = true; $('attach').disabled = true; $('attachMedia').disabled = true; $('send').dataset.busy = '1';
   try {
     await uploadFile(S.sel, file, text);
     $('text').value = '';
@@ -757,10 +769,10 @@ async function sendFile(text, file) {
     await loadChat(true);
     loadList();
   } catch (e) {
-    alert('Erro ao enviar: ' + e.message);
+    toast('Erro ao enviar: ' + e.message, 'error');
   } finally {
     delete $('send').dataset.busy;
-    $('send').disabled = S.locked; $('attach').disabled = S.locked;
+    $('send').disabled = S.locked; $('attach').disabled = S.locked; $('attachMedia').disabled = S.locked;
     $('text').focus();
   }
 }
@@ -774,7 +786,8 @@ function sendMsg() {
   else sendText(text);
 }
 $('send').onclick = sendMsg;
-$('attach').onclick = () => $('file').click();
+$('attach').onclick = () => { $('file').accept = ''; $('file').click(); };
+$('attachMedia').onclick = () => { $('file').accept = 'image/*,video/*,audio/*'; $('file').click(); };
 $('file').onchange = (ev) => { const f = ev.target.files[0]; if (f) setPending(f); ev.target.value = ''; };
 $('pendX').onclick = () => setPending(null);
 $('text').onpaste = (ev) => {
@@ -817,7 +830,7 @@ function applyWindow(conv, w) {
   const closed = !!S.window.required && !S.window.open;
   $('windowBar').hidden = !closed;
   S.locked = closed;
-  if (!$('send').dataset.busy) { $('text').disabled = closed; $('attach').disabled = closed; $('send').disabled = closed; }
+  if (!$('send').dataset.busy) { $('text').disabled = closed; $('attach').disabled = closed; $('attachMedia').disabled = closed; $('send').disabled = closed; }
   $('text').placeholder = closed ? 'Janela de 24 horas encerrada: envie um modelo' : 'Escreva uma mensagem';
   if (!official) $('tplPanel').hidden = true;
 }
@@ -859,7 +872,7 @@ function renderTplVars() {
 
 async function openTemplates() {
   if (!S.chan) return;
-  try { S.templates = await api(`/api/channels/${S.chan.id}/templates`); } catch (e) { alert('Erro: ' + e.message); return; }
+  try { S.templates = await api(`/api/channels/${S.chan.id}/templates`); } catch (e) { toast('Erro: ' + e.message, 'error'); return; }
   const sel = $('tplSelect');
   sel.textContent = '';
   for (const t of S.templates) sel.append(new Option(`${t.name} (${t.language})`, t.id));
@@ -888,132 +901,6 @@ $('tplSend').onclick = async () => {
     $('tplErr').textContent = e.message;
   } finally {
     $('tplSend').disabled = false;
-  }
-};
-
-// ---------- equipes e atendentes (administrador) ----------
-async function loadTeam() {
-  try {
-    const [agents, teams] = await Promise.all([api('/api/agents'), api('/api/teams')]);
-    S.agents = agents.filter((a) => a.active);
-    S.teams = teams;
-    fillTeamFilter();
-    renderAgents(agents);
-    renderTeams(teams);
-  } catch (e) {
-    $('agents').textContent = 'Erro: ' + e.message;
-  }
-}
-
-function renderAgents(list) {
-  const root = $('agents');
-  root.textContent = '';
-  for (const a of list) {
-    const row = el('div', undefined, 'agent' + (a.active ? '' : ' off'));
-    row.append(avatarEl(a.name, 'sm'));
-    const info = el('div', undefined, 'info');
-    info.append(el('b', a.name + (a.id === S.me.id ? ' (você)' : '')),
-      el('small', `${a.email} - ${a.role === 'admin' ? 'Administrador' : 'Atendente'}${a.active ? '' : ' (inativo)'}`));
-    row.append(info);
-
-    const pass = el('button', 'Nova senha');
-    pass.onclick = async () => {
-      const p = prompt('Nova senha para ' + a.name + ' (mínimo 8 caracteres):');
-      if (p) await agentAct(a.id, { password: p }, 'Senha alterada.');
-    };
-    const role = el('button', a.role === 'admin' ? 'Tornar atendente' : 'Tornar admin');
-    role.onclick = () => agentAct(a.id, { role: a.role === 'admin' ? 'agent' : 'admin' });
-    const act2 = el('button', a.active ? 'Desativar' : 'Ativar', a.active ? 'danger' : '');
-    act2.onclick = () => agentAct(a.id, { active: !a.active });
-    row.append(pass, role, act2);
-    root.append(row);
-  }
-}
-
-async function agentAct(id, body, okMsg) {
-  $('teamErr').textContent = '';
-  try {
-    await post(`/api/agents/${id}/update`, body);
-    if (okMsg) alert(okMsg);
-  } catch (e) {
-    $('teamErr').textContent = e.message;
-  }
-  loadTeam();
-}
-
-$('nAdd').onclick = async () => {
-  $('teamErr').textContent = '';
-  try {
-    await post('/api/agents', {
-      name: $('nName').value, email: $('nEmail').value, password: $('nPass').value, role: $('nRole').value,
-    });
-    ['nName', 'nEmail', 'nPass'].forEach((i) => { $(i).value = ''; });
-    loadTeam();
-  } catch (e) {
-    $('teamErr').textContent = e.message;
-  }
-};
-
-function renderTeams(teams) {
-  const root = $('teams');
-  root.textContent = '';
-  if (!teams.length) root.append(el('div', 'Nenhuma equipe ainda. Crie a primeira abaixo.', 'empty'));
-  for (const t of teams) {
-    const card = el('div', undefined, 'team-card tm');
-    card.style.setProperty('--h', String(teamHue(t.id)));
-    const body = el('div', undefined, 'team-body');
-
-    const head = el('div', undefined, 'team-head');
-    head.append(el('b', t.name));
-    const lab = el('label', undefined, 'team-opt');
-    const cb = document.createElement('input');
-    cb.type = 'checkbox'; cb.checked = !!t.auto_distribute;
-    cb.onchange = () => teamAct(`/api/teams/${t.id}/update`, { auto_distribute: cb.checked });
-    lab.append(cb, document.createTextNode('Distribuir as respostas entre os atendentes da equipe'));
-    head.append(el('span', undefined, 'grow'));
-    const ren = el('button', 'Renomear', 'ghost');
-    ren.onclick = () => { const n = prompt('Novo nome da equipe:', t.name); if (n) teamAct(`/api/teams/${t.id}/update`, { name: n }); };
-    const del = el('button', 'Excluir', 'ghost danger');
-    del.onclick = () => { if (confirm(`Excluir a equipe ${t.name}? As conversas e campanhas dela ficam sem equipe.`)) teamAct(`/api/teams/${t.id}/delete`, {}); };
-    head.append(ren, del);
-
-    const members = el('div', undefined, 'members');
-    for (const m of t.members) {
-      const chip = el('span', m.name, 'chip');
-      const x = el('button'); x.title = 'Remover da equipe'; x.setAttribute('aria-label', 'Remover ' + m.name); x.append(icon('x'));
-      x.onclick = () => teamAct(`/api/teams/${t.id}/members`, { agent_id: m.id, action: 'remove' });
-      chip.append(x);
-      members.append(chip);
-    }
-    if (!t.members.length) members.append(el('small', 'Nenhum atendente nesta equipe ainda.'));
-    const free = S.agents.filter((a) => !t.members.some((m) => m.id === a.id));
-    if (free.length) {
-      const sel = el('select'); sel.setAttribute('aria-label', 'Adicionar atendente');
-      sel.append(new Option('Adicionar atendente...', ''));
-      for (const a of free) sel.append(new Option(a.name, a.id));
-      sel.onchange = () => { if (sel.value) teamAct(`/api/teams/${t.id}/members`, { agent_id: sel.value, action: 'add' }); };
-      members.append(sel);
-    }
-    body.append(head, lab, members);
-    card.append(el('span', undefined, 'strip'), body);
-    root.append(card);
-  }
-}
-
-async function teamAct(path, body) {
-  $('tmErr').textContent = '';
-  try { await post(path, body); } catch (e) { $('tmErr').textContent = e.message; }
-  loadTeam();
-}
-
-$('tmAdd').onclick = async () => {
-  $('tmErr').textContent = '';
-  try {
-    await post('/api/teams', { name: $('tmName').value });
-    $('tmName').value = '';
-    loadTeam();
-  } catch (e) {
-    $('tmErr').textContent = e.message;
   }
 };
 

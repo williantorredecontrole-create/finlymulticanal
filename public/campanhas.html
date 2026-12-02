@@ -3,145 +3,202 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
 <title>Finly - Campanhas</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f3b3f'/%3E%3Cpath d='M11 9h11v3h-7.5v3H21v3h-6.5v5H11z' fill='%23e8a317'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='4' y1='2' x2='28' y2='30' gradientUnits='userSpaceOnUse'%3E%3Cstop stop-color='%2334d399'/%3E%3Cstop offset='1' stop-color='%23059669'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='9' fill='url(%23g)'/%3E%3Cpath d='M11.5 22.5v-13h9.5M11.5 15.5h6.5' fill='none' stroke='%23fff' stroke-width='2.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='21.6' cy='21.6' r='2.3' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<script>try{var t=localStorage.getItem('finly_theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
 <link rel="stylesheet" href="/assets/app.css">
 </head>
 <body>
 
-<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
-  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8z"/></symbol>
-  <symbol id="i-megaphone" viewBox="0 0 24 24"><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 6a9 9 0 0 1 0 12"/></symbol>
-  <symbol id="i-users" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9"/><path d="M16 3.1a4 4 0 0 1 0 7.8"/></symbol>
-  <symbol id="i-plug" viewBox="0 0 24 24"><path d="M15 7h3a5 5 0 0 1 0 10h-3m-6 0H6A5 5 0 0 1 6 7h3"/><line x1="8" y1="12" x2="16" y2="12"/></symbol>
-  <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></symbol>
-</svg>
-
+<!-- Entrada (sessão expirada ou conta sem permissão) -->
 <div id="login" class="login" hidden>
-  <div class="login-art">
-    <div class="brand">
-      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#e8a317"/><path d="M11 9h11v3h-7.5v3H21v3h-6.5v5H11z" fill="#0f3b3f"/></svg>
-      <span>Finly</span>
+  <section class="login-art">
+    <div class="brand" data-logo><span>Finly</span></div>
+    <div>
+      <span class="login-badge"><b>ADMIN</b> Gestão de disparos</span>
+      <h2 class="login-headline">Campanhas com limite, intervalo e <em>a equipe certa</em> para cada resposta.</h2>
+      <small id="brandCompany" style="display:block;margin-top:14px"></small>
     </div>
-    <p>Campanhas com limite, intervalo e a equipe certa para cada resposta.</p>
-    <small id="brandCompany"></small>
-  </div>
-  <form class="login-form" id="loginForm">
-    <h1>Entrar</h1>
-    <div class="hint" style="margin-top:4px">Use a conta de administrador.</div>
-    <label class="field">E-mail <input id="email" type="email" autocomplete="username" required></label>
-    <label class="field">Senha <input id="password" type="password" autocomplete="current-password" required></label>
-    <button class="primary" type="submit">Entrar</button>
-    <div class="err" id="loginErr"></div>
-  </form>
+    <div class="login-feats">
+      <span><span data-ic="timer"></span>Cadência segura</span>
+      <span><span data-ic="users"></span>Respostas por equipe</span>
+      <span><span data-ic="shield-check"></span>Só quem autorizou</span>
+    </div>
+  </section>
+  <main class="login-main">
+    <form class="login-form" id="loginForm">
+      <div class="brand-mini" data-logo><span>Finly</span></div>
+      <h1>Entrar</h1>
+      <p class="lead">Use a conta de administrador.</p>
+      <label class="field">E-mail <input id="email" type="email" autocomplete="username" required></label>
+      <label class="field">Senha <input id="password" type="password" autocomplete="current-password" required></label>
+      <button class="primary lg" type="submit">Entrar</button>
+      <div class="err" id="loginErr"></div>
+    </form>
+  </main>
 </div>
 
 <div id="app" hidden>
-  <aside id="rail">
-    <div class="brand">
-      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#e8a317"/><path d="M11 9h11v3h-7.5v3H21v3h-6.5v5H11z" fill="#0f3b3f"/></svg>
-      <span>Finly</span>
-    </div>
-    <nav>
-      <a class="nav" href="/inbox"><svg class="ic"><use href="#i-chat"/></svg><span>Conversas</span></a>
-      <a class="nav on" href="/campanhas"><svg class="ic"><use href="#i-megaphone"/></svg><span>Campanhas</span></a>
-      <a class="nav" href="/equipes"><svg class="ic"><use href="#i-users"/></svg><span>Equipes</span></a>
-      <a class="nav" href="/conexoes"><svg class="ic"><use href="#i-plug"/></svg><span>Conexões</span></a>
-    </nav>
-    <div class="me">
-      <span class="avatar sm" id="meAvatar"></span>
-      <span id="who"></span>
-      <button id="logout" class="icon-btn" title="Sair" aria-label="Sair"><svg class="ic"><use href="#i-logout"/></svg></button>
-    </div>
-  </aside>
+  <aside id="rail" data-active="campanhas"></aside>
 
   <div id="views">
     <main class="page" id="panel" hidden>
       <div class="page-inner">
+
         <div class="page-head">
-          <h1>Campanhas</h1>
-          <p>Importe os contatos, escreva a mensagem e acompanhe os envios. Só recebe quem autorizou.</p>
+          <div class="titles">
+            <span class="crumb" data-ic-wrap="megaphone">Gestão de disparos</span>
+            <h1>Campanhas</h1>
+            <p>Importe os contatos, escreva a mensagem e acompanhe os envios. Só recebe quem autorizou.</p>
+          </div>
+          <div class="head-actions">
+            <button class="ghost" id="btnReload" type="button"><span data-ic="refresh"></span>Atualizar</button>
+            <button id="btnOpenImport" type="button"><span data-ic="upload"></span>Importar contatos</button>
+            <button class="primary" id="btnNewCamp" type="button"><span data-ic="plus"></span>Nova campanha</button>
+          </div>
         </div>
 
-        <div class="cols2">
-          <section class="panel">
-            <div class="panel-head"><h2>Contatos</h2></div>
-            <p class="hint" id="summary">Carregando...</p>
-            <label class="field">Cole um contato por linha (nome;telefone) ou carregue uma planilha CSV
-              <textarea id="paste" rows="5" placeholder="Maria Silva;62999999999&#10;João;(61) 98888-7777"></textarea>
-            </label>
-            <input id="file" type="file" accept=".csv,.txt,text/csv,text/plain" style="margin-top:8px" aria-label="Planilha CSV">
-            <label class="field">Etiqueta para este grupo (opcional)
-              <input id="impTag" type="text" placeholder="ex.: cobranca-novembro">
-            </label>
-            <label class="check"><input id="impOpt" type="checkbox"><span>Confirmo que estes contatos autorizaram receber mensagens (opt-in)</span></label>
-            <div class="row" style="margin-top:12px">
-              <button class="primary" id="btnImport">Importar contatos</button>
-              <span id="impOut"></span>
-            </div>
-            <p class="hint" style="margin-top:10px">Contatos sem opt-in ficam salvos, mas nunca recebem campanhas. Quem responder SAIR ou PARAR é removido automaticamente.</p>
-          </section>
-
-          <section class="panel">
-            <div class="panel-head"><h2>Nova campanha</h2></div>
-            <label class="field">Nome <input id="cName" type="text" placeholder="Ex.: Cobrança de novembro"></label>
-            <label class="field">Enviar por
-              <select id="cChannel"></select>
-            </label>
-            <p class="hint" id="cChanHint"></p>
-            <div id="boxFree">
-            <label class="field">Mensagem
-              <textarea id="cMsg" rows="5" placeholder="{Olá|Oi} {nome}, tudo bem? ..."></textarea>
-            </label>
-            <p class="hint">Use {nome} para o primeiro nome e {Olá|Oi|Bom dia} para variar o texto: um é sorteado a cada envio.</p>
-            <label class="field">Anexo (opcional): imagem, vídeo ou PDF, até 20 MB
-              <input id="cFile" type="file" accept="image/*,video/*,application/pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx">
-            </label>
-            <p class="hint">Com anexo, o texto vira a legenda. Use esperas maiores (20 a 60 s).</p>
-            </div>
-            <div id="boxTpl" hidden>
-              <label class="field">Modelo aprovado pela Meta
-                <select id="cTpl"></select>
-              </label>
-              <div class="tpl-preview" id="cTplPreview" style="margin-top:8px"></div>
-              <div id="cTplVars"></div>
-              <p class="hint" id="cTplHint">No WhatsApp oficial, campanhas usam modelos aprovados pela Meta. Anexos entram como parte do modelo (ainda não suportado aqui).</p>
-            </div>
-            <label class="field">Quem responder vai para
-              <select id="cTeam"><option value="">Fila geral (sem equipe)</option></select>
-            </label>
-            <div class="grid3" style="margin-top:6px">
-              <label class="field">Espera mínima (s) <input id="cMin" type="number" value="15" min="3"></label>
-              <label class="field">Espera máxima (s) <input id="cMax" type="number" value="45" min="3"></label>
-              <label class="field">Limite por dia <input id="cDaily" type="number" value="150" min="1"></label>
-            </div>
-            <div class="grid3">
-              <label class="field">Enviar a partir das (h) <input id="cWs" type="number" value="8" min="0" max="23"></label>
-              <label class="field">até as (h) <input id="cWe" type="number" value="20" min="1" max="24"></label>
-              <div class="hint" style="align-self:end;padding-bottom:9px">Horário de Brasília</div>
-            </div>
-            <label class="field">Só para a etiqueta (opcional) <input id="cTag" type="text" placeholder="ex.: cobranca-novembro"></label>
-            <div class="row" style="margin-top:14px">
-              <button class="primary" id="btnCreate">Criar campanha</button>
-              <span id="cOut"></span>
-            </div>
-            <p class="hint" style="margin-top:10px">Teste primeiro: importe só o seu número com a etiqueta "teste" e crie uma campanha para ela.</p>
-          </section>
+        <div class="stat-row">
+          <div class="stat-card"><span class="si" data-ic-wrap="users"></span><div><b id="sTotal">-</b><span>Contatos</span></div></div>
+          <div class="stat-card"><span class="si" data-ic-wrap="user-check"></span><div><b id="sOpt">-</b><span>Com opt-in</span></div></div>
+          <div class="stat-card"><span class="si" data-ic-wrap="ban"></span><div><b id="sOut">-</b><span>Descadastrados</span></div></div>
+          <div class="stat-card"><span class="si" data-ic-wrap="send"></span><div><b id="sRun">-</b><span>Rodando agora</span></div></div>
         </div>
 
-        <section class="panel">
-          <div class="panel-head"><h2>Acompanhamento</h2><button id="btnReload">Atualizar</button></div>
-          <div id="camps"></div>
-        </section>
+        <div class="panel-head" style="margin:6px 0 14px">
+          <h2 style="font-size:17px">Acompanhamento</h2>
+          <div class="tabs" id="campFilter" style="min-width:320px">
+            <button data-s="all" class="on">Todas <i class="count" id="kAll"></i></button>
+            <button data-s="running">Rodando <i class="count" id="kRun"></i></button>
+            <button data-s="paused">Pausadas <i class="count" id="kPau"></i></button>
+            <button data-s="done">Concluídas <i class="count" id="kDone"></i></button>
+          </div>
+        </div>
+        <div id="camps" class="camp-grid"></div>
+
       </div>
     </main>
   </div>
 </div>
 
-<script src="/assets/menu.js" defer></script>
+<!-- Importar contatos -->
+<div id="modalImport" class="modal" hidden>
+  <div class="modal-box wide" role="dialog" aria-labelledby="impTitle">
+    <button type="button" class="modal-x" data-close aria-label="Fechar" title="Fechar"><span data-ic="x"></span></button>
+    <div class="modal-ic"><span data-ic="upload"></span></div>
+    <h2 id="impTitle">Importar contatos</h2>
+    <p class="hint" id="summary">Carregando...</p>
+    <label class="field">Cole um contato por linha (nome;telefone) ou carregue uma planilha CSV
+      <textarea id="paste" rows="5" placeholder="Maria Silva;62999999999&#10;João;(61) 98888-7777"></textarea>
+    </label>
+    <div class="drop"><span data-ic="file-text"></span><input id="file" type="file" accept=".csv,.txt,text/csv,text/plain" aria-label="Planilha CSV"></div>
+    <label class="field">Etiqueta para este grupo (opcional)
+      <input id="impTag" type="text" placeholder="ex.: cobranca-novembro">
+    </label>
+    <label class="check"><input id="impOpt" type="checkbox"><span>Confirmo que estes contatos autorizaram receber mensagens (opt-in)</span></label>
+    <p class="hint" style="margin-top:10px">Contatos sem opt-in ficam salvos, mas nunca recebem campanhas. Quem responder SAIR ou PARAR é removido automaticamente.</p>
+    <div class="row end">
+      <span id="impOut" style="margin-right:auto"></span>
+      <button type="button" data-close>Fechar</button>
+      <button class="primary" id="btnImport" type="button"><span data-ic="upload"></span>Importar contatos</button>
+    </div>
+  </div>
+</div>
+
+<!-- Nova campanha (3 etapas) -->
+<div id="modalCreate" class="modal" hidden>
+  <div class="modal-box wide" role="dialog" aria-labelledby="newTitle">
+    <button type="button" class="modal-x" data-close aria-label="Fechar" title="Fechar"><span data-ic="x"></span></button>
+    <div class="modal-ic"><span data-ic="megaphone"></span></div>
+    <h2 id="newTitle">Nova campanha</h2>
+    <p class="hint">Três passos rápidos. A campanha só começa a enviar quando você clicar em Iniciar.</p>
+
+    <div class="stepper" id="stepper">
+      <div class="st on" data-st="1"><span class="n">1</span><span>Mensagem</span></div>
+      <div class="st" data-st="2"><span class="n">2</span><span>Cadência</span></div>
+      <div class="st" data-st="3"><span class="n">3</span><span>Público e revisão</span></div>
+    </div>
+
+    <div class="step-pane" data-pane="1">
+      <label class="field">Nome <input id="cName" type="text" placeholder="Ex.: Cobrança de novembro"></label>
+      <label class="field">Enviar por
+        <select id="cChannel"></select>
+      </label>
+      <p class="hint" id="cChanHint"></p>
+      <div id="boxFree">
+        <label class="field">Mensagem
+          <textarea id="cMsg" rows="5" placeholder="{Olá|Oi} {nome}, tudo bem? ..."></textarea>
+        </label>
+        <p class="hint">Use {nome} para o primeiro nome e {Olá|Oi|Bom dia} para variar o texto: um é sorteado a cada envio.</p>
+        <label class="field">Anexo (opcional): imagem, vídeo ou PDF, até 20 MB
+          <div class="drop"><span data-ic="paperclip"></span><input id="cFile" type="file" accept="image/*,video/*,application/pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx"></div>
+        </label>
+        <p class="hint">Com anexo, o texto vira a legenda. Use esperas maiores (20 a 60 s).</p>
+      </div>
+      <div id="boxTpl" hidden>
+        <label class="field">Modelo aprovado pela Meta
+          <select id="cTpl"></select>
+        </label>
+        <div class="tpl-preview" id="cTplPreview" style="margin-top:8px"></div>
+        <div id="cTplVars"></div>
+        <p class="hint" id="cTplHint">No WhatsApp oficial, campanhas usam modelos aprovados pela Meta. Anexos entram como parte do modelo (ainda não suportado aqui).</p>
+      </div>
+    </div>
+
+    <div class="step-pane" data-pane="2" hidden>
+      <p class="hint" style="margin-top:14px">Esperas maiores entre os envios deixam o disparo mais natural e reduzem o risco de bloqueio do número.</p>
+      <div class="grid3" style="margin-top:6px">
+        <label class="field">Espera mínima (s) <input id="cMin" type="number" value="15" min="3"></label>
+        <label class="field">Espera máxima (s) <input id="cMax" type="number" value="45" min="3"></label>
+        <label class="field">Limite por dia <input id="cDaily" type="number" value="150" min="1"></label>
+      </div>
+      <div class="grid3">
+        <label class="field">Enviar a partir das (h) <input id="cWs" type="number" value="8" min="0" max="23"></label>
+        <label class="field">até as (h) <input id="cWe" type="number" value="20" min="1" max="24"></label>
+        <div class="hint" style="align-self:end;padding-bottom:9px">Horário de Brasília</div>
+      </div>
+    </div>
+
+    <div class="step-pane" data-pane="3" hidden>
+      <label class="field">Quem responder vai para
+        <select id="cTeam"><option value="">Fila geral (sem equipe)</option></select>
+      </label>
+      <label class="field">Só para a etiqueta (opcional) <input id="cTag" type="text" placeholder="ex.: cobranca-novembro"></label>
+      <dl class="review" id="review"></dl>
+      <p class="hint" style="margin-top:12px">Teste primeiro: importe só o seu número com a etiqueta "teste" e crie uma campanha para ela.</p>
+    </div>
+
+    <div class="err form-err" id="stepErr"></div>
+    <div class="step-foot">
+      <span id="cOut" class="grow"></span>
+      <button type="button" id="stepBack" hidden><span data-ic="arrow-left"></span>Voltar</button>
+      <button type="button" id="stepCancel" data-close>Cancelar</button>
+      <button type="button" class="primary" id="stepNext">Continuar<span data-ic="arrow-right"></span></button>
+      <button class="primary" id="btnCreate" type="button" hidden><span data-ic="check"></span>Criar campanha</button>
+    </div>
+  </div>
+</div>
+
+<!-- Confirmação -->
+<div id="modalConfirm" class="modal" hidden>
+  <div class="modal-box" role="alertdialog" aria-labelledby="cfTitle">
+    <div class="modal-ic danger" id="cfIcon"><span data-ic="alert"></span></div>
+    <h2 id="cfTitle">Confirmar</h2>
+    <p class="hint" id="cfText"></p>
+    <div class="row end">
+      <button type="button" id="cfCancel">Cancelar</button>
+      <button type="button" class="primary" id="cfOk">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" hidden role="status"></div>
+
+<script src="/assets/rail.js"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const S = { access: localStorage.getItem('finly_a'), refresh: localStorage.getItem('finly_r'), me: null, teams: [] };
@@ -152,6 +209,52 @@ function el(tag, text, cls) {
   if (cls) e.className = cls;
   return e;
 }
+const R = window.FinlyRail;
+const icon = (id, cls) => R.icon(id, cls);
+document.querySelectorAll('[data-ic]').forEach((n) => { n.outerHTML = R.iconSvg(n.getAttribute('data-ic')); });
+document.querySelectorAll('[data-ic-wrap]').forEach((n) => n.insertAdjacentHTML('afterbegin', R.iconSvg(n.getAttribute('data-ic-wrap'))));
+document.querySelectorAll('[data-logo]').forEach((n) => n.insertAdjacentHTML('afterbegin', R.logo(30)));
+
+let toastTimer;
+function toast(msg, kind) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.className = kind === 'error' ? 'error' : '';
+  t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.hidden = true; }, 5000);
+}
+
+// ---------- janelas ----------
+function openModal(id) { $(id).hidden = false; }
+function closeModals() { document.querySelectorAll('.modal').forEach((m) => { m.hidden = true; }); }
+document.querySelectorAll('.modal').forEach((m) => m.addEventListener('mousedown', (e) => { if (e.target === m) m.hidden = true; }));
+document.querySelectorAll('[data-close]').forEach((b) => { b.onclick = () => { b.closest('.modal').hidden = true; }; });
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  const open = [...document.querySelectorAll('.modal')].filter((m) => !m.hidden);
+  if (open.length) open[open.length - 1].hidden = true;
+});
+
+// Confirmacao em janela (no lugar do confirm() do navegador)
+function askConfirm(title, text, okLabel, danger = true) {
+  return new Promise((resolve) => {
+    $('cfTitle').textContent = title;
+    $('cfText').textContent = text;
+    $('cfOk').textContent = okLabel || 'Confirmar';
+    $('cfOk').className = 'primary' + (danger ? ' danger' : '');
+    $('cfIcon').className = 'modal-ic' + (danger ? ' danger' : '');
+    const modal = $('modalConfirm');
+    const done = (v) => { modal.hidden = true; $('cfOk').onclick = $('cfCancel').onclick = null; modal.removeEventListener('mousedown', outside); resolve(v); };
+    const outside = (e) => { if (e.target === modal) done(false); };
+    $('cfOk').onclick = () => done(true);
+    $('cfCancel').onclick = () => done(false);
+    modal.addEventListener('mousedown', outside);
+    modal.hidden = false;
+    $('cfOk').focus();
+  });
+}
+
 function say(node, text, ok) {
   node.textContent = text;
   node.className = ok ? 'ok' : 'err';
@@ -174,6 +277,7 @@ function saveTokens(t) {
   localStorage.setItem('finly_r', S.refresh);
 }
 function showLogin(msg) {
+  closeModals();
   S.me = null;
   $('app').hidden = true; $('panel').hidden = true;
   $('login').hidden = false; $('loginForm').hidden = false;
@@ -244,6 +348,7 @@ async function loadSummary() {
   try {
     const s = await api('/contacts/summary');
     $('summary').textContent = `Contatos: ${s.total} | com opt-in: ${s.opt_in} | descadastrados: ${s.opted_out}`;
+    $('sTotal').textContent = String(s.total); $('sOpt').textContent = String(s.opt_in); $('sOut').textContent = String(s.opted_out);
   } catch (e) {
     $('summary').textContent = 'Erro: ' + e.message;
   }
@@ -405,7 +510,72 @@ $('cFile').onchange = () => {
   if (Number($('cMax').value) < 60) $('cMax').value = 60;
 };
 
+// ---- etapas da criacao ----
+let step = 1;
+function goStep(n) {
+  step = n;
+  document.querySelectorAll('#modalCreate .step-pane').forEach((p) => { p.hidden = Number(p.dataset.pane) !== n; });
+  document.querySelectorAll('#stepper .st').forEach((s) => {
+    const i = Number(s.dataset.st);
+    s.classList.toggle('on', i === n); s.classList.toggle('done', i < n);
+    const num = s.querySelector('.n');
+    num.textContent = '';
+    if (i < n) num.append(icon('check')); else num.textContent = String(i);
+  });
+  $('stepBack').hidden = n === 1;
+  $('stepNext').hidden = n === 3;
+  $('btnCreate').hidden = n !== 3;
+  $('stepErr').textContent = '';
+  if (n === 3) fillReview();
+}
+function validateStep(n) {
+  if (n === 1) {
+    if (!$('cName').value.trim()) return 'Dê um nome para a campanha.';
+    if (!$('cChannel').value) return 'Nenhum número conectado: cadastre um em Conexões.';
+    if (isMeta()) { if (!curTpl()) return 'Escolha um modelo aprovado.'; try { templateParams(); } catch (e) { return e.message; } }
+    else if (!$('cMsg').value.trim()) return 'Escreva a mensagem da campanha.';
+  }
+  if (n === 2) {
+    const mn = Number($('cMin').value), mx = Number($('cMax').value);
+    if (!(mn >= 3) || !(mx >= 3)) return 'As esperas precisam ser de pelo menos 3 segundos.';
+    if (mx < mn) return 'A espera máxima não pode ser menor que a mínima.';
+    if (!(Number($('cDaily').value) >= 1)) return 'Informe o limite de envios por dia.';
+    if (!(Number($('cWe').value) > Number($('cWs').value))) return 'O horário final precisa ser depois do inicial.';
+  }
+  return '';
+}
+function fillReview() {
+  const r = $('review');
+  r.textContent = '';
+  const chan = $('cChannel').selectedOptions[0];
+  const team = $('cTeam').selectedOptions[0];
+  const msg = isMeta() ? 'Modelo ' + ((curTpl() || {}).name || '-') : (($('cMsg').value.trim().replace(/\s+/g, ' ').slice(0, 90) || '-') + ($('cMsg').value.length > 90 ? '...' : ''));
+  const rows = [
+    ['Campanha', $('cName').value.trim()],
+    ['Número', chan ? chan.textContent : '-'],
+    ['Mensagem', msg],
+    ['Cadência', `${$('cMin').value}-${$('cMax').value} s entre envios, até ${$('cDaily').value}/dia, das ${$('cWs').value}h às ${$('cWe').value}h`],
+    ['Respostas', team ? team.textContent : '-'],
+  ];
+  if ($('cTag').value.trim()) rows.push(['Etiqueta', $('cTag').value.trim()]);
+  const f = $('cFile').files[0];
+  if (f && !isMeta()) rows.push(['Anexo', f.name]);
+  for (const [k, v] of rows) { r.append(el('dt', k), el('dd', v)); }
+}
+$('stepNext').onclick = () => {
+  const err = validateStep(step);
+  if (err) { $('stepErr').textContent = err; return; }
+  goStep(step + 1);
+};
+$('stepBack').onclick = () => goStep(step - 1);
+$('btnNewCamp').onclick = () => { $('cOut').textContent = ''; goStep(1); openModal('modalCreate'); setTimeout(() => $('cName').focus(), 30); };
+$('btnOpenImport').onclick = () => { loadSummary(); openModal('modalImport'); };
+
+// Trava: evita criar a mesma campanha duas vezes com cliques repetidos
+let creatingCamp = false;
 $('btnCreate').onclick = async () => {
+  if (creatingCamp) return;
+  creatingCamp = true; $('btnCreate').disabled = true;
   say($('cOut'), 'Criando...', true);
   try {
     const r = await api('/campaigns', {
@@ -429,26 +599,34 @@ $('btnCreate').onclick = async () => {
         await uploadCampaignMedia(r.campaign.id, file);
         $('cFile').value = '';
       } catch (e) {
-        say($('cOut'), `Campanha criada com ${r.recipients} destinatários, mas o anexo falhou: ${e.message}. Use "Anexar arquivo" no cartão abaixo.`, false);
+        say($('cOut'), `Campanha criada com ${r.recipients} destinatários, mas o anexo falhou: ${e.message}. Use "Anexar arquivo" no cartão da campanha.`, false);
+        toast('Campanha criada, mas o anexo falhou. Use "Anexar arquivo" no cartão da campanha.', 'error');
+        $('modalCreate').hidden = true; $('cName').value = '';
         loadCamps();
         return;
       }
     }
-    say($('cOut'), `Campanha criada com ${r.recipients} destinatários${file ? ' e o anexo ' + file.name : ''}. Clique em Iniciar abaixo.`, true);
+    say($('cOut'), `Campanha criada com ${r.recipients} destinatários${file ? ' e o anexo ' + file.name : ''}. Clique em Iniciar no cartão da campanha.`, true);
+    toast(`Campanha criada com ${r.recipients} destinatários. Clique em Iniciar no cartão dela.`);
+    $('modalCreate').hidden = true; $('cName').value = ''; $('cMsg').value = '';
     loadCamps();
   } catch (e) {
     say($('cOut'), 'Erro: ' + e.message, false);
+  } finally {
+    creatingCamp = false; $('btnCreate').disabled = false;
   }
 };
 
 const LABEL = { draft: 'Rascunho', running: 'Rodando', paused: 'Pausada', done: 'Concluída', canceled: 'Cancelada' };
+const PILL = { draft: '', running: 'ok', paused: 'warn', done: 'info', canceled: 'bad' };
+const STICON = { draft: 'file-text', running: 'send', paused: 'pause', done: 'check-circle', canceled: 'ban' };
 
-async function act(c, action, question) {
-  if (question && !confirm(question)) return;
+async function act(c, action, question, okLabel) {
+  if (question && !(await askConfirm(action === 'start' ? 'Iniciar campanha' : action === 'cancel' ? 'Cancelar campanha' : 'Remover arquivo', question, okLabel, action !== 'start'))) return;
   try {
     await api(`/campaigns/${c.id}/${action}`, { method: 'POST' });
   } catch (e) {
-    alert('Erro: ' + e.message);
+    toast('Erro: ' + e.message, 'error');
   }
   loadCamps();
 }
@@ -457,7 +635,7 @@ async function changeTeam(c, teamId) {
   try {
     await api(`/campaigns/${c.id}/team`, { method: 'POST', body: JSON.stringify({ team_id: teamId || null }) });
   } catch (e) {
-    alert('Erro: ' + e.message);
+    toast('Erro: ' + e.message, 'error');
   }
   loadCamps();
 }
@@ -470,6 +648,7 @@ async function toggleRecipients(c, box) {
       ...(await api(`/campaigns/${c.id}/recipients?status=skipped`)),
     ];
     if (!rows.length) box.append(el('div', 'Nenhuma falha ou ignorado.', 'hint'));
+    box.className = 'rec-box';
     for (const r of rows) {
       const who = (r.contact && (r.contact.name || r.contact.phone)) || '?';
       box.append(el('div', `${who} - ${r.status}: ${r.error || ''}`, 'rec'));
@@ -479,7 +658,17 @@ async function toggleRecipients(c, box) {
   }
 }
 
-function stat(label, value) {
+function chipWith(iconName, text, cls) {
+  const c = el('span', undefined, 'chip ' + (cls || ''));
+  c.append(icon(iconName), document.createTextNode(text));
+  return c;
+}
+function legendItem(cls, label, value) {
+  const s = el('span', undefined, cls);
+  s.append(el('i'), document.createTextNode(label + ' '), el('b', String(value)));
+  return s;
+}
+function miniStat(label, value) {
   const d = el('div');
   d.append(el('b', String(value)), el('small', label));
   return d;
@@ -488,58 +677,83 @@ function stat(label, value) {
 function renderCamp(c) {
   const s = c.stats;
   const sentTotal = s.sent + s.delivered + s.read;
+  const pct = (n) => (s.total ? Math.min(100, (n / s.total) * 100) : 0);
   const done = s.total ? Math.round(((s.total - s.pending) / s.total) * 100) : 0;
 
-  const box = el('div', undefined, 'camp tm');
-  const strip = el('span', undefined, 'strip' );
+  const box = el('article', undefined, 'ccard tm ' + c.status + (c.team_id ? '' : ' noteam'));
   if (c.team_id) box.style.setProperty('--h', String(teamHue(c.team_id)));
-  else strip.style.background = 'var(--line)';
-  const body = el('div', undefined, 'body');
 
-  const h = el('h4', c.name);
-  h.append(el('span', LABEL[c.status] || c.status, 'status ' + c.status));
-  if (c.team_id && c.team_name) h.append(teamChip(c.team_id, 'Respostas: ' + c.team_name));
-  if (c.channel_driver === 'meta_cloud') h.append(el('span', 'API oficial', 'chip'));
-  else if (S.channels.length > 1 && c.channel_name) h.append(el('span', c.channel_name, 'chip'));
-  body.append(h);
-  body.append(el('div', `Espera ${c.min_delay_s}-${c.max_delay_s}s, até ${c.daily_limit}/dia, das ${c.window_start}h às ${c.window_end}h`, 'settings'));
-  if (c.channel_driver === 'meta_cloud' && c.template_name) body.append(el('div', `Modelo: ${c.template_name} (${c.template_language})`, 'hint'));
-  if (c.media_name) body.append(el('div', `📎 ${c.media_name} (${fmtSize(c.media_size)})`, 'hint'));
+  // cabecalho: icone, nome, status e etiquetas
+  const head = el('div', undefined, 'ccard-head');
+  const tile = el('div', undefined, 'ccard-ic ' + c.status);
+  tile.append(icon(STICON[c.status] || 'megaphone', 'lg'));
+  const title = el('div', undefined, 'ccard-title');
+  title.append(el('h4', c.name));
+  const tags = el('div', undefined, 'ccard-tags');
+  tags.append(el('span', LABEL[c.status] || c.status, 'pill ' + (PILL[c.status] || '')));
+  if (c.team_id && c.team_name) tags.append(teamChip(c.team_id, 'Respostas: ' + c.team_name));
+  if (c.channel_driver === 'meta_cloud') tags.append(chipWith('shield-check', 'API oficial', 'info'));
+  else if (S.channels.length > 1 && c.channel_name) tags.append(chipWith('smartphone', c.channel_name));
+  if (c.channel_driver === 'meta_cloud' && c.template_name) tags.append(chipWith('file-text', `${c.template_name} (${c.template_language})`));
+  if (c.media_name) tags.append(chipWith('paperclip', `${c.media_name} (${fmtSize(c.media_size)})`));
+  title.append(tags);
+  head.append(tile, title);
+  box.append(head);
 
-  const bar = el('div', undefined, 'bar');
-  const fill = el('div');
-  fill.style.width = done + '%';
-  bar.append(fill);
-  body.append(bar);
+  // resumo da cadencia
+  const cad = el('div', undefined, 'cadence');
+  const cs = (ic2, text) => { const x = el('span'); x.append(icon(ic2), document.createTextNode(text)); return x; };
+  cad.append(cs('timer', `Espera ${c.min_delay_s}-${c.max_delay_s} s`), cs('send', `até ${c.daily_limit}/dia`), cs('clock', `das ${c.window_start}h às ${c.window_end}h`));
+  box.append(cad);
 
-  const stats = el('div', undefined, 'stats');
-  stats.append(stat('total', s.total), stat('pendentes', s.pending), stat('enviadas', sentTotal),
-    stat('entregues', s.delivered + s.read), stat('lidas', s.read), stat('falhas', s.failed), stat('ignoradas', s.skipped));
-  body.append(stats);
+  // progresso: enviados / falhas / ignorados / total
+  const prog = el('div', undefined, 'progress-wrap');
+  const top = el('div', undefined, 'p-top');
+  const left = el('span'); left.append(el('b', String(sentTotal)), document.createTextNode(` de ${s.total} enviados`));
+  top.append(left, el('b', done + '%'));
+  const bar = el('div', undefined, 'pbar');
+  bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-valuenow', String(done)); bar.setAttribute('aria-valuemin', '0'); bar.setAttribute('aria-valuemax', '100');
+  for (const [cls, n] of [['p-sent', sentTotal], ['p-fail', s.failed], ['p-skip', s.skipped]]) {
+    const seg = el('i', undefined, cls); seg.style.width = pct(n) + '%'; bar.append(seg);
+  }
+  const legend = el('div', undefined, 'legend');
+  legend.append(legendItem('l-sent', 'Enviados', sentTotal), legendItem('l-fail', 'Falhas', s.failed), legendItem('l-skip', 'Ignorados', s.skipped), legendItem('l-pend', 'Pendentes', s.pending));
+  prog.append(top, bar, legend);
+  box.append(prog);
 
-  if (c.note) body.append(el('div', c.note, 'note'));
+  const mini = el('div', undefined, 'mini-stats');
+  mini.append(miniStat('Total', s.total), miniStat('Pendentes', s.pending), miniStat('Entregues', s.delivered + s.read), miniStat('Lidas', s.read));
+  box.append(mini);
 
+  if (c.note) box.append(el('div', c.note, 'note'));
+
+  // acoes
   const btns = el('div', undefined, 'actions');
-  const add = (text, fn, cls) => { const b = el('button', text, cls); b.onclick = fn; btns.append(b); };
+  const add = (text, iconName, fn, cls) => {
+    const b = el('button', undefined, cls); b.type = 'button';
+    if (iconName) b.append(icon(iconName));
+    b.append(document.createTextNode(text));
+    b.onclick = fn; btns.append(b); return b;
+  };
   const details = el('div');
   const editable = c.status === 'draft' || c.status === 'paused';
-  if (editable) add('Iniciar', () => act(c, 'start', `Iniciar o disparo para ${s.total} contatos?`), 'primary');
-  if (c.status === 'running') add('Pausar', () => act(c, 'pause'));
-  if (['draft', 'running', 'paused'].includes(c.status)) add('Cancelar', () => act(c, 'cancel', 'Cancelar esta campanha? Não dá para retomar.'), 'danger');
+  if (editable) add('Iniciar', 'play', () => act(c, 'start', `Iniciar o disparo para ${s.total} contatos?`, 'Iniciar'), 'primary');
+  if (c.status === 'running') add('Pausar', 'pause', () => act(c, 'pause'));
+  if (['draft', 'running', 'paused'].includes(c.status)) add('Cancelar', 'ban', () => act(c, 'cancel', 'Cancelar esta campanha? Não dá para retomar.', 'Cancelar campanha'), 'danger');
   if (editable && c.channel_driver !== 'meta_cloud') {
-    add(c.media_name ? 'Trocar arquivo' : 'Anexar arquivo', () => {
+    add(c.media_name ? 'Trocar arquivo' : 'Anexar arquivo', 'paperclip', () => {
       const input = document.createElement('input');
       input.type = 'file';
       input.accept = 'image/*,video/*,application/pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx';
       input.onchange = async () => {
         const f = input.files[0];
         if (!f) return;
-        try { await uploadCampaignMedia(c.id, f); } catch (e) { alert('Erro: ' + e.message); }
+        try { await uploadCampaignMedia(c.id, f); } catch (e) { toast('Erro: ' + e.message, 'error'); }
         loadCamps();
       };
       input.click();
     });
-    if (c.media_name) add('Remover arquivo', () => act(c, 'media/remove', 'Remover o arquivo anexado desta campanha?'));
+    if (c.media_name) add('Remover arquivo', 'trash', () => act(c, 'media/remove', 'Remover o arquivo anexado desta campanha?', 'Remover'));
   }
   if (!['done', 'canceled'].includes(c.status) && S.teams.length) {
     const sel = el('select');
@@ -550,23 +764,64 @@ function renderCamp(c) {
     sel.onchange = () => changeTeam(c, sel.value);
     btns.append(sel);
   }
-  add('Ver falhas e ignorados', () => toggleRecipients(c, details), 'ghost');
-  body.append(btns, details);
-
-  box.append(strip, body);
+  btns.append(el('span', undefined, 'grow'));
+  add('Falhas e ignorados', 'list', () => toggleRecipients(c, details), 'ghost');
+  box.append(btns, details);
   return box;
 }
+
+S.camps = [];
+S.campFilter = 'all';
+
+function renderCamps() {
+  const root = $('camps');
+  const list = S.camps;
+  const n = (st) => list.filter((c) => c.status === st).length;
+  const setK = (id, v) => { $(id).textContent = v ? String(v) : ''; };
+  setK('kAll', list.length); setK('kRun', n('running')); setK('kPau', n('paused')); setK('kDone', n('done'));
+  $('sRun').textContent = String(n('running'));
+  const shown = S.campFilter === 'all' ? list : list.filter((c) => c.status === S.campFilter);
+  root.textContent = '';
+  if (!shown.length) {
+    const box = el('div', undefined, 'empty-state');
+    box.style.gridColumn = '1 / -1';
+    const tile = el('div', undefined, 'es-ic'); tile.append(icon('megaphone'));
+    box.append(tile);
+    if (!list.length) {
+      box.append(el('h3', 'Nenhuma campanha ainda'), el('p', 'Importe seus contatos e crie a primeira campanha. Dica: teste primeiro com o seu próprio número.'));
+      const r = el('div', undefined, 'row');
+      const b1 = el('button'); b1.type = 'button'; b1.append(icon('upload'), document.createTextNode('Importar contatos')); b1.onclick = () => $('btnOpenImport').click();
+      const b2 = el('button', undefined, 'primary'); b2.type = 'button'; b2.append(icon('plus'), document.createTextNode('Nova campanha')); b2.onclick = () => $('btnNewCamp').click();
+      r.append(b1, b2); box.append(r);
+    } else {
+      box.append(el('h3', 'Nada nesta aba'), el('p', 'Nenhuma campanha com este status no momento.'));
+    }
+    root.append(box);
+    return;
+  }
+  for (const c of shown) root.append(renderCamp(c));
+}
+$('campFilter').onclick = (ev) => {
+  const b = ev.target.closest('button[data-s]');
+  if (!b) return;
+  S.campFilter = b.dataset.s;
+  $('campFilter').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+  renderCamps();
+};
 
 async function loadCamps() {
   if (!S.me) return;
   const root = $('camps');
   try {
-    const list = await api('/campaigns');
-    root.textContent = '';
-    if (!list.length) root.append(el('div', 'Nenhuma campanha ainda. Importe contatos e crie a primeira acima.', 'empty'));
-    for (const c of list) root.append(renderCamp(c));
+    S.camps = await api('/campaigns');
+    renderCamps();
   } catch (e) {
-    root.textContent = 'Erro: ' + e.message;
+    root.textContent = '';
+    const box = el('div', undefined, 'empty-state');
+    box.style.gridColumn = '1 / -1';
+    const tile = el('div', undefined, 'es-ic'); tile.append(icon('alert'));
+    box.append(tile, el('h3', 'Não foi possível carregar'), el('p', 'Erro: ' + e.message));
+    root.append(box);
   }
 }
 
@@ -581,8 +836,7 @@ async function start(agent) {
   S.me = agent;
   $('login').hidden = true; $('loginForm').hidden = true;
   $('app').hidden = false; $('panel').hidden = false;
-  $('who').textContent = agent.name;
-  $('meAvatar').textContent = (agent.name || '?').trim().charAt(0).toUpperCase();
+  R.setUser(agent);
   loadSummary();
   await loadTeams();
   await loadChannels();
