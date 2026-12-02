@@ -1,0 +1,492 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Finly - Equipes</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='4' y1='2' x2='28' y2='30' gradientUnits='userSpaceOnUse'%3E%3Cstop stop-color='%2334d399'/%3E%3Cstop offset='1' stop-color='%23059669'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='9' fill='url(%23g)'/%3E%3Cpath d='M11.5 22.5v-13h9.5M11.5 15.5h6.5' fill='none' stroke='%23fff' stroke-width='2.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='21.6' cy='21.6' r='2.3' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<script>try{var t=localStorage.getItem('finly_theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<link rel="stylesheet" href="/assets/app.css">
+</head>
+<body>
+
+<!-- Entrada (sessão expirada ou conta sem permissão) -->
+<div id="login" class="login" hidden>
+  <section class="login-art">
+    <div class="brand" data-logo><span>Finly</span></div>
+    <div>
+      <span class="login-badge"><b>ADMIN</b> Equipes e atendentes</span>
+      <h2 class="login-headline">Organize quem atende <em>cada tipo de conversa.</em></h2>
+      <small id="brandCompany" style="display:block;margin-top:14px"></small>
+    </div>
+    <div class="login-feats">
+      <span><span data-ic="users"></span>Equipes por cor</span>
+      <span><span data-ic="zap"></span>Distribuição automática</span>
+    </div>
+  </section>
+  <main class="login-main">
+    <form class="login-form" id="loginForm">
+      <div class="brand-mini" data-logo><span>Finly</span></div>
+      <h1>Entrar</h1>
+      <p class="lead">Use a conta de administrador.</p>
+      <label class="field">E-mail <input id="email" type="email" autocomplete="username" required></label>
+      <label class="field">Senha <input id="password" type="password" autocomplete="current-password" required></label>
+      <button class="primary lg" type="submit">Entrar</button>
+      <div class="err" id="loginErr"></div>
+    </form>
+  </main>
+</div>
+
+<div id="app" hidden>
+  <aside id="rail"></aside>
+
+  <div id="views">
+    <main class="page" id="panel" hidden>
+      <div class="page-inner">
+
+        <div class="page-head">
+          <div class="titles">
+            <span class="crumb" data-ic-wrap="users">Administração</span>
+            <h1>Equipes e atendentes</h1>
+            <p>Cada equipe tem uma cor. Quando alguém responde a uma campanha, a conversa vai para a equipe escolhida nela.</p>
+          </div>
+          <div class="head-actions">
+            <button id="btnNewAgent" type="button"><span data-ic="user-plus"></span>Novo atendente</button>
+            <button class="primary" id="btnNewTeam" type="button"><span data-ic="plus"></span>Nova equipe</button>
+          </div>
+        </div>
+
+        <div class="stat-row" id="stats" hidden>
+          <div class="stat-card"><span class="si" data-ic-wrap="layers"></span><div><b id="stTeams">0</b><span>Equipes</span></div></div>
+          <div class="stat-card"><span class="si" data-ic-wrap="user"></span><div><b id="stAgents">0</b><span>Atendentes ativos</span></div></div>
+          <div class="stat-card"><span class="si" data-ic-wrap="crown"></span><div><b id="stAdmins">0</b><span>Administradores</span></div></div>
+        </div>
+
+        <section style="margin-bottom:34px">
+          <div class="panel-head" style="margin-bottom:14px"><h2 style="font-size:17px">Equipes</h2><span class="hint" id="teamCount"></span></div>
+          <div class="err" id="tmErr"></div>
+          <div id="teams" class="team-grid"></div>
+        </section>
+
+        <section>
+          <div class="panel-head" style="margin-bottom:14px"><h2 style="font-size:17px">Atendentes</h2><span class="hint" id="agentCount"></span></div>
+          <div class="err" id="teamErr"></div>
+          <div id="agents" class="agent-grid"></div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+</div>
+
+<div id="toast" hidden role="status"></div>
+<div id="modal" class="modal" hidden><div class="modal-box" id="modalBox"></div></div>
+
+<script src="/assets/rail.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const R = window.FinlyRail;
+const S = { access: localStorage.getItem('finly_a'), refresh: localStorage.getItem('finly_r'), me: null, agents: [], teams: [], modalCleanup: null };
+
+function el(tag, text, cls) {
+  const e = document.createElement(tag);
+  if (text !== undefined && text !== null) e.textContent = text;
+  if (cls) e.className = cls;
+  return e;
+}
+const ic = (name, cls) => R.icon(name, cls);
+function btn(text, icon, cls, fn) {
+  const b = el('button', undefined, cls);
+  b.type = 'button';
+  if (icon) b.append(ic(icon));
+  if (text) b.append(document.createTextNode(text));
+  if (fn) b.onclick = fn;
+  return b;
+}
+document.querySelectorAll('[data-ic]').forEach((n) => { n.outerHTML = R.iconSvg(n.getAttribute('data-ic')); });
+document.querySelectorAll('[data-ic-wrap]').forEach((n) => n.insertAdjacentHTML('afterbegin', R.iconSvg(n.getAttribute('data-ic-wrap'))));
+document.querySelectorAll('[data-logo]').forEach((n) => n.insertAdjacentHTML('afterbegin', R.logo(30)));
+
+let toastTimer;
+function toast(msg, kind) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.className = kind === 'error' ? 'error' : '';
+  t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.hidden = true; }, 4500);
+}
+
+// ---------- cores e avatares (mesma regra do /inbox) ----------
+const HUES = [190, 28, 268, 340, 142, 216, 48, 8];
+const teamHue = (id) => HUES[R.hash(id) % HUES.length];
+function avatarEl(name, cls) {
+  const a = el('div', undefined, 'avatar' + (cls ? ' ' + cls : ''));
+  R.paintAvatar(a, name);
+  return a;
+}
+
+// ---------- sessao (a mesma do /inbox) ----------
+function saveTokens(t) {
+  S.access = t.access_token; S.refresh = t.refresh_token;
+  localStorage.setItem('finly_a', S.access);
+  localStorage.setItem('finly_r', S.refresh);
+}
+function showLogin(msg) {
+  closeModal();
+  S.me = null;
+  $('app').hidden = true; $('panel').hidden = true;
+  $('login').hidden = false; $('loginForm').hidden = false;
+  $('loginErr').textContent = msg || '';
+}
+function logout(msg) {
+  S.access = S.refresh = null;
+  localStorage.removeItem('finly_a'); localStorage.removeItem('finly_r');
+  showLogin(msg);
+}
+let refreshing = null;
+function doRefresh() {
+  if (!S.refresh) return Promise.resolve(false);
+  if (!refreshing) {
+    refreshing = fetch('/auth/refresh', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: S.refresh }) })
+      .then(async (r) => { if (!r.ok) return false; saveTokens((await r.json()).session); return true; })
+      .catch(() => false)
+      .finally(() => { refreshing = null; });
+  }
+  return refreshing;
+}
+async function authFetch(url, options = {}, retry = true) {
+  const res = await fetch(url, { ...options, headers: { ...(options.headers || {}), ...(S.access ? { Authorization: 'Bearer ' + S.access } : {}) } });
+  if (res.status === 401 && retry && (await doRefresh())) return authFetch(url, options, false);
+  if (res.status === 401) { logout('Sessão expirada. Entre novamente.'); throw new Error('sessao expirada'); }
+  return res;
+}
+async function api(path, options = {}) {
+  const res = await authFetch(path, { ...options, headers: { 'Content-Type': 'application/json' } });
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 403) throw new Error('apenas administradores podem usar esta tela');
+  if (!res.ok) throw new Error(data.error || 'erro ' + res.status);
+  return data;
+}
+const post = (path, body) => api(path, { method: 'POST', body: JSON.stringify(body || {}) });
+
+// ---------- janela (modal) ----------
+function showModal(node, cleanup) {
+  closeModal();
+  const box = $('modalBox');
+  box.textContent = '';
+  const x = el('button', undefined, 'modal-x');
+  x.type = 'button'; x.title = 'Fechar'; x.setAttribute('aria-label', 'Fechar');
+  x.append(ic('x')); x.onclick = () => closeModal();
+  box.append(x, node);
+  S.modalCleanup = cleanup || null;
+  $('modal').hidden = false;
+  const first = box.querySelector('input:not([type=hidden]), textarea, select');
+  if (first) setTimeout(() => first.focus(), 30);
+}
+function closeModal() {
+  if (S.modalCleanup) { try { S.modalCleanup(); } catch (_) { /* ignora */ } S.modalCleanup = null; }
+  $('modal').hidden = true;
+  $('modalBox').textContent = '';
+}
+$('modal').addEventListener('mousedown', (e) => { if (e.target === $('modal')) closeModal(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('modal').hidden) closeModal(); });
+
+function modalHead(icon, title, sub, danger) {
+  const f = document.createDocumentFragment();
+  const tile = el('div', undefined, 'modal-ic' + (danger ? ' danger' : ''));
+  tile.append(ic(icon));
+  f.append(tile, el('h2', title));
+  if (sub) f.append(el('p', sub, 'hint'));
+  return f;
+}
+function modalButtons(...btns) { const r = el('div', undefined, 'row end'); r.append(...btns); return r; }
+function field(label, id, opts = {}) {
+  const l = el('label', undefined, 'field');
+  l.append(document.createTextNode(label));
+  const i = el('input');
+  i.id = id; i.type = opts.type || 'text'; if (opts.placeholder) i.placeholder = opts.placeholder; if (opts.autocomplete) i.autocomplete = opts.autocomplete;
+  l.append(i);
+  return l;
+}
+function askConfirm(title, text, okLabel, danger) {
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = (v) => { if (done) return; done = true; resolve(v); };
+    const box = el('div');
+    box.append(modalHead(danger ? 'alert' : 'check-circle', title, text, danger));
+    const ok = btn(okLabel || 'Confirmar', null, 'primary' + (danger ? ' danger' : ''), () => { finish(true); closeModal(); });
+    box.append(modalButtons(btn('Cancelar', null, null, () => closeModal()), ok));
+    showModal(box, () => finish(false));
+  });
+}
+function askPrompt(title, label, value, opts = {}) {
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = (v) => { if (done) return; done = true; resolve(v); };
+    const box = el('div');
+    box.append(modalHead(opts.icon || 'pencil', title, opts.sub));
+    box.append(field(label, 'askVal', { type: opts.type, autocomplete: 'off' }));
+    const ok = btn('Salvar', null, 'primary', () => { finish($('askVal').value.trim() || null); closeModal(); });
+    box.append(modalButtons(btn('Cancelar', null, null, () => closeModal()), ok));
+    showModal(box, () => finish(null));
+    $('askVal').value = value || '';
+    $('askVal').addEventListener('keydown', (e) => { if (e.key === 'Enter') ok.click(); });
+  });
+}
+
+// ---------- dados ----------
+async function loadTeam() {
+  try {
+    const [agents, teams] = await Promise.all([api('/api/agents'), api('/api/teams')]);
+    S.agents = agents;
+    S.teams = teams;
+    renderStats();
+    renderTeams();
+    renderAgents();
+  } catch (e) {
+    $('agents').textContent = '';
+    $('agents').append(errorState(e.message));
+  }
+}
+function errorState(msg) {
+  const box = el('div', undefined, 'empty-state');
+  const tile = el('div', undefined, 'es-ic'); tile.append(ic('alert'));
+  box.append(tile, el('h3', 'Não foi possível carregar'), el('p', 'Erro: ' + msg));
+  return box;
+}
+function renderStats() {
+  const active = S.agents.filter((a) => a.active);
+  $('stats').hidden = false;
+  $('stTeams').textContent = String(S.teams.length);
+  $('stAgents').textContent = String(active.length);
+  $('stAdmins').textContent = String(active.filter((a) => a.role === 'admin').length);
+  $('teamCount').textContent = S.teams.length ? S.teams.length + (S.teams.length === 1 ? ' equipe' : ' equipes') : '';
+  $('agentCount').textContent = S.agents.length ? S.agents.length + (S.agents.length === 1 ? ' pessoa' : ' pessoas') : '';
+}
+
+// ---------- equipes ----------
+function renderTeams() {
+  const root = $('teams');
+  root.textContent = '';
+  if (!S.teams.length) {
+    const box = el('div', undefined, 'empty-state');
+    box.style.gridColumn = '1 / -1';
+    const tile = el('div', undefined, 'es-ic'); tile.append(ic('users'));
+    box.append(tile, el('h3', 'Nenhuma equipe ainda'), el('p', 'Ex.: as respostas de uma campanha de cobrança podem ir para a equipe Financeiro. Crie a primeira equipe.'));
+    const r = el('div', undefined, 'row'); r.append(btn('Criar equipe', 'plus', 'primary', openNewTeam)); box.append(r);
+    root.append(box);
+    return;
+  }
+  const activeAgents = S.agents.filter((a) => a.active);
+  for (const t of S.teams) {
+    const card = el('article', undefined, 'tcard tm');
+    card.style.setProperty('--h', String(teamHue(t.id)));
+
+    const head = el('div', undefined, 'tcard-head');
+    const tile = el('div', undefined, 'tcard-ic'); tile.append(ic('users'));
+    const title = el('div', undefined, 'tcard-title');
+    title.append(el('h3', t.name), el('span', t.members.length === 1 ? '1 atendente' : t.members.length + ' atendentes'));
+    head.append(tile, title);
+    head.append(btn(null, 'pencil', 'icon-btn ghost', () => renameTeam(t)), btn(null, 'trash', 'icon-btn ghost danger', () => deleteTeam(t)));
+    head.querySelectorAll('.icon-btn')[0].title = 'Renomear equipe'; head.querySelectorAll('.icon-btn')[0].setAttribute('aria-label', 'Renomear ' + t.name);
+    head.querySelectorAll('.icon-btn')[1].title = 'Excluir equipe'; head.querySelectorAll('.icon-btn')[1].setAttribute('aria-label', 'Excluir ' + t.name);
+
+    card.append(head, el('div', 'Membros', 'tcard-sec'));
+
+    const members = el('div', undefined, 'members');
+    for (const m of t.members) {
+      const chip = el('span', undefined, 'chip');
+      chip.style.paddingLeft = '3px';
+      const av = avatarEl(m.name, 'sm'); av.style.width = '20px'; av.style.height = '20px'; av.style.fontSize = '9px';
+      chip.append(av, document.createTextNode(m.name));
+      const x = el('button'); x.type = 'button'; x.title = 'Remover da equipe'; x.setAttribute('aria-label', 'Remover ' + m.name); x.append(ic('x'));
+      x.onclick = () => teamAct(`/api/teams/${t.id}/members`, { agent_id: m.id, action: 'remove' });
+      chip.append(x);
+      members.append(chip);
+    }
+    if (!t.members.length) members.append(el('small', 'Nenhum atendente nesta equipe ainda.'));
+    const free = activeAgents.filter((a) => !t.members.some((m) => m.id === a.id));
+    if (free.length) {
+      const sel = el('select'); sel.setAttribute('aria-label', 'Adicionar atendente');
+      sel.append(new Option('+ Adicionar atendente', ''));
+      for (const a of free) sel.append(new Option(a.name, a.id));
+      sel.onchange = () => { if (sel.value) teamAct(`/api/teams/${t.id}/members`, { agent_id: sel.value, action: 'add' }); };
+      members.append(sel);
+    }
+    card.append(members);
+
+    const foot = el('div', undefined, 'tcard-foot');
+    const lab = el('label', undefined, 'switch');
+    const cb = document.createElement('input');
+    cb.type = 'checkbox'; cb.checked = !!t.auto_distribute;
+    cb.onchange = () => teamAct(`/api/teams/${t.id}/update`, { auto_distribute: cb.checked });
+    lab.append(cb, document.createTextNode('Distribuir respostas entre os atendentes'));
+    foot.append(lab);
+    card.append(foot);
+    root.append(card);
+  }
+}
+
+async function teamAct(path, body) {
+  $('tmErr').textContent = '';
+  try { await post(path, body); } catch (e) { $('tmErr').textContent = e.message; }
+  loadTeam();
+}
+async function renameTeam(t) {
+  const n = await askPrompt('Renomear equipe', 'Novo nome da equipe', t.name);
+  if (n) teamAct(`/api/teams/${t.id}/update`, { name: n });
+}
+async function deleteTeam(t) {
+  if (await askConfirm('Excluir equipe', `Excluir a equipe ${t.name}? As conversas e campanhas dela ficam sem equipe.`, 'Excluir', true)) teamAct(`/api/teams/${t.id}/delete`, {});
+}
+
+function openNewTeam() {
+  const box = el('div');
+  box.append(modalHead('users', 'Nova equipe', 'Ex.: as respostas de uma campanha de cobrança podem ir para a equipe Financeiro.'));
+  const f = field('Nome da equipe', 'tmName', { placeholder: 'Ex.: Financeiro' });
+  f.querySelector('input').setAttribute('aria-label', 'Nome da equipe'); f.querySelector('input').maxLength = 40;
+  box.append(f);
+  const err = el('div', undefined, 'err');
+  const ok = btn('Criar equipe', null, 'primary'); ok.id = 'tmAdd';
+  ok.onclick = async () => {
+    if (ok.disabled) return;
+    err.textContent = ''; ok.disabled = true;
+    try {
+      await post('/api/teams', { name: $('tmName').value });
+      closeModal(); toast('Equipe criada.'); loadTeam();
+    } catch (e) { err.textContent = e.message; ok.disabled = false; }
+  };
+  box.append(err, modalButtons(btn('Cancelar', null, null, () => closeModal()), ok));
+  showModal(box);
+  $('tmName').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); ok.click(); } });
+}
+$('btnNewTeam').onclick = openNewTeam;
+
+// ---------- atendentes ----------
+function renderAgents() {
+  const root = $('agents');
+  root.textContent = '';
+  if (!S.agents.length) {
+    const box = el('div', undefined, 'empty-state');
+    box.style.gridColumn = '1 / -1';
+    const tile = el('div', undefined, 'es-ic'); tile.append(ic('user-plus'));
+    box.append(tile, el('h3', 'Nenhum atendente'), el('p', 'Cadastre quem vai responder as conversas.'));
+    root.append(box);
+    return;
+  }
+  for (const a of S.agents) {
+    const isMe = S.me && a.id === S.me.id;
+    const admin = a.role === 'admin';
+    const card = el('article', undefined, 'acard' + (a.active ? '' : ' off'));
+
+    const top = el('div', undefined, 'acard-top');
+    const info = el('div', undefined, 'acard-info');
+    info.append(el('b', a.name + (isMe ? ' (você)' : '')), el('small', a.email || ''));
+    top.append(avatarEl(a.name, 'lg'), info);
+    card.append(top);
+
+    const tags = el('div', undefined, 'acard-tags');
+    const rb = el('span', undefined, 'role-badge' + (admin ? ' admin' : ''));
+    rb.append(ic(admin ? 'crown' : 'user'), document.createTextNode(admin ? 'Admin' : 'Atendente'));
+    tags.append(rb);
+    if (!a.active) tags.append(el('span', 'Inativo', 'role-badge off'));
+    for (const t of S.teams.filter((t) => t.members.some((m) => m.id === a.id))) {
+      const c = el('span', t.name, 'chip team tm'); c.style.setProperty('--h', String(teamHue(t.id)));
+      tags.append(c);
+    }
+    card.append(tags);
+
+    const foot = el('div', undefined, 'acard-foot');
+    foot.append(btn('Senha', 'key', 'ghost sm', async () => {
+      const p = await askPrompt('Nova senha', 'Nova senha para ' + a.name + ' (mínimo 8 caracteres)', '', { icon: 'key', type: 'password' });
+      if (p) await agentAct(a.id, { password: p }, 'Senha alterada.');
+    }));
+    foot.append(btn(admin ? 'Tornar atendente' : 'Tornar admin', admin ? 'user' : 'crown', 'ghost sm', () => agentAct(a.id, { role: admin ? 'agent' : 'admin' })));
+    foot.append(el('span', undefined, 'grow'));
+    foot.append(btn(a.active ? 'Desativar' : 'Ativar', 'power', 'ghost sm' + (a.active ? ' danger' : ''), () => agentAct(a.id, { active: !a.active })));
+    card.append(foot);
+    root.append(card);
+  }
+}
+
+async function agentAct(id, body, okMsg) {
+  $('teamErr').textContent = '';
+  try {
+    await post(`/api/agents/${id}/update`, body);
+    if (okMsg) toast(okMsg);
+  } catch (e) {
+    $('teamErr').textContent = e.message;
+  }
+  loadTeam();
+}
+
+function openNewAgent() {
+  const box = el('div');
+  box.append(modalHead('user-plus', 'Novo atendente', 'Crie o acesso de quem vai responder as conversas. A pessoa entra com o e-mail e a senha definidos aqui.'));
+  const f1 = field('Nome', 'nName', { placeholder: 'Nome completo' });
+  const f2 = field('E-mail', 'nEmail', { type: 'email', placeholder: 'nome@empresa.com' });
+  const f3 = field('Senha (mínimo 8 caracteres)', 'nPass', { placeholder: 'Defina uma senha' });
+  box.append(f1, f2, f3);
+  const rl = el('label', undefined, 'field');
+  rl.append(document.createTextNode('Perfil'));
+  const role = el('select'); role.id = 'nRole'; role.setAttribute('aria-label', 'Perfil');
+  role.append(new Option('Atendente', 'agent'), new Option('Administrador', 'admin'));
+  rl.append(role);
+  box.append(rl);
+  const err = el('div', undefined, 'err');
+  const ok = btn('Criar atendente', 'user-plus', 'primary'); ok.id = 'nAdd';
+  ok.onclick = async () => {
+    if (ok.disabled) return;
+    err.textContent = ''; ok.disabled = true;
+    try {
+      await post('/api/agents', { name: $('nName').value, email: $('nEmail').value, password: $('nPass').value, role: $('nRole').value });
+      closeModal(); toast('Atendente criado.'); loadTeam();
+    } catch (e) { err.textContent = e.message; ok.disabled = false; }
+  };
+  box.append(err, modalButtons(btn('Cancelar', null, null, () => closeModal()), ok));
+  showModal(box);
+}
+$('btnNewAgent').onclick = openNewAgent;
+
+// ---------- inicio ----------
+function start(agent) {
+  if (agent.role !== 'admin') { showLogin('Esta tela é só para administradores. Entre com uma conta de administrador.'); return; }
+  S.me = agent;
+  $('login').hidden = true; $('loginForm').hidden = true;
+  $('app').hidden = false; $('panel').hidden = false;
+  R.setUser(agent);
+  loadTeam();
+}
+
+$('loginForm').onsubmit = async (ev) => {
+  ev.preventDefault();
+  $('loginErr').textContent = '';
+  try {
+    const res = await fetch('/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: $('email').value, password: $('password').value }) });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'erro ao entrar');
+    saveTokens(data.session);
+    $('password').value = '';
+    start(data.agent);
+  } catch (e) { $('loginErr').textContent = e.message; }
+};
+$('logout').onclick = () => logout();
+
+async function boot() {
+  if (!S.access) return showLogin();
+  try {
+    const res = await authFetch('/api/me');
+    if (!res.ok) return showLogin();
+    start((await res.json()).agent);
+  } catch (_) { if (!S.me) showLogin(); }
+}
+fetch('/brand').then((r) => r.json()).then((b) => { $('brandCompany').textContent = b.company || ''; }).catch(() => {});
+boot();
+</script>
+</body>
+</html>
