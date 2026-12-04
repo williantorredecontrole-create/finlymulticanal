@@ -11,6 +11,13 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
 <script>try{var t=localStorage.getItem('finly_theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
 <link rel="stylesheet" href="/assets/app.css">
+<style>
+.oc-card{margin:14px 0 10px;padding:16px;border-radius:14px;border:1px solid color-mix(in srgb,currentColor 24%,transparent);background:color-mix(in srgb,currentColor 5%,transparent)}
+.oc-card h3{margin:0 0 4px;font-size:15px}
+.oc-card>p.hint{margin:0 0 12px}
+.oc-card button.primary{width:100%;justify-content:center}
+.oc-card .err{margin-top:10px}
+</style>
 </head>
 <body>
 
@@ -570,6 +577,148 @@ function openQrModal() {
 }
 $('btnAddQr').onclick = openQrModal;
 
+// ---------- Conexão em 1 clique (Facebook Login for Business / Embedded Signup) ----------
+const OAUTH = { cfg: { enabled: false, app_id: null, config_id: null }, ready: null, fbReady: false };
+const FB_VERSION = 'v24.0';
+const WA_SCOPES = 'whatsapp_business_management,whatsapp_business_messaging';
+const IG_SCOPES = 'instagram_basic,instagram_manage_messages,pages_show_list,pages_manage_metadata';
+// O META_CONFIG_ID é uma configuração de Embedded Signup (WhatsApp). Para o Instagram o login usa as permissões
+// acima; troque para true se a sua configuração também incluir as permissões do Instagram e das Páginas.
+const IG_USE_CONFIG_ID = false;
+
+const oneClickAvailable = () => !!(OAUTH.cfg.enabled && OAUTH.cfg.app_id);
+
+function loadOauthConfig() {
+  OAUTH.cfg = { enabled: false, app_id: null, config_id: null };
+  OAUTH.ready = api('/channels/meta/oauth-config')
+    .then((c) => {
+      OAUTH.cfg = c || OAUTH.cfg;
+      if (oneClickAvailable()) loadFbSdk().catch(() => { /* o erro aparece ao clicar no botão */ });
+    })
+    .catch(() => { /* sem configuração: segue só com o formulário manual */ });
+  return OAUTH.ready;
+}
+
+// Facebook JS SDK, carregado só quando preciso
+let fbSdkPromise = null;
+function loadFbSdk() {
+  if (fbSdkPromise) return fbSdkPromise;
+  fbSdkPromise = new Promise((resolve, reject) => {
+    const init = () => {
+      try {
+        window.FB.init({ appId: OAUTH.cfg.app_id, cookie: true, xfbml: false, autoLogAppEvents: true, version: FB_VERSION });
+        OAUTH.fbReady = true;
+        resolve(window.FB);
+      } catch (e) { fbSdkPromise = null; reject(e); }
+    };
+    if (window.FB) return init();
+    window.fbAsyncInit = init;
+    const s = document.createElement('script');
+    s.id = 'fb-sdk'; s.async = true; s.defer = true; s.crossOrigin = 'anonymous';
+    s.src = 'https://connect.facebook.net/pt_BR/sdk.js';
+    s.onerror = () => {
+      s.remove(); fbSdkPromise = null;
+      reject(new Error('Não foi possível carregar o Facebook (verifique a conexão ou se um bloqueador de anúncios está ativo).'));
+    };
+    document.head.append(s);
+  });
+  return fbSdkPromise;
+}
+
+// Evento WA_EMBEDDED_SIGNUP: traz o número e a conta escolhidos no fim do fluxo do WhatsApp
+const esSession = { done: false, phone_number_id: null, waba_id: null, error: null };
+function resetEsSession() { esSession.done = false; esSession.phone_number_id = null; esSession.waba_id = null; esSession.error = null; }
+window.addEventListener('message', (event) => {
+  if (event.origin !== 'https://www.facebook.com' && event.origin !== 'https://web.facebook.com') return;
+  let msg = event.data;
+  if (typeof msg === 'string') { try { msg = JSON.parse(msg); } catch (_) { return; } }
+  if (!msg || msg.type !== 'WA_EMBEDDED_SIGNUP') return;
+  const d = msg.data || {};
+  if (String(msg.event || '').startsWith('FINISH')) {
+    esSession.phone_number_id = d.phone_number_id || null;
+    esSession.waba_id = d.waba_id || null;
+    esSession.done = true;
+  } else if (d.error_message) {
+    esSession.error = String(d.error_message);
+  }
+});
+// O evento pode chegar um pouco depois do retorno do FB.login
+function waitEmbeddedSignup(ms) {
+  return new Promise((resolve) => {
+    const t0 = Date.now();
+    const tick = () => { if (esSession.done || Date.now() - t0 > ms) resolve(); else setTimeout(tick, 100); };
+    tick();
+  });
+}
+
+// Card de destaque com o botão "1 clique". Devolve { card, stop }: stop vai como cleanup do modal.
+function oneClickCard(platform) {
+  const wa = platform === 'whatsapp';
+  let closed = false;
+  const card = el('div', undefined, 'oc-card');
+  card.append(el('h3', 'Conexão em 1 clique'));
+  card.append(el('p', wa
+    ? 'Entre com a sua conta da Meta e escolha o número do WhatsApp Business. O Finly pega os IDs e o token sozinho e já ativa o recebimento.'
+    : 'Entre com a sua conta da Meta e autorize a Página ligada ao Instagram profissional. O Finly encontra a conta e o token sozinho.', 'hint'));
+  const nameField = field(wa ? 'Nome do número (opcional)' : 'Nome da conta (opcional)', wa ? 'mOcName' : 'igOcName', { placeholder: wa ? 'Ex.: Atendimento (oficial)' : 'Ex.: @minhaloja' });
+  const nameInput = nameField.querySelector('input');
+  card.append(nameField);
+  const go = btn('Conectar com Facebook / Meta (1 Clique)', 'zap', 'primary lg');
+  const err = el('div', undefined, 'err');
+  card.append(go, err);
+
+  const label = (text, icon) => { go.textContent = ''; if (icon) go.append(ic(icon)); go.append(document.createTextNode(text)); };
+  const idle = () => { go.disabled = false; label('Conectar com Facebook / Meta (1 Clique)', 'zap'); };
+  const busy = (text) => { go.disabled = true; label(text); };
+
+  const prepare = () => {
+    busy('Carregando o Facebook...');
+    loadFbSdk().then(() => { if (!closed) idle(); }).catch((e) => { if (!closed) { err.textContent = e.message; idle(); } });
+  };
+  prepare();
+
+  async function afterLogin(resp, useConfig) {
+    const code = resp && resp.authResponse && resp.authResponse.code;
+    if (!code) {
+      err.textContent = esSession.error ? 'A Meta informou um erro: ' + esSession.error : 'Conexão cancelada: nenhuma autorização foi concedida.';
+      idle();
+      return;
+    }
+    busy('Conectando com a Meta...');
+    try {
+      if (wa && useConfig) await waitEmbeddedSignup(4000);
+      const r = await post('/channels/meta/oauth-exchange', {
+        code, platform, name: nameInput.value.trim(),
+        waba_id: wa ? esSession.waba_id || undefined : undefined,
+        phone_number_id: wa ? esSession.phone_number_id || undefined : undefined,
+      });
+      await loadChannels(true);
+      if (!closed) closeModal();
+      if (r.subscribe_error) toast('WhatsApp conectado, mas o recebimento não foi ativado (' + r.subscribe_error + '). Use «Ativar recebimento» no cartão do número.');
+      else toast(wa ? 'WhatsApp oficial conectado!' : 'Instagram conectado!');
+    } catch (e) {
+      err.textContent = e.message;
+      idle();
+    }
+  }
+
+  go.onclick = () => {
+    if (go.disabled) return;
+    err.textContent = '';
+    if (!window.FB || !OAUTH.fbReady) { prepare(); return; } // FB.login precisa rodar direto no clique (senão o navegador bloqueia a janela)
+    resetEsSession();
+    const useConfig = !!OAUTH.cfg.config_id && (wa || IG_USE_CONFIG_ID);
+    const opts = { response_type: 'code', override_default_response_type: true };
+    if (useConfig) opts.config_id = OAUTH.cfg.config_id;
+    else opts.scope = wa ? WA_SCOPES : IG_SCOPES;
+    if (wa) opts.extras = { setup: {}, featureType: '', sessionInfoVersion: '3' };
+    busy('Aguardando o login da Meta...');
+    window.FB.login((resp) => { afterLogin(resp, useConfig); }, opts);
+  };
+
+  return { card, stop: () => { closed = true; } };
+}
+
 // ---------- WhatsApp oficial (Meta) ----------
 const META_STEPS = [
   'Em developers.facebook.com, crie um aplicativo do tipo Empresa e adicione o produto WhatsApp.',
@@ -580,20 +729,26 @@ const META_STEPS = [
   'Para escalar o volume de envios, a Meta exige a verificação da empresa (Business Verification).',
 ];
 
-$('btnAddMeta').onclick = () => {
+async function openMetaModal() {
+  if (OAUTH.ready) await OAUTH.ready;
+  const oauthOn = oneClickAvailable();
   const box = el('div');
-  box.append(modalHead('shield-check', 'Cadastrar WhatsApp oficial (Meta)', 'Preencha com os dados do aplicativo da Meta. O token e o App Secret ficam guardados criptografados e nunca aparecem de volta na tela.'));
-  const help = el('details', undefined, 'help');
-  help.append(el('summary', 'Onde encontro cada informação?'));
+  box.append(modalHead('shield-check', 'Cadastrar WhatsApp oficial (Meta)', oauthOn
+    ? 'Entre com a sua conta da Meta e o Finly faz o resto. Se preferir, preencha os dados à mão na configuração avançada.'
+    : 'Preencha com os dados do aplicativo da Meta. O token e o App Secret ficam guardados criptografados e nunca aparecem de volta na tela.'));
+  const oc = oauthOn ? oneClickCard('whatsapp') : null;
+  if (oc) box.append(oc.card);
+
   const ol = el('ol', undefined, 'steps');
   for (const t of META_STEPS) ol.append(el('li', t));
-  help.append(ol, el('p', '(Os nomes dos menus da Meta mudam de tempos em tempos; se algo não bater, procure por termos parecidos.)', 'hint'));
-  box.append(help);
-  box.append(field('Nome do número', 'mName', { placeholder: 'Ex.: Financeiro (oficial)' }));
-  box.append(field('Phone Number ID', 'mPhone', { placeholder: 'só números' }));
-  box.append(field('WABA ID (conta do WhatsApp Business)', 'mWaba', { placeholder: 'só números' }));
-  box.append(field('Token de acesso (access token)', 'mToken', { type: 'password', autocomplete: 'off' }));
-  box.append(field('App Secret', 'mSecret', { type: 'password', autocomplete: 'off' }));
+  const note = el('p', '(Os nomes dos menus da Meta mudam de tempos em tempos; se algo não bater, procure por termos parecidos.)', 'hint');
+  const fields = [
+    field('Nome do número', 'mName', { placeholder: 'Ex.: Financeiro (oficial)' }),
+    field('Phone Number ID', 'mPhone', { placeholder: 'só números' }),
+    field('WABA ID (conta do WhatsApp Business)', 'mWaba', { placeholder: 'só números' }),
+    field('Token de acesso (access token)', 'mToken', { type: 'password', autocomplete: 'off' }),
+    field('App Secret', 'mSecret', { type: 'password', autocomplete: 'off' }),
+  ];
   const err = el('div', undefined, 'err'); err.id = 'mErr';
   const ok = btn('Cadastrar e testar', null, 'primary');
   const cancel = btn('Cancelar', null, null, () => closeModal());
@@ -607,9 +762,19 @@ $('btnAddMeta').onclick = () => {
       showWebhook(r.channel, true);
     } catch (e) { err.textContent = e.message; ok.disabled = false; ok.textContent = 'Cadastrar e testar'; }
   };
-  box.append(err, modalButtons(cancel, ok));
-  showModal(box);
-};
+
+  if (oauthOn) {
+    const adv = el('details', undefined, 'help');
+    adv.append(el('summary', 'Configuração avançada (preencher IDs e token manualmente)'), el('p', 'Onde encontro cada informação?', 'hint'), ol, note, ...fields, err, modalButtons(ok));
+    box.append(adv, modalButtons(cancel));
+  } else {
+    const help = el('details', undefined, 'help');
+    help.append(el('summary', 'Onde encontro cada informação?'), ol, note);
+    box.append(help, ...fields, err, modalButtons(cancel, ok));
+  }
+  showModal(box, oc ? oc.stop : undefined);
+}
+$('btnAddMeta').onclick = openMetaModal;
 
 // URL e token que a Meta pede + proximos passos
 function showWebhook(c, justCreated) {
@@ -819,19 +984,25 @@ const IG_STEPS = [
   'App Secret: Configurações do aplicativo > Básico. Ele é usado para conferir que as mensagens recebidas vieram mesmo da Meta.',
 ];
 
-$('btnAddIg').onclick = () => {
+async function openIgModal() {
+  if (OAUTH.ready) await OAUTH.ready;
+  const oauthOn = oneClickAvailable();
   const box = el('div');
-  box.append(modalHead('instagram', 'Conectar Instagram Direct', 'Preencha com os dados do aplicativo da Meta. O token e o App Secret ficam guardados criptografados e nunca aparecem de volta na tela.'));
-  const help = el('details', undefined, 'help');
-  help.append(el('summary', 'Onde encontro cada informação?'));
+  box.append(modalHead('instagram', 'Conectar Instagram Direct', oauthOn
+    ? 'Entre com a sua conta da Meta e o Finly faz o resto. Se preferir, preencha os dados à mão na configuração avançada.'
+    : 'Preencha com os dados do aplicativo da Meta. O token e o App Secret ficam guardados criptografados e nunca aparecem de volta na tela.'));
+  const oc = oauthOn ? oneClickCard('instagram') : null;
+  if (oc) box.append(oc.card);
+
   const ol = el('ol', undefined, 'steps');
   for (const t of IG_STEPS) ol.append(el('li', t));
-  help.append(ol, el('p', '(Os nomes dos menus da Meta mudam de tempos em tempos; se algo não bater, procure por termos parecidos.)', 'hint'));
-  box.append(help);
-  box.append(field('Nome da conta', 'igName', { placeholder: 'Ex.: @minhaloja' }));
-  box.append(field('Instagram Business Account ID', 'igId', { placeholder: 'só números' }));
-  box.append(field('Access Token', 'igToken', { type: 'password', autocomplete: 'off' }));
-  box.append(field('App Secret', 'igSecret', { type: 'password', autocomplete: 'off' }));
+  const note = el('p', '(Os nomes dos menus da Meta mudam de tempos em tempos; se algo não bater, procure por termos parecidos.)', 'hint');
+  const fields = [
+    field('Nome da conta', 'igName', { placeholder: 'Ex.: @minhaloja' }),
+    field('Instagram Business Account ID', 'igId', { placeholder: 'só números' }),
+    field('Access Token', 'igToken', { type: 'password', autocomplete: 'off' }),
+    field('App Secret', 'igSecret', { type: 'password', autocomplete: 'off' }),
+  ];
   const err = el('div', undefined, 'err'); err.id = 'igErr';
   const ok = btn('Cadastrar e testar', null, 'primary');
   const cancel = btn('Cancelar', null, null, () => closeModal());
@@ -845,9 +1016,19 @@ $('btnAddIg').onclick = () => {
       showIgWebhook(r.channel, true);
     } catch (e) { err.textContent = e.message; ok.disabled = false; ok.textContent = 'Cadastrar e testar'; }
   };
-  box.append(err, modalButtons(cancel, ok));
-  showModal(box);
-};
+
+  if (oauthOn) {
+    const adv = el('details', undefined, 'help');
+    adv.append(el('summary', 'Configuração avançada (preencher IDs e token manualmente)'), el('p', 'Onde encontro cada informação?', 'hint'), ol, note, ...fields, err, modalButtons(ok));
+    box.append(adv, modalButtons(cancel));
+  } else {
+    const help = el('details', undefined, 'help');
+    help.append(el('summary', 'Onde encontro cada informação?'), ol, note);
+    box.append(help, ...fields, err, modalButtons(cancel, ok));
+  }
+  showModal(box, oc ? oc.stop : undefined);
+}
+$('btnAddIg').onclick = openIgModal;
 
 // URL e token que a Meta pede + próximos passos
 function showIgWebhook(c, justCreated) {
@@ -900,6 +1081,7 @@ function start(agent) {
   $('app').hidden = false; $('panel').hidden = false;
   R.setUser(agent);
   showSkeleton();
+  loadOauthConfig();
   loadChannels(true);
   clearInterval(S.timer);
   S.timer = setInterval(() => { if (document.visibilityState === 'visible' && $('modal').hidden && !document.querySelector('.menu')) loadChannels(true); }, 20000);
