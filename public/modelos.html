@@ -1,0 +1,716 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>WConecta - Modelos</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='4' y1='2' x2='28' y2='30' gradientUnits='userSpaceOnUse'%3E%3Cstop stop-color='%2334d399'/%3E%3Cstop offset='1' stop-color='%23059669'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='9' fill='url(%23g)'/%3E%3Cpath d='M11.5 22.5v-13h9.5M11.5 15.5h6.5' fill='none' stroke='%23fff' stroke-width='2.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='21.6' cy='21.6' r='2.3' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<script>try{var t=localStorage.getItem('finly_theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<link rel="stylesheet" href="/assets/app.css">
+<style>
+  /* Estilos só desta tela (o resto vem do Design System v3 em /assets/app.css) */
+  .tpl-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 18px 0 14px; }
+  .tpl-toolbar .grow { flex: 1 1 auto; }
+  .tpl-channel { display: flex; align-items: center; gap: 8px; margin-top: 14px; }
+  .tpl-channel select { min-width: 220px; }
+  .tpl-tabs { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 12px; border: 1px solid color-mix(in srgb, currentColor 14%, transparent); }
+  .tpl-tab { border: 0; background: transparent; color: inherit; font: inherit; font-size: 13px; font-weight: 600; padding: 7px 12px; border-radius: 9px; cursor: pointer; opacity: .72; display: inline-flex; align-items: center; gap: 6px; }
+  .tpl-tab:hover { opacity: 1; background: color-mix(in srgb, currentColor 7%, transparent); }
+  .tpl-tab.on { opacity: 1; background: color-mix(in srgb, #10b981 18%, transparent); color: inherit; }
+  .tpl-tab small { font-size: 11px; opacity: .7; font-weight: 600; }
+  .tpl-search { position: relative; flex: 0 1 320px; min-width: 200px; }
+  .tpl-search input { width: 100%; padding-left: 34px; box-sizing: border-box; }
+  .tpl-search .ic { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; opacity: .55; pointer-events: none; }
+  .tpl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px; }
+  .tpl-card { display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: 14px; border: 1px solid color-mix(in srgb, currentColor 13%, transparent); background: color-mix(in srgb, currentColor 2.5%, transparent); }
+  .tpl-card-head { display: flex; align-items: flex-start; gap: 10px; }
+  .tpl-card-head h4 { margin: 0; font-size: 15px; word-break: break-all; flex: 1 1 auto; }
+  .tpl-meta { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tpl-body { margin: 0; white-space: pre-wrap; word-break: break-word; font-size: 13.5px; line-height: 1.5; padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, currentColor 5%, transparent); font-family: inherit; }
+  .tpl-card .actions { display: flex; align-items: center; gap: 8px; margin-top: auto; }
+  .tpl-card .actions .grow { flex: 1 1 auto; }
+  .tpl-warn { font-size: 12.5px; display: flex; align-items: center; gap: 6px; color: #b45309; }
+  [data-theme="dark"] .tpl-warn { color: #fbbf24; }
+  .tpl-warn .ic { width: 15px; height: 15px; flex: none; }
+  .tpl-bubble-wrap { padding: 14px; border-radius: 12px; background: color-mix(in srgb, #10b981 9%, transparent); margin: 6px 0 4px; }
+  .tpl-bubble { max-width: 100%; padding: 9px 11px; border-radius: 10px 10px 10px 2px; background: color-mix(in srgb, currentColor 6%, Canvas); box-shadow: 0 1px 2px rgba(0,0,0,.12); white-space: pre-wrap; word-break: break-word; font-size: 13.5px; line-height: 1.45; }
+  .tpl-bubble .v { background: color-mix(in srgb, #10b981 24%, transparent); border-radius: 4px; padding: 0 3px; font-weight: 600; }
+  .tpl-bubble .ft { display: block; margin-top: 6px; font-size: 11.5px; opacity: .6; }
+  .tpl-bubble .empty { opacity: .5; }
+  .tpl-examples { display: grid; gap: 8px; }
+  .tpl-modal-wide { width: min(560px, 100%); }
+  @media (max-width: 640px) { .tpl-grid { grid-template-columns: 1fr; } .tpl-search { flex: 1 1 100%; } }
+</style>
+</head>
+<body>
+
+<!-- Entrada (usada quando a sessão expira ou a conta não é administradora) -->
+<div id="login" class="login" hidden>
+  <section class="login-art">
+    <div class="brand" data-logo><span>WConecta</span></div>
+    <div>
+      <span class="login-badge"><b>ADMIN</b> Modelos de mensagem</span>
+      <h2 class="login-headline">Gerencie os modelos da API oficial <em>direto do painel.</em></h2>
+      <small id="brandCompany" style="display:block;margin-top:14px"></small>
+    </div>
+    <div class="login-feats">
+      <span><span data-ic="file-text"></span>Modelos da Meta</span>
+      <span><span data-ic="shield-check"></span>API oficial da Meta</span>
+    </div>
+  </section>
+  <main class="login-main">
+    <form class="login-form" id="loginForm">
+      <div class="brand-mini" data-logo><span>WConecta</span></div>
+      <h1>Entrar</h1>
+      <p class="lead">Use a conta de administrador.</p>
+      <label class="field">E-mail <input id="email" type="email" autocomplete="username" required></label>
+      <label class="field">Senha <input id="password" type="password" autocomplete="current-password" required></label>
+      <button class="primary lg" type="submit">Entrar</button>
+      <div class="err" id="loginErr"></div>
+    </form>
+  </main>
+</div>
+
+<div id="app" hidden>
+  <aside id="rail"></aside>
+
+  <div id="views">
+    <main class="page" id="panel" hidden>
+      <div class="page-inner">
+
+        <div class="page-head">
+          <div class="titles">
+            <span class="crumb" data-ic-wrap="file-text">Atendimento</span>
+            <h1>Modelos</h1>
+            <p>Os <b>modelos de mensagem</b> são os textos que a Meta precisa aprovar antes de você falar com um cliente fora da janela de 24 horas. Aqui você cria, acompanha a aprovação e exclui modelos da API oficial.</p>
+            <div class="tpl-channel" id="channelPick" hidden>
+              <label for="chanSel" class="hint">Número oficial</label>
+              <select id="chanSel"></select>
+            </div>
+          </div>
+          <div class="head-actions">
+            <button class="ghost" id="btnSync" type="button"><span data-ic="refresh"></span>Sincronizar com a Meta</button>
+            <button class="primary" id="btnNew" type="button"><span data-ic="plus"></span>Novo modelo</button>
+          </div>
+        </div>
+
+        <div class="stat-row" id="stats" hidden>
+          <div class="stat-card"><span class="si" data-ic-wrap="layers"></span><div><b id="stTotal">0</b><span>Total de modelos</span></div></div>
+          <div class="stat-card"><span class="si" data-ic-wrap="check-circle"></span><div><b id="stOk">0</b><span>Aprovados</span></div></div>
+          <div class="stat-card"><span class="si" data-ic-wrap="clock"></span><div><b id="stPend">0</b><span>Em análise</span></div></div>
+          <div class="stat-card"><span class="si" data-ic-wrap="x-circle"></span><div><b id="stBad">0</b><span>Rejeitados / outros</span></div></div>
+        </div>
+
+        <div class="tpl-toolbar" id="toolbar" hidden>
+          <div class="tpl-tabs" id="tabs" role="tablist" aria-label="Filtrar por status"></div>
+          <span class="grow"></span>
+          <div class="tpl-search">
+            <span data-ic="search"></span>
+            <input id="search" type="search" placeholder="Buscar por nome ou texto" autocomplete="off" aria-label="Buscar modelos">
+          </div>
+        </div>
+
+        <div id="list"></div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div id="toast" hidden role="status"></div>
+<div id="modal" class="modal" hidden><div class="modal-box" id="modalBox"></div></div>
+
+<script src="/assets/rail.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const R = window.WConectaRail || window.FinlyRail;
+const S = {
+  access: localStorage.getItem('finly_a'), refresh: localStorage.getItem('finly_r'),
+  me: null, channels: [], channelId: null, templates: [], filter: 'all', query: '', loading: false, syncing: false, modalCleanup: null,
+};
+
+function el(tag, text, cls) {
+  const e = document.createElement(tag);
+  if (text !== undefined && text !== null) e.textContent = text;
+  if (cls) e.className = cls;
+  return e;
+}
+const ic = (name, cls) => R.icon(name, cls);
+
+// Botao com icone: btn('Texto', 'icone', 'classes', aoClicar)
+function btn(text, icon, cls, fn) {
+  const b = el('button', undefined, cls);
+  b.type = 'button';
+  if (icon) b.append(ic(icon));
+  if (text) b.append(document.createTextNode(text));
+  if (fn) b.onclick = fn;
+  return b;
+}
+function setBtnLabel(b, text, icon) {
+  b.textContent = '';
+  if (icon) b.append(ic(icon));
+  b.append(document.createTextNode(text));
+}
+
+// icones estaticos do HTML
+document.querySelectorAll('[data-ic]').forEach((n) => { n.outerHTML = R.iconSvg(n.getAttribute('data-ic')); });
+document.querySelectorAll('[data-ic-wrap]').forEach((n) => n.insertAdjacentHTML('afterbegin', R.iconSvg(n.getAttribute('data-ic-wrap'))));
+document.querySelectorAll('[data-logo]').forEach((n) => n.insertAdjacentHTML('afterbegin', R.logo(30)));
+
+let toastTimer;
+function toast(msg, kind) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.className = kind === 'error' || /^(Erro|Falhou)/.test(msg) ? 'error' : '';
+  t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.hidden = true; }, 5000);
+}
+
+// ---------- sessao (a mesma do /inbox) ----------
+function saveTokens(t) {
+  S.access = t.access_token; S.refresh = t.refresh_token;
+  localStorage.setItem('finly_a', S.access);
+  localStorage.setItem('finly_r', S.refresh);
+}
+function showLogin(msg) {
+  closeModal();
+  S.me = null;
+  $('app').hidden = true; $('panel').hidden = true;
+  $('login').hidden = false; $('loginForm').hidden = false;
+  $('loginErr').textContent = msg || '';
+}
+function logout(msg) {
+  S.access = S.refresh = null;
+  localStorage.removeItem('finly_a'); localStorage.removeItem('finly_r');
+  showLogin(msg);
+}
+let refreshing = null;
+function doRefresh() {
+  if (!S.refresh) return Promise.resolve(false);
+  if (!refreshing) {
+    refreshing = fetch('/auth/refresh', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: S.refresh }) })
+      .then(async (r) => { if (!r.ok) return false; saveTokens((await r.json()).session); return true; })
+      .catch(() => false)
+      .finally(() => { refreshing = null; });
+  }
+  return refreshing;
+}
+async function authFetch(url, options = {}, retry = true) {
+  const res = await fetch(url, { ...options, headers: { ...(options.headers || {}), ...(S.access ? { Authorization: 'Bearer ' + S.access } : {}) } });
+  if (res.status === 401 && retry && (await doRefresh())) return authFetch(url, options, false);
+  if (res.status === 401) { logout('Sessão expirada. Entre novamente.'); throw new Error('sessao expirada'); }
+  return res;
+}
+async function api(path, options = {}) {
+  const res = await authFetch('/api' + path, { ...options, headers: { 'Content-Type': 'application/json' } });
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 403) throw new Error('apenas administradores podem usar esta tela');
+  if (!res.ok) throw new Error(data.error || 'erro ' + res.status);
+  return data;
+}
+const post = (path, body) => api(path, { method: 'POST', body: JSON.stringify(body || {}) });
+
+// ---------- janela (modal) ----------
+function showModal(node, cleanup) {
+  closeModal();
+  const box = $('modalBox');
+  box.textContent = '';
+  const x = el('button', undefined, 'modal-x');
+  x.type = 'button'; x.title = 'Fechar'; x.setAttribute('aria-label', 'Fechar');
+  x.append(ic('x')); x.onclick = () => closeModal();
+  box.append(x, node);
+  S.modalCleanup = cleanup || null;
+  $('modal').hidden = false;
+  const first = box.querySelector('input:not([type=hidden]), textarea, select');
+  if (first) setTimeout(() => first.focus(), 30);
+}
+function closeModal() {
+  if (S.modalCleanup) { try { S.modalCleanup(); } catch (_) { /* ignora */ } S.modalCleanup = null; }
+  $('modal').hidden = true;
+  $('modalBox').textContent = '';
+}
+$('modal').addEventListener('mousedown', (e) => { if (e.target === $('modal')) closeModal(); });
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !$('modal').hidden) closeModal();
+});
+
+// Cabecalho padrao de modal: icone + titulo + texto de apoio
+function modalHead(icon, title, sub, danger) {
+  const f = document.createDocumentFragment();
+  const tile = el('div', undefined, 'modal-ic' + (danger ? ' danger' : ''));
+  tile.append(ic(icon));
+  f.append(tile, el('h2', title));
+  if (sub) f.append(el('p', sub, 'hint'));
+  return f;
+}
+
+// Confirmacao em janela (no lugar do confirm() do navegador)
+function askConfirm(title, text, okLabel, danger) {
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = (v) => { if (done) return; done = true; resolve(v); };
+    const box = el('div');
+    box.append(modalHead(danger ? 'alert' : 'check-circle', title, text, danger));
+    const cancel = btn('Cancelar', null, null, () => closeModal());
+    const ok = btn(okLabel || 'Confirmar', null, 'primary' + (danger ? ' danger' : ''), () => { finish(true); closeModal(); });
+    box.append(modalButtons(cancel, ok));
+    showModal(box, () => finish(false));
+  });
+}
+
+function field(label, id, opts = {}) {
+  const l = el('label', undefined, 'field');
+  l.append(document.createTextNode(label));
+  const i = el(opts.area ? 'textarea' : 'input');
+  i.id = id; i.type = opts.type || 'text'; if (opts.placeholder) i.placeholder = opts.placeholder; if (opts.autocomplete) i.autocomplete = opts.autocomplete;
+  l.append(i);
+  return l;
+}
+function modalButtons(...btns) { const r = el('div', undefined, 'row end'); r.append(...btns); return r; }
+
+// ---------- apoio ----------
+const STATUS = {
+  APPROVED: ['Aprovado', 'ok'],
+  PENDING: ['Em análise', 'warn'],
+  REJECTED: ['Rejeitado', 'bad'],
+  PAUSED: ['Pausado', 'bad'],
+  DISABLED: ['Desativado', 'bad'],
+};
+const CATEGORY = { UTILITY: 'Utilidade', MARKETING: 'Marketing', AUTHENTICATION: 'Autenticação' };
+const bucketOf = (t) => (t.status === 'APPROVED' ? 'approved' : t.status === 'PENDING' ? 'pending' : 'rejected');
+const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+const currentChannel = () => S.channels.find((c) => c.id === S.channelId) || null;
+
+// Mesma regra do servidor: minusculas, sem acento, so a-z, 0-9 e _
+function sanitizeTplName(v) {
+  return String(v || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .replace(/[^a-z0-9_]+/g, '_').replace(/_+/g, '_').replace(/^_+|_+$/g, '');
+}
+function tplVars(text) {
+  const nums = [...String(text || '').matchAll(/\{\{\s*(\d+)\s*\}\}/g)].map((m) => Number(m[1]));
+  return [...new Set(nums)].sort((a, b) => a - b);
+}
+
+// ---------- canais ----------
+async function loadChannels() {
+  const list = await api('/channels');
+  S.channels = list.filter((c) => c.driver === 'meta_cloud');
+  if (!S.channels.some((c) => c.id === S.channelId)) S.channelId = S.channels.length ? S.channels[0].id : null;
+  renderChannelPicker();
+}
+
+function renderChannelPicker() {
+  const wrap = $('channelPick');
+  const sel = $('chanSel');
+  sel.textContent = '';
+  for (const c of S.channels) {
+    const label = c.name + (c.meta && c.meta.display_phone_number ? ' - ' + c.meta.display_phone_number : '');
+    const o = el('option', label);
+    o.value = c.id;
+    sel.append(o);
+  }
+  sel.value = S.channelId || '';
+  wrap.hidden = S.channels.length < 2;
+}
+$('chanSel').onchange = () => {
+  S.channelId = $('chanSel').value;
+  S.templates = [];
+  loadTemplates();
+};
+
+function renderNoChannel() {
+  $('stats').hidden = true; $('toolbar').hidden = true;
+  $('btnSync').disabled = true; $('btnNew').disabled = true;
+  const root = $('list');
+  root.textContent = '';
+  const box = el('div', undefined, 'empty-state');
+  const tile = el('div', undefined, 'es-ic'); tile.append(ic('shield-check'));
+  box.append(tile, el('h3', 'Nenhum WhatsApp oficial cadastrado'), el('p', 'Os modelos existem só na API oficial da Meta. Cadastre um número oficial em Conexões para gerenciá-los aqui.'));
+  const go = el('a', undefined, 'btn primary');
+  go.href = '/conexoes';
+  go.append(ic('plug'), document.createTextNode('Ir para Conexões'));
+  box.append(go);
+  root.append(box);
+}
+
+// ---------- modelos ----------
+function showSkeleton() {
+  const root = $('list');
+  root.textContent = '';
+  const g = el('div', undefined, 'tpl-grid');
+  g.append(el('div', undefined, 'skeleton'), el('div', undefined, 'skeleton'), el('div', undefined, 'skeleton'));
+  root.append(g);
+}
+
+async function loadTemplates() {
+  const ch = currentChannel();
+  if (!ch) return renderNoChannel();
+  $('btnSync').disabled = false; $('btnNew').disabled = false;
+  if (!S.templates.length) showSkeleton();
+  const wanted = ch.id;
+  try {
+    const list = await api(`/channels/${ch.id}/templates?all=1`);
+    if (wanted !== S.channelId) return; // o usuario trocou de canal no meio do caminho
+    S.templates = list;
+    renderAll();
+  } catch (e) {
+    if (wanted !== S.channelId) return;
+    $('stats').hidden = true; $('toolbar').hidden = true;
+    const root = $('list');
+    root.textContent = '';
+    const box = el('div', undefined, 'empty-state');
+    const tile = el('div', undefined, 'es-ic'); tile.append(ic('alert'));
+    box.append(tile, el('h3', 'Não foi possível carregar'), el('p', 'Erro: ' + e.message));
+    box.append(btn('Tentar de novo', 'refresh', 'ghost', () => loadTemplates()));
+    root.append(box);
+  }
+}
+
+function counts() {
+  const c = { all: S.templates.length, approved: 0, pending: 0, rejected: 0 };
+  for (const t of S.templates) c[bucketOf(t)]++;
+  return c;
+}
+
+const TABS = [['all', 'Todos'], ['approved', 'Aprovados'], ['pending', 'Em análise'], ['rejected', 'Rejeitados']];
+
+function renderStats() {
+  const c = counts();
+  $('stats').hidden = false;
+  $('stTotal').textContent = String(c.all);
+  $('stOk').textContent = String(c.approved);
+  $('stPend').textContent = String(c.pending);
+  $('stBad').textContent = String(c.rejected);
+}
+
+function renderTabs() {
+  const c = counts();
+  const root = $('tabs');
+  root.textContent = '';
+  for (const [key, label] of TABS) {
+    const b = el('button', undefined, 'tpl-tab' + (S.filter === key ? ' on' : ''));
+    b.type = 'button';
+    b.setAttribute('role', 'tab');
+    b.setAttribute('aria-selected', S.filter === key ? 'true' : 'false');
+    b.append(document.createTextNode(label), el('small', String(c[key])));
+    b.onclick = () => { S.filter = key; renderTabs(); renderList(); };
+    root.append(b);
+  }
+}
+
+function visibleTemplates() {
+  const q = norm(S.query).trim();
+  return S.templates.filter((t) => {
+    if (S.filter !== 'all' && bucketOf(t) !== S.filter) return false;
+    if (!q) return true;
+    return norm(t.name).includes(q) || norm(t.body_text).includes(q);
+  });
+}
+
+function renderAll() {
+  renderStats();
+  $('toolbar').hidden = false;
+  renderTabs();
+  renderList();
+}
+
+function templateCard(t) {
+  const [label, tone] = STATUS[t.status] || [t.status || 'Desconhecido', ''];
+  const card = el('div', undefined, 'tpl-card');
+
+  const head = el('div', undefined, 'tpl-card-head');
+  head.append(el('h4', t.name), el('span', label, 'pill ' + tone));
+  card.append(head);
+
+  const meta = el('div', undefined, 'tpl-meta');
+  meta.append(el('span', CATEGORY[t.category] || t.category || 'Sem categoria', 'chip'), el('span', t.language || '-', 'chip'));
+  if (t.params_count) meta.append(el('span', t.params_count + (t.params_count === 1 ? ' variável' : ' variáveis'), 'chip'));
+  card.append(meta);
+
+  if (t.supported === false) {
+    const w = el('div', undefined, 'tpl-warn');
+    w.append(ic('alert'), document.createTextNode('Não suportado pelo WConecta'));
+    w.title = 'Este modelo usa um recurso que o WConecta ainda não sabe enviar (variável nomeada, mídia no cabeçalho, botão com variável, etc.).';
+    card.append(w);
+  }
+
+  card.append(el('pre', t.body_text || '(sem texto)', 'tpl-body'));
+
+  const actions = el('div', undefined, 'actions');
+  actions.append(el('span', undefined, 'grow'));
+  const del = btn('Excluir', 'trash', 'danger', () => deleteTemplate(t, del));
+  actions.append(del);
+  card.append(actions);
+  return card;
+}
+
+function renderList() {
+  const root = $('list');
+  root.textContent = '';
+  if (!S.templates.length) {
+    const box = el('div', undefined, 'empty-state');
+    const tile = el('div', undefined, 'es-ic'); tile.append(ic('file-text'));
+    box.append(tile, el('h3', 'Nenhum modelo por aqui ainda'), el('p', 'Clique em «Sincronizar com a Meta» para trazer os modelos que já existem na sua conta, ou crie um novo.'));
+    root.append(box);
+    return;
+  }
+  const list = visibleTemplates();
+  if (!list.length) {
+    const box = el('div', undefined, 'empty-state');
+    const tile = el('div', undefined, 'es-ic'); tile.append(ic('search'));
+    box.append(tile, el('h3', 'Nenhum modelo encontrado'), el('p', 'Mude o filtro ou a busca para ver outros modelos.'));
+    root.append(box);
+    return;
+  }
+  const grid = el('div', undefined, 'tpl-grid');
+  for (const t of list) grid.append(templateCard(t));
+  root.append(grid);
+}
+$('search').addEventListener('input', () => { S.query = $('search').value; renderList(); });
+
+// ---------- sincronizar ----------
+async function syncTemplates() {
+  const ch = currentChannel();
+  if (!ch || S.syncing) return;
+  S.syncing = true;
+  const b = $('btnSync');
+  b.disabled = true; setBtnLabel(b, 'Sincronizando...', 'refresh');
+  try {
+    toast('Buscando os modelos na Meta...');
+    const r = await post(`/channels/${ch.id}/templates/sync`);
+    toast(`${r.total} modelos: ${r.approved} aprovados, ${r.usable} que o WConecta consegue enviar.`);
+    await loadTemplates();
+  } catch (e) {
+    toast('Falhou: ' + e.message, 'error');
+  } finally {
+    S.syncing = false;
+    b.disabled = !currentChannel(); setBtnLabel(b, 'Sincronizar com a Meta', 'refresh');
+  }
+}
+$('btnSync').onclick = syncTemplates;
+
+// ---------- excluir ----------
+async function deleteTemplate(t, button) {
+  const ch = currentChannel();
+  if (!ch) return;
+  const ok = await askConfirm(
+    'Excluir modelo',
+    `Excluir «${t.name}»? Ele será apagado da Meta (todos os idiomas com este nome) e do WConecta. Campanhas que usam este modelo deixam de funcionar. Esta ação não pode ser desfeita.`,
+    'Excluir', true
+  );
+  if (!ok) return;
+  button.disabled = true;
+  try {
+    await post(`/channels/${ch.id}/templates/${t.id}/delete`);
+    toast(`Modelo «${t.name}» excluído.`);
+    await loadTemplates();
+  } catch (e) {
+    toast('Erro: ' + e.message, 'error');
+    button.disabled = false;
+  }
+}
+
+// ---------- criar modelo (template) na Meta ----------
+// Monta o texto da previa com as variaveis destacadas (tudo via textContent)
+function fillBubble(bubble, bodyText, footerText, examples) {
+  bubble.textContent = '';
+  if (!String(bodyText || '').trim()) { bubble.append(el('span', 'A prévia do texto aparece aqui.', 'empty')); return; }
+  const parts = String(bodyText).split(/(\{\{\s*\d+\s*\}\})/g);
+  for (const p of parts) {
+    const m = p.match(/^\{\{\s*(\d+)\s*\}\}$/);
+    if (m) {
+      const n = Number(m[1]);
+      const v = (examples[n] || '').trim();
+      bubble.append(el('span', v || '{{' + n + '}}', 'v'));
+    } else if (p) bubble.append(document.createTextNode(p));
+  }
+  if (String(footerText || '').trim()) bubble.append(el('span', footerText.trim(), 'ft'));
+}
+
+function createTemplateModal() {
+  const c = currentChannel();
+  if (!c) return;
+  const box = el('div', undefined, 'tpl-modal-wide');
+  box.append(modalHead('file-plus', 'Novo modelo de mensagem', 'O modelo é enviado para análise da Meta e fica como “Em análise” até ser aprovado. Depois de aprovado, clique em Sincronizar com a Meta.'));
+
+  box.append(field('Nome do modelo', 'tName', { placeholder: 'Ex.: lembrete_parcela' }));
+  const preview = el('div', undefined, 'hint'); preview.id = 'tNamePreview';
+  box.append(preview);
+
+  const catL = el('label', undefined, 'field');
+  catL.append(document.createTextNode('Categoria'));
+  const cat = el('select'); cat.id = 'tCat';
+  for (const [v, t] of [['UTILITY', 'Utilidade (avisos, lembretes, cobranças)'], ['MARKETING', 'Marketing (ofertas, novidades)']]) { const o = el('option', t); o.value = v; cat.append(o); }
+  catL.append(cat);
+  box.append(catL);
+
+  const langL = el('label', undefined, 'field');
+  langL.append(document.createTextNode('Idioma'));
+  const lang = el('select'); lang.id = 'tLang';
+  const lo = el('option', 'Português (Brasil) - pt_BR'); lo.value = 'pt_BR'; lang.append(lo);
+  langL.append(lang);
+  box.append(langL);
+
+  const bodyL = el('label', undefined, 'field');
+  bodyL.append(document.createTextNode('Texto da mensagem'));
+  const body = el('textarea'); body.id = 'tBody'; body.rows = 5; body.maxLength = 1024;
+  body.placeholder = 'Ex.: Olá {{1}}, sua parcela de {{2}} vence amanhã.';
+  bodyL.append(body);
+  box.append(bodyL);
+
+  const bodyTools = el('div', undefined, 'row between');
+  const addVar = btn('+ Adicionar variável {{1}}', null, 'ghost sm');
+  const counter = el('span', '0/1024', 'hint'); counter.id = 'tCount';
+  bodyTools.append(addVar, counter);
+  box.append(bodyTools);
+
+  const exWrap = el('div', undefined, 'tpl-examples'); exWrap.id = 'tExamples';
+  box.append(exWrap);
+
+  box.append(field('Rodapé (opcional)', 'tFooter', { placeholder: 'Ex.: Responda SAIR para não receber mais' }));
+
+  box.append(el('div', 'Prévia', 'hint'));
+  const bubbleWrap = el('div', undefined, 'tpl-bubble-wrap');
+  const bubble = el('div', undefined, 'tpl-bubble');
+  bubbleWrap.append(bubble);
+  box.append(bubbleWrap);
+
+  const err = el('div', undefined, 'err'); err.id = 'tErr';
+  const ok = btn('Enviar para a Meta', 'send', 'primary');
+  const cancel = btn('Cancelar', null, null, () => closeModal());
+  box.append(err, modalButtons(cancel, ok));
+  showModal(box);
+
+  const exValues = {}; // numero da variavel -> exemplo digitado (preserva ao editar o texto)
+  $('tFooter').maxLength = 60;
+  $('tName').maxLength = 120;
+
+  const refreshPreview = () => fillBubble(bubble, body.value, $('tFooter').value, exValues);
+  const refreshName = () => {
+    const n = sanitizeTplName($('tName').value);
+    preview.textContent = n ? 'Nome na Meta: ' + n : 'O nome na Meta usa só letras minúsculas, números e _ (sem acentos).';
+  };
+  const refreshVars = () => {
+    const vars = tplVars(body.value);
+    counter.textContent = body.value.length + '/1024';
+    addVar.textContent = '+ Adicionar variável {{' + (vars.length ? Math.max(...vars) + 1 : 1) + '}}';
+    exWrap.textContent = '';
+    if (vars.length) {
+      exWrap.append(el('div', 'Exemplos (a Meta exige um valor de exemplo para cada variável)', 'hint'));
+      for (const n of vars) {
+        const l = el('label', undefined, 'field');
+        l.append(document.createTextNode('Exemplo para {{' + n + '}}'));
+        const i = el('input'); i.type = 'text'; i.className = 'tpl-ex'; i.dataset.n = String(n);
+        i.value = exValues[n] || ''; i.placeholder = n === 1 ? 'Ex.: Maria' : 'Ex.: R$ 150,00';
+        i.oninput = () => { exValues[n] = i.value; refreshPreview(); };
+        l.append(i);
+        exWrap.append(l);
+      }
+    }
+    refreshPreview();
+  };
+
+  // Nome sanitizado enquanto digita (so a-z, 0-9 e _). O "_" do final fica para dar para continuar digitando.
+  $('tName').addEventListener('input', () => {
+    const inp = $('tName');
+    const clean = inp.value.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9_]+/g, '_').replace(/_+/g, '_').replace(/^_+/, '');
+    if (clean !== inp.value) inp.value = clean;
+    refreshName();
+  });
+  $('tName').addEventListener('blur', () => { $('tName').value = sanitizeTplName($('tName').value); refreshName(); });
+  body.addEventListener('input', refreshVars);
+  $('tFooter').addEventListener('input', refreshPreview);
+  addVar.onclick = () => {
+    const vars = tplVars(body.value);
+    const token = '{{' + (vars.length ? Math.max(...vars) + 1 : 1) + '}}';
+    const a = body.selectionStart ?? body.value.length, b = body.selectionEnd ?? a;
+    body.value = body.value.slice(0, a) + token + body.value.slice(b);
+    body.focus();
+    body.setSelectionRange(a + token.length, a + token.length);
+    refreshVars();
+  };
+  refreshName(); refreshVars();
+
+  ok.onclick = async () => {
+    if (ok.disabled) return;
+    err.textContent = '';
+    const name = sanitizeTplName($('tName').value);
+    const vars = tplVars(body.value);
+    const examples = vars.map((n) => String(exValues[n] || '').trim());
+    if (name.length < 2) { err.textContent = 'Informe um nome para o modelo (letras minúsculas, números e _).'; return; }
+    if (!body.value.trim()) { err.textContent = 'Escreva o texto da mensagem.'; return; }
+    if (vars.some((n, i) => n !== i + 1)) { err.textContent = 'As variáveis precisam estar em sequência: {{1}}, {{2}}, {{3}}...'; return; }
+    if (examples.some((x) => !x)) { err.textContent = 'Preencha o exemplo de cada variável.'; return; }
+    ok.disabled = true; cancel.disabled = true; setBtnLabel(ok, 'Enviando...');
+    try {
+      const r = await post(`/channels/${c.id}/templates`, {
+        name, category: cat.value, language: lang.value,
+        body_text: body.value, footer_text: $('tFooter').value, examples,
+      });
+      closeModal();
+      toast(`Modelo «${r.template.name}» enviado. A Meta vai analisar (status: Em análise).`);
+      S.filter = 'all';
+      await loadTemplates();
+    } catch (e) {
+      err.textContent = e.message;
+      ok.disabled = false; cancel.disabled = false; setBtnLabel(ok, 'Enviar para a Meta', 'send');
+    }
+  };
+}
+$('btnNew').onclick = createTemplateModal;
+
+// ---------- inicio ----------
+async function start(agent) {
+  if (agent.role !== 'admin') { showLogin('Esta tela é só para administradores. Entre com uma conta de administrador.'); return; }
+  S.me = agent;
+  $('login').hidden = true; $('loginForm').hidden = true;
+  $('app').hidden = false; $('panel').hidden = false;
+  R.setUser(agent);
+  $('list').textContent = '';
+  showSkeleton();
+  try {
+    await loadChannels();
+    if (!S.channels.length) return renderNoChannel();
+    await loadTemplates();
+  } catch (e) {
+    if (!S.me) return; // sessao expirou: a tela de entrada ja esta aberta
+    const root = $('list');
+    root.textContent = '';
+    const box = el('div', undefined, 'empty-state');
+    const tile = el('div', undefined, 'es-ic'); tile.append(ic('alert'));
+    box.append(tile, el('h3', 'Não foi possível carregar'), el('p', 'Erro: ' + e.message));
+    root.append(box);
+  }
+}
+
+$('loginForm').onsubmit = async (ev) => {
+  ev.preventDefault();
+  $('loginErr').textContent = '';
+  try {
+    const res = await fetch('/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: $('email').value, password: $('password').value }) });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'erro ao entrar');
+    saveTokens(data.session);
+    $('password').value = '';
+    start(data.agent);
+  } catch (e) { $('loginErr').textContent = e.message; }
+};
+$('logout').onclick = () => logout();
+
+async function boot() {
+  if (!S.access) return showLogin();
+  try {
+    const res = await authFetch('/api/me');
+    if (!res.ok) return showLogin();
+    start((await res.json()).agent);
+  } catch (_) { if (!S.me) showLogin(); }
+}
+fetch('/brand').then((r) => r.json()).then((b) => { $('brandCompany').textContent = b.company || ''; }).catch(() => {});
+boot();
+</script>
+</body>
+</html>
