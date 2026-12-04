@@ -4,6 +4,7 @@ import { supabase } from '../db.js';
 import * as evolution from '../adapters/evolution.js';
 import { metaDriver, parseTemplate, describeMetaError } from '../drivers/meta.js';
 import { instagramDriver } from '../drivers/instagram.js';
+import { telegramDriver } from '../drivers/telegram.js';
 import { DRIVER_LABELS } from '../drivers/index.js';
 import { encryptSecret } from '../services/secrets.js';
 import { requireAdmin } from '../services/auth.js';
@@ -65,6 +66,10 @@ function publicChannel(c, req) {
             app_secret_set: !!cfg.app_secret_enc,
           }
         : null,
+    telegram:
+      c.driver === 'telegram'
+        ? { bot_id: cfg.bot_id || null, username: cfg.username || null, first_name: cfg.first_name || null, token_set: !!cfg.token_enc }
+        : null,
   };
 }
 
@@ -104,6 +109,13 @@ async function requireInstagram(req, res) {
   const channel = await getChannel(req.params.id);
   if (!channel) { res.status(404).json({ error: 'canal nao encontrado' }); return null; }
   if (channel.driver !== 'instagram') { bad(res, 'esta acao vale so para o Instagram'); return null; }
+  return channel;
+}
+
+async function requireTelegram(req, res) {
+  const channel = await getChannel(req.params.id);
+  if (!channel) { res.status(404).json({ error: 'canal nao encontrado' }); return null; }
+  if (channel.driver !== 'telegram') { bad(res, 'esta acao vale so para o Telegram'); return null; }
   return channel;
 }
 
@@ -706,6 +718,86 @@ router.post('/channels/:id/instagram/credentials', requireAdmin, async (req, res
   }
 });
 
+// ---------- Telegram (Bot API) ----------
+
+const telegramWebhookUrl = (req, channel) => `${publicBase(req)}/webhook/telegram/${channel.id}`;
+
+// Cria o bot: confere o token no Telegram, bloqueia duplicado, guarda o token criptografado e registra o webhook.
+router.post('/channels/telegram', requireAdmin, async (req, res) => {
+  try {
+    const b = req.body || {};
+    const name = String(b.name || '').trim().slice(0, 60);
+    const botToken = String(b.bot_token || '').trim();
+
+    if (name.length < 2) return bad(res, 'informe um nome para o bot (ex.: Atendimento Telegram)');
+    if (!/^\d{5,20}:[A-Za-z0-9_-]{30,}$/.test(botToken)) return bad(res, 'token do bot invalido: copie-o inteiro do @BotFather (formato 123456:ABC...)');
+
+    // confere com o Telegram antes de guardar
+    const config = { token_enc: encryptSecret(botToken) };
+    let info;
+    try {
+      info = await telegramDriver.testConnection({ driver: 'telegram', config });
+    } catch (e) {
+      return bad(res, e.message);
+    }
+
+    const { data: dup, error: e0 } = await supabase.from('channels').select('id').eq('driver', 'telegram').eq('config->>bot_id', info.bot_id).maybeSingle();
+    if (e0) throw e0;
+    if (dup) return bad(res, 'este bot do Telegram ja esta cadastrado');
+
+    config.bot_id = info.bot_id;
+    config.username = info.username;
+    config.first_name = info.first_name;
+    config.webhook_secret = crypto.randomBytes(24).toString('hex');
+
+    const { data: row, error } = await supabase
+      .from('channels')
+      .insert({ name, type: 'telegram', driver: 'telegram', instance_name: null, status: 'connected', config })
+      .select()
+      .single();
+    if (error) {
+      if (error.code === '23505') return bad(res, 'este bot do Telegram ja esta cadastrado');
+      throw error;
+    }
+
+    try {
+      await telegramDriver.setWebhook(row, telegramWebhookUrl(req, row), config.webhook_secret);
+    } catch (e) {
+      await supabase.from('channels').delete().eq('id', row.id); // nao deixa um bot sem webhook pela metade
+      return bad(res, 'o bot e valido, mas nao consegui registrar o webhook: ' + e.message + ' (confira PUBLIC_URL: precisa ser HTTPS publico)');
+    }
+    res.json({ ok: true, channel: publicChannel(row, req) });
+  } catch (e) {
+    fail(res, e);
+  }
+});
+
+// Testa o token (getMe) e reaponta o webhook para este servidor
+router.post('/channels/:id/telegram/test', requireAdmin, async (req, res) => {
+  try {
+    const channel = await requireTelegram(req, res);
+    if (!channel) return;
+    try {
+      const info = await telegramDriver.testConnection(channel);
+      const config = {
+        ...channel.config,
+        bot_id: info.bot_id,
+        username: info.username || channel.config.username || null,
+        first_name: info.first_name || channel.config.first_name || null,
+        webhook_secret: channel.config.webhook_secret || crypto.randomBytes(24).toString('hex'),
+      };
+      await telegramDriver.setWebhook({ ...channel, config }, telegramWebhookUrl(req, channel), config.webhook_secret);
+      await supabase.from('channels').update({ config, status: 'connected', status_detail: null, updated_at: new Date().toISOString() }).eq('id', channel.id);
+      res.json({ ok: true, info: { bot_id: config.bot_id, username: config.username, first_name: config.first_name } });
+    } catch (e) {
+      await setStatus(channel, 'disconnected', e.message.slice(0, 200));
+      bad(res, e.message);
+    }
+  } catch (e) {
+    fail(res, e);
+  }
+});
+
 // ---------- modelos (templates) ----------
 
 router.post('/channels/:id/templates/sync', requireAdmin, async (req, res) => {
@@ -832,6 +924,9 @@ router.post('/channels/:id/delete', requireAdmin, async (req, res) => {
     if (!channel) return res.status(404).json({ error: 'canal nao encontrado' });
     const { count } = await supabase.from('conversations').select('id', { count: 'exact', head: true }).eq('channel_id', channel.id);
     if (count) return bad(res, `este numero tem ${count} conversa(s). Remover apagaria o historico: use "Desconectar" em vez de remover.`);
+    if (channel.driver === 'telegram') {
+      try { await telegramDriver.deleteWebhook(channel); } catch (e) { console.error('Telegram (remover webhook):', e.message); }
+    }
     if (channel.driver === 'evolution_baileys' && channel.instance_name) {
       try { await evolution.deleteInstance(channel.instance_name); } catch (e) { console.error('Evolution (remover instancia):', e.message); }
     }
