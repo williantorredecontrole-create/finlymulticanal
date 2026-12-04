@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import { Router } from 'express';
 import { supabase } from '../db.js';
 import * as evolution from '../adapters/evolution.js';
-import { metaDriver, parseTemplate } from '../drivers/meta.js';
+import { metaDriver, parseTemplate, describeMetaError } from '../drivers/meta.js';
 import { instagramDriver } from '../drivers/instagram.js';
 import { DRIVER_LABELS } from '../drivers/index.js';
 import { encryptSecret } from '../services/secrets.js';
@@ -315,6 +315,200 @@ router.post('/channels/:id/webhook', requireAdmin, async (req, res) => {
     res.json({ ok: true });
   } catch (e) {
     fail(res, e, 502);
+  }
+});
+
+// ---------- Conexao em 1 clique da Meta (Facebook Login for Business / Embedded Signup) ----------
+
+const oauthGraphBase = () =>
+  `${(process.env.META_GRAPH_URL || 'https://graph.facebook.com').replace(/\/+$/, '')}/${process.env.META_GRAPH_VERSION || 'v24.0'}`;
+
+// GET na Graph API. O token do usuario vai no cabecalho (nao na URL) para nao aparecer em logs.
+async function oauthFetch(url, token) {
+  const res = await fetch(url, { headers: token ? { Authorization: `Bearer ${token}` } : {}, signal: AbortSignal.timeout(25000) });
+  const text = await res.text();
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    data = { raw: text };
+  }
+  if (!res.ok || data?.error) {
+    throw Object.assign(new Error(`Meta: ${describeMetaError(data?.error || {})}`), { status: 400, code: data?.error?.code });
+  }
+  return data;
+}
+
+function oauthGraph(path, { params, token } = {}) {
+  const url = new URL(`${oauthGraphBase()}/${String(path).replace(/^\/+/, '')}`);
+  for (const [k, v] of Object.entries(params || {})) url.searchParams.set(k, String(v));
+  return oauthFetch(url, token);
+}
+
+// Passo A: troca o code pelo token; tenta trocar por um de longa duracao (se falhar, usa o curto)
+async function exchangeCodeForToken(code, appId, appSecret) {
+  const short = await oauthGraph('oauth/access_token', { params: { client_id: appId, client_secret: appSecret, code } });
+  const shortToken = short?.access_token;
+  if (!shortToken) throw Object.assign(new Error('a Meta nao devolveu o token de acesso: refaca a conexao'), { status: 400 });
+  try {
+    const long = await oauthGraph('oauth/access_token', {
+      params: { grant_type: 'fb_exchange_token', client_id: appId, client_secret: appSecret, fb_exchange_token: shortToken },
+    });
+    return long?.access_token || shortToken;
+  } catch {
+    return shortToken;
+  }
+}
+
+// Cria o canal ou, se a conta ja estava cadastrada, renova o token/dados dela (reconectar nao duplica)
+async function saveOauthChannel({ driver, type, name, config, idField }) {
+  const { data: dup, error: e0 } = await supabase.from('channels').select('*').eq('driver', driver).eq(`config->>${idField}`, config[idField]).maybeSingle();
+  if (e0) throw e0;
+  if (dup) {
+    const merged = { ...(dup.config || {}), ...config, verify_token: dup.config?.verify_token || config.verify_token };
+    const { data, error } = await supabase
+      .from('channels')
+      .update({ config: merged, status: 'connected', status_detail: null, updated_at: new Date().toISOString() })
+      .eq('id', dup.id)
+      .select()
+      .single();
+    if (error) throw error;
+    return data;
+  }
+  const { data, error } = await supabase
+    .from('channels')
+    .insert({ name, type, driver, instance_name: null, status: 'connected', config })
+    .select()
+    .single();
+  if (error) throw error;
+  return data;
+}
+
+// Configuracao publica para a tela montar o botao (nunca devolve o App Secret)
+router.get('/channels/meta/oauth-config', requireAdmin, (req, res) => {
+  res.json({
+    enabled: !!(process.env.META_APP_ID && process.env.META_APP_SECRET),
+    app_id: process.env.META_APP_ID || null,
+    config_id: process.env.META_CONFIG_ID || null,
+    webhook_url: `${publicBase(req)}/webhook/meta`,
+  });
+});
+
+// Passo B: WhatsApp. Usa waba_id/phone_number_id do evento WA_EMBEDDED_SIGNUP ou descobre pelo token.
+async function connectWhatsappOauth({ token, appId, appSecret, body, typedName }) {
+  let wabaId = String(body.waba_id || '').replace(/\s/g, '');
+  let phoneNumberId = String(body.phone_number_id || '').replace(/\s/g, '');
+  if (!/^\d{5,25}$/.test(wabaId)) wabaId = '';
+  if (!/^\d{5,25}$/.test(phoneNumberId)) phoneNumberId = '';
+
+  if (!wabaId) {
+    const dbg = await oauthGraph('debug_token', { params: { input_token: token, access_token: `${appId}|${appSecret}` } });
+    const scope = (dbg?.data?.granular_scopes || []).find((s) => s.scope === 'whatsapp_business_management');
+    wabaId = scope?.target_ids?.[0] ? String(scope.target_ids[0]) : '';
+  }
+  if (!wabaId) {
+    throw Object.assign(new Error('nao encontrei uma conta do WhatsApp Business nesta autorizacao: conclua o cadastro do numero na janela da Meta ou use a configuracao avancada'), { status: 400 });
+  }
+  if (!phoneNumberId) {
+    const phones = await oauthGraph(`${encodeURIComponent(wabaId)}/phone_numbers`, { token });
+    phoneNumberId = phones?.data?.[0]?.id ? String(phones.data[0].id) : '';
+  }
+  if (!phoneNumberId) {
+    throw Object.assign(new Error('a conta do WhatsApp Business ainda nao tem nenhum numero de telefone cadastrado'), { status: 400 });
+  }
+
+  const config = {
+    phone_number_id: phoneNumberId,
+    waba_id: wabaId,
+    token_enc: encryptSecret(token),
+    app_secret_enc: encryptSecret(appSecret),
+    verify_token: crypto.randomBytes(18).toString('hex'),
+    subscribed: false,
+  };
+  const info = await metaDriver.testConnection({ driver: 'meta_cloud', config }); // confere com a Meta antes de guardar
+  config.display_phone_number = info.display_phone_number || null;
+  config.verified_name = info.verified_name || null;
+  config.quality_rating = info.quality_rating || null;
+
+  const name = (typedName.length >= 2 ? typedName : info.verified_name || info.display_phone_number || 'WhatsApp oficial').slice(0, 60);
+  let row = await saveOauthChannel({ driver: 'meta_cloud', type: 'whatsapp', name, config, idField: 'phone_number_id' });
+
+  // Assina o app nos eventos da conta (sem isso a Meta nao envia as mensagens). Se falhar, o botao "Ativar recebimento" continua disponivel.
+  let subscribeError = null;
+  try {
+    await metaDriver.subscribeApp(row);
+    row = { ...row, config: { ...row.config, subscribed: true } };
+    await supabase.from('channels').update({ config: row.config }).eq('id', row.id);
+  } catch (e) {
+    subscribeError = e.message;
+  }
+  return { row, subscribeError };
+}
+
+// Passo C: Instagram. Acha a primeira Pagina do usuario que tem conta profissional do Instagram.
+async function findInstagramPage(token) {
+  let data = await oauthGraph('me/accounts', {
+    token,
+    params: { fields: 'id,name,access_token,instagram_business_account{id,username,name}', limit: 100 },
+  });
+  for (let i = 0; i < 10; i++) {
+    const hit = (data?.data || []).find((p) => p?.instagram_business_account?.id);
+    if (hit) return hit;
+    if (!data?.paging?.next) break;
+    data = await oauthFetch(data.paging.next, token);
+  }
+  return null;
+}
+
+async function connectInstagramOauth({ token, appSecret, typedName }) {
+  const page = await findInstagramPage(token);
+  if (!page) {
+    throw Object.assign(new Error('nao encontrei uma conta profissional do Instagram ligada a uma Pagina do Facebook nesta autorizacao: confira a ligacao e marque a Pagina na janela da Meta'), { status: 400 });
+  }
+  const ig = page.instagram_business_account;
+  const igToken = page.access_token || token;
+
+  const config = {
+    ig_business_id: String(ig.id),
+    token_enc: encryptSecret(igToken),
+    app_secret_enc: encryptSecret(appSecret),
+    verify_token: crypto.randomBytes(18).toString('hex'),
+  };
+  const info = await instagramDriver.testConnection({ id: 'novo', driver: 'instagram', config }); // confere com a Meta antes de guardar
+  config.username = info.username || ig.username || null;
+  config.display_name = info.name || ig.name || null;
+
+  const name = (typedName.length >= 2 ? typedName : config.username ? '@' + cleanHandle(config.username) : page.name || 'Instagram').slice(0, 60);
+  return saveOauthChannel({ driver: 'instagram', type: 'instagram', name, config, idField: 'ig_business_id' });
+}
+
+router.post('/channels/meta/oauth-exchange', requireAdmin, async (req, res) => {
+  try {
+    const appId = process.env.META_APP_ID;
+    const appSecret = process.env.META_APP_SECRET;
+    if (!appId || !appSecret) {
+      return bad(res, 'a conexao em 1 clique nao esta configurada no servidor (faltam META_APP_ID e META_APP_SECRET). Use a configuracao avancada (manual).');
+    }
+    const b = req.body || {};
+    const code = String(b.code || '').trim();
+    const platform = String(b.platform || '').trim().toLowerCase();
+    const typedName = String(b.name || '').trim().slice(0, 60);
+    if (!code) return bad(res, 'codigo de autorizacao ausente: refaca a conexao com a Meta');
+    if (platform !== 'whatsapp' && platform !== 'instagram') return bad(res, "plataforma invalida (use 'whatsapp' ou 'instagram')");
+
+    const token = await exchangeCodeForToken(code, appId, appSecret);
+
+    if (platform === 'whatsapp') {
+      const { row, subscribeError } = await connectWhatsappOauth({ token, appId, appSecret, body: b, typedName });
+      forgetMetaChannelCache();
+      return res.json({ ok: true, channel: publicChannel(row, req), ...(subscribeError ? { subscribe_error: subscribeError } : {}) });
+    }
+
+    const row = await connectInstagramOauth({ token, appSecret, typedName });
+    forgetMetaChannelCache();
+    res.json({ ok: true, channel: publicChannel(row, req) });
+  } catch (e) {
+    fail(res, e);
   }
 });
 
