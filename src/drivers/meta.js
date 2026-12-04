@@ -275,6 +275,20 @@ export const metaDriver = {
     };
   },
 
+  // Exclui um modelo na Meta pelo nome (a Meta apaga todos os idiomas desse nome).
+  // Se ele ja nao existe la, considera como feito: so falta limpar o banco.
+  async deleteTemplate(channel, name) {
+    const { wabaId } = creds(channel);
+    if (!wabaId) throw Object.assign(new Error('informe o ID da conta do WhatsApp Business (WABA)'), { status: 400 });
+    try {
+      await graph(channel, `${wabaId}/message_templates?name=${encodeURIComponent(name)}`, { method: 'DELETE' });
+    } catch (e) {
+      if (e.code === 100 || /not found|does not exist/i.test(e.message)) return { ok: true };
+      throw e;
+    }
+    return { ok: true };
+  },
+
   async listTemplates(channel) {
     const { token, wabaId } = creds(channel);
     if (!wabaId) throw Object.assign(new Error('informe o ID da conta do WhatsApp Business (WABA)'), { status: 400 });
