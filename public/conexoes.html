@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>Finly - Conexões</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='4' y1='2' x2='28' y2='30' gradientUnits='userSpaceOnUse'%3E%3Cstop stop-color='%2334d399'/%3E%3Cstop offset='1' stop-color='%23059669'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='9' fill='url(%23g)'/%3E%3Cpath d='M11.5 22.5v-13h9.5M11.5 15.5h6.5' fill='none' stroke='%23fff' stroke-width='2.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='21.6' cy='21.6' r='2.3' fill='%23fff'/%3E%3C/svg%3E">
+<title>WConecta - Conexões</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23059669'/%3E%3Cpath d='M7 10l4.5 12L16 13l4.5 9L25 10' fill='none' stroke='%23fff' stroke-width='2.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -17,6 +17,10 @@
 .oc-card>p.hint{margin:0 0 12px}
 .oc-card button.primary{width:100%;justify-content:center}
 .oc-card .err{margin-top:10px}
+.chan-ic.tg{background:#229ed9;color:#fff}
+.chan-ic.tg.off{opacity:.5}
+.ch-badge.tg{background:color-mix(in srgb,#229ed9 16%,transparent);color:#229ed9}
+.explain{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
 </style>
 </head>
 <body>
@@ -24,7 +28,7 @@
 <!-- Entrada (usada quando a sessão expira ou a conta não é administradora) -->
 <div id="login" class="login" hidden>
   <section class="login-art">
-    <div class="brand" data-logo><span>Finly</span></div>
+    <div class="brand" data-logo><span>WConecta</span></div>
     <div>
       <span class="login-badge"><b>ADMIN</b> Área de conexões</span>
       <h2 class="login-headline">Conecte os números de WhatsApp <em>do jeito que a sua empresa precisa.</em></h2>
@@ -37,7 +41,7 @@
   </section>
   <main class="login-main">
     <form class="login-form" id="loginForm">
-      <div class="brand-mini" data-logo><span>Finly</span></div>
+      <div class="brand-mini" data-logo><span>WConecta</span></div>
       <h1>Entrar</h1>
       <p class="lead">Use a conta de administrador.</p>
       <label class="field">E-mail <input id="email" type="email" autocomplete="username" required></label>
@@ -59,12 +63,13 @@
           <div class="titles">
             <span class="crumb" data-ic-wrap="plug">Canais de atendimento</span>
             <h1>Conexões</h1>
-            <p>O Finly funciona com dois modelos de WhatsApp: por <b>QR Code</b> (rápido de começar) e pela <b>API oficial da Meta</b> (para escalar com segurança). Você pode usar os dois ao mesmo tempo, e ainda conectar o <b>Instagram Direct</b> para atender as mensagens da sua conta profissional no mesmo painel.</p>
+            <p>O WConecta funciona com dois modelos de WhatsApp: por <b>QR Code</b> (rápido de começar) e pela <b>API oficial da Meta</b> (para escalar com segurança). Você pode usar os dois ao mesmo tempo, e ainda conectar o <b>Instagram Direct</b> e o <b>Telegram</b> para atender as mensagens da sua conta profissional no mesmo painel.</p>
           </div>
           <div class="head-actions">
             <button class="ghost" id="btnRefresh" type="button"><span data-ic="refresh"></span>Atualizar estado</button>
             <button id="btnAddMeta" type="button"><span data-ic="shield-check"></span>Cadastrar WhatsApp oficial (Meta)</button>
             <button id="btnAddIg" type="button"><span data-ic="instagram"></span>Conectar Instagram</button>
+            <button id="btnAddTg" type="button"><span data-ic="send"></span>Conectar Telegram</button>
             <button class="primary" id="btnAddQr" type="button"><span data-ic="qr-code"></span>Conectar número por QR Code</button>
           </div>
         </div>
@@ -89,6 +94,10 @@
           <section class="panel">
             <h2><span data-ic="instagram"></span>Instagram Direct</h2>
             <p>Recebe e responde as mensagens diretas da sua conta profissional do Instagram. Só é possível responder até 24 horas depois da última mensagem do cliente, e o Instagram não aceita modelos, documentos nem disparos em massa.</p>
+          </section>
+          <section class="panel">
+            <h2><span data-ic="send"></span>Telegram</h2>
+            <p>Atende pelo seu bot do Telegram no mesmo painel. Basta o token gerado no <b>@BotFather</b>. O bot não inicia conversas: o cliente precisa mandar a primeira mensagem.</p>
           </section>
         </div>
       </div>
@@ -366,26 +375,28 @@ function renderChannels() {
     const [label, tone] = ST[c.status] || ST.disconnected;
     const isMeta = c.driver === 'meta_cloud';
     const isIg = c.driver === 'instagram';
+    const isTg = c.driver === 'telegram';
     const m = c.meta || {};
     const ig = c.instagram || {};
+    const tgUser = String((c.telegram && c.telegram.username) || '').replace(/^@/, '');
     const card = el('div', undefined, 'chan');
 
     // cabecalho: icone, nome, numero, status
     const head = el('div', undefined, 'chan-head');
-    const tile = el('div', undefined, 'chan-ic' + (isIg ? ' ig' : isMeta ? ' meta' : '') + (c.status === 'disconnected' ? ' off' : ''));
-    tile.append(ic(isIg ? 'instagram' : isMeta ? 'shield-check' : 'smartphone'));
+    const tile = el('div', undefined, 'chan-ic' + (isTg ? ' tg' : isIg ? ' ig' : isMeta ? ' meta' : '') + (c.status === 'disconnected' ? ' off' : ''));
+    tile.append(ic(isTg ? 'send' : isIg ? 'instagram' : isMeta ? 'shield-check' : 'smartphone'));
     const titles = el('div', undefined, 'chan-title');
-    const subtitle = isIg ? (ig.username ? '@' + ig.username : '-') : isMeta ? (m.display_phone_number || 'Número ainda não confirmado') : (c.instance_name || '-');
+    const subtitle = isTg ? (tgUser ? '@' + tgUser : '-') : isIg ? (ig.username ? '@' + ig.username : '-') : isMeta ? (m.display_phone_number || 'Número ainda não confirmado') : (c.instance_name || '-');
     titles.append(el('h4', c.name), el('div', subtitle, 'chan-num'));
     head.append(tile, titles, el('span', label, 'pill ' + tone));
     card.append(head);
 
     // etiquetas
     const tags = el('div', undefined, 'chan-tags');
-    const plat = el('span', undefined, 'ch-badge ' + (isIg ? 'ig' : 'wa'));
-    plat.append(ic(isIg ? 'instagram' : 'message'), document.createTextNode(isIg ? 'Instagram' : 'WhatsApp'));
+    const plat = el('span', undefined, 'ch-badge ' + (isTg ? 'tg' : isIg ? 'ig' : 'wa'));
+    plat.append(ic(isTg ? 'send' : isIg ? 'instagram' : 'message'), document.createTextNode(isTg ? 'Telegram' : isIg ? 'Instagram' : 'WhatsApp'));
     tags.append(plat);
-    if (!isIg) tags.append(el('span', isMeta ? 'API oficial' : 'QR Code', 'chip ' + (isMeta ? 'info' : '')));
+    if (!isIg && !isTg) tags.append(el('span', isMeta ? 'API oficial' : 'QR Code', 'chip ' + (isMeta ? 'info' : '')));
     const q = isMeta ? QUALITY[m.quality_rating] : null;
     if (q) tags.append(el('span', q[0], 'chip ' + q[1]));
     card.append(tags);
@@ -414,7 +425,10 @@ function renderChannels() {
       { label: 'Remover número', icon: 'trash', fn: () => removeChannel(c), danger: true },
     ];
     let items;
-    if (isIg) {
+    if (isTg) {
+      actions.append(btn('Testar / Reapontar webhook', 'wifi', 'primary', (e) => tgTest(c, e.currentTarget)));
+      items = common.slice(1);
+    } else if (isIg) {
       actions.append(btn('Testar conexão', 'wifi', 'primary', () => igTest(c)));
       items = [
         { group: 'Configuração' },
@@ -465,7 +479,7 @@ async function renameChannel(c) {
 }
 
 async function removeChannel(c) {
-  if (!(await askConfirm('Remover número', `Remover «${c.name}» do Finly?`, 'Remover', true))) return;
+  if (!(await askConfirm('Remover número', `Remover «${c.name}» do WConecta?`, 'Remover', true))) return;
   try { await post(`/channels/${c.id}/delete`); toast('Número removido.'); } catch (e) { toast(e.message, 'error'); }
   loadChannels();
 }
@@ -490,7 +504,7 @@ async function connectFlow(channel, initialQr) {
   const status = el('div', 'Gerando o código...', 'hint'); status.id = 'qrStatus';
   qr.append(img, status);
   box.append(qr);
-  box.append(el('p', 'O código vence em cerca de 1 minuto; o Finly gera outro sozinho. Esta janela fecha quando o número conectar.', 'hint'));
+  box.append(el('p', 'O código vence em cerca de 1 minuto; o WConecta gera outro sozinho. Esta janela fecha quando o número conectar.', 'hint'));
   const again = btn('Gerar novo código', 'refresh');
   const close = btn('Fechar', null, null, () => closeModal());
   box.append(modalButtons(again, close));
@@ -658,8 +672,8 @@ function oneClickCard(platform) {
   const card = el('div', undefined, 'oc-card');
   card.append(el('h3', 'Conexão em 1 clique'));
   card.append(el('p', wa
-    ? 'Entre com a sua conta da Meta e escolha o número do WhatsApp Business. O Finly pega os IDs e o token sozinho e já ativa o recebimento.'
-    : 'Entre com a sua conta da Meta e autorize a Página ligada ao Instagram profissional. O Finly encontra a conta e o token sozinho.', 'hint'));
+    ? 'Entre com a sua conta da Meta e escolha o número do WhatsApp Business. O WConecta pega os IDs e o token sozinho e já ativa o recebimento.'
+    : 'Entre com a sua conta da Meta e autorize a Página ligada ao Instagram profissional. O WConecta encontra a conta e o token sozinho.', 'hint'));
   const nameField = field(wa ? 'Nome do número (opcional)' : 'Nome da conta (opcional)', wa ? 'mOcName' : 'igOcName', { placeholder: wa ? 'Ex.: Atendimento (oficial)' : 'Ex.: @minhaloja' });
   const nameInput = nameField.querySelector('input');
   card.append(nameField);
@@ -734,7 +748,7 @@ async function openMetaModal() {
   const oauthOn = oneClickAvailable();
   const box = el('div');
   box.append(modalHead('shield-check', 'Cadastrar WhatsApp oficial (Meta)', oauthOn
-    ? 'Entre com a sua conta da Meta e o Finly faz o resto. Se preferir, preencha os dados à mão na configuração avançada.'
+    ? 'Entre com a sua conta da Meta e o WConecta faz o resto. Se preferir, preencha os dados à mão na configuração avançada.'
     : 'Preencha com os dados do aplicativo da Meta. O token e o App Secret ficam guardados criptografados e nunca aparecem de volta na tela.'));
   const oc = oauthOn ? oneClickCard('whatsapp') : null;
   if (oc) box.append(oc.card);
@@ -780,7 +794,7 @@ $('btnAddMeta').onclick = openMetaModal;
 function showWebhook(c, justCreated) {
   const m = c.meta || {};
   const box = el('div');
-  box.append(modalHead('link', justCreated ? 'Número cadastrado. Falta o webhook.' : 'Dados do webhook', 'O webhook é como a Meta avisa o Finly das mensagens recebidas. Configure no painel da Meta:'));
+  box.append(modalHead('link', justCreated ? 'Número cadastrado. Falta o webhook.' : 'Dados do webhook', 'O webhook é como a Meta avisa o WConecta das mensagens recebidas. Configure no painel da Meta:'));
   box.append(copyRow('URL de retorno de chamada (Callback URL)', m.webhook_url));
   box.append(copyRow('Token de verificação (Verify token)', m.verify_token));
   const ol = el('ol', undefined, 'steps');
@@ -808,7 +822,7 @@ async function syncTemplates(c) {
   try {
     toast('Buscando os modelos na Meta...');
     const r = await post(`/channels/${c.id}/templates/sync`);
-    toast(`${r.total} modelos: ${r.approved} aprovados, ${r.usable} que o Finly consegue enviar.`);
+    toast(`${r.total} modelos: ${r.approved} aprovados, ${r.usable} que o WConecta consegue enviar.`);
   } catch (e) { toast('Falhou: ' + e.message, 'error'); }
 }
 
@@ -989,7 +1003,7 @@ async function openIgModal() {
   const oauthOn = oneClickAvailable();
   const box = el('div');
   box.append(modalHead('instagram', 'Conectar Instagram Direct', oauthOn
-    ? 'Entre com a sua conta da Meta e o Finly faz o resto. Se preferir, preencha os dados à mão na configuração avançada.'
+    ? 'Entre com a sua conta da Meta e o WConecta faz o resto. Se preferir, preencha os dados à mão na configuração avançada.'
     : 'Preencha com os dados do aplicativo da Meta. O token e o App Secret ficam guardados criptografados e nunca aparecem de volta na tela.'));
   const oc = oauthOn ? oneClickCard('instagram') : null;
   if (oc) box.append(oc.card);
@@ -1034,7 +1048,7 @@ $('btnAddIg').onclick = openIgModal;
 function showIgWebhook(c, justCreated) {
   const ig = c.instagram || {};
   const box = el('div');
-  box.append(modalHead('link', justCreated ? 'Conta cadastrada. Falta o webhook.' : 'Dados do webhook', 'O webhook é como a Meta avisa o Finly das mensagens recebidas. Configure no painel da Meta:'));
+  box.append(modalHead('link', justCreated ? 'Conta cadastrada. Falta o webhook.' : 'Dados do webhook', 'O webhook é como a Meta avisa o WConecta das mensagens recebidas. Configure no painel da Meta:'));
   box.append(copyRow('URL de retorno de chamada (Callback URL)', ig.webhook_url));
   box.append(copyRow('Token de verificação (Verify token)', ig.verify_token));
   const ol = el('ol', undefined, 'steps');
@@ -1070,6 +1084,65 @@ function igCredentials(c) {
   box.append(err, modalButtons(cancel, ok));
   showModal(box);
 }
+
+// ---------- Telegram ----------
+const TG_STEPS = [
+  'No Telegram, procure por @BotFather (com o selo de verificado) e abra a conversa.',
+  'Envie /newbot e informe o nome de exibição do bot.',
+  'Escolha um nome de usuário terminado em "bot" (ex.: minhaempresa_bot).',
+  'Copie o token que o BotFather enviar e cole abaixo. Não compartilhe esse token.',
+];
+
+function openTgModal() {
+  let closed = false;
+  const box = el('div');
+  box.id = 'modal-telegram';
+  box.append(modalHead('send', 'Conectar Telegram', 'Informe um nome para identificar o bot e o token gerado no @BotFather.'));
+  const ol = el('ol', undefined, 'steps');
+  for (const t of TG_STEPS) ol.append(el('li', t));
+  box.append(ol);
+  box.append(
+    field('Nome do bot', 'tgName', { placeholder: 'Ex.: Atendimento Telegram' }),
+    field('Token do Bot (@BotFather)', 'tgToken', { type: 'password', autocomplete: 'off', placeholder: '123456789:AA...' }),
+  );
+  const err = el('div', undefined, 'err');
+  const ok = btn('Conectar bot', 'send', 'primary');
+  const cancel = btn('Cancelar', null, null, () => closeModal());
+  ok.onclick = async () => {
+    if (ok.disabled) return;
+    err.textContent = '';
+    const name = $('tgName').value.trim();
+    const botToken = $('tgToken').value.trim();
+    if (name.length < 2) { err.textContent = 'Informe um nome para o bot.'; return; }
+    if (!/^\d+:[\w-]{20,}$/.test(botToken)) { err.textContent = 'Token inválido. Copie o token completo enviado pelo @BotFather.'; return; }
+    ok.disabled = true; ok.textContent = 'Conectando...';
+    try {
+      const r = await post('/channels/telegram', { name, bot_token: botToken });
+      await loadChannels(true);
+      if (!closed) closeModal();
+      const user = r.channel && r.channel.telegram && r.channel.telegram.username;
+      toast('Telegram conectado' + (user ? ': @' + String(user).replace(/^@/, '') : '') + '.');
+    } catch (e) {
+      err.textContent = e.message;
+      ok.disabled = false; ok.textContent = 'Conectar bot';
+    }
+  };
+  box.append(err, modalButtons(cancel, ok));
+  box.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); ok.click(); } });
+  showModal(box, () => { closed = true; });
+}
+$('btnAddTg').onclick = openTgModal;
+
+async function tgTest(c, button) {
+  button.disabled = true;
+  try {
+    const r = await post(`/channels/${c.id}/telegram/test`);
+    if (r.ok === false) throw new Error(r.error || 'o teste não passou');
+    toast('Bot testado e webhook reapontado.');
+  } catch (e) { toast('Falhou: ' + e.message, 'error'); }
+  await loadChannels();
+}
+// ---------- fim Telegram ----------
 
 $('btnRefresh').onclick = () => { toast('Atualizando...'); loadChannels(true); };
 
