@@ -160,6 +160,7 @@
     { section: 'Atendimento' },
     { id: 'inbox', href: '/inbox', label: 'Conversas', icon: 'message', badge: true },
     { id: 'campanhas', href: '/campanhas', label: 'Campanhas', icon: 'megaphone', admin: true },
+    { id: 'modelos', href: '/modelos', label: 'Modelos', icon: 'file-text', admin: true },
     { section: 'Administração', admin: true },
     { id: 'equipes', href: '/equipes', label: 'Equipes', icon: 'users', admin: true },
     { id: 'conexoes', href: '/conexoes', label: 'Conexões', icon: 'plug', admin: true }
