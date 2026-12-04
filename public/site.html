@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WConecta — Atendimento multicanal profissional: WhatsApp, Instagram e Campanhas</title>
+<meta name="description" content="Atenda clientes em equipe pelo WhatsApp (API Oficial e QR Code) e Instagram Direct, dispare campanhas com cadência e roteie conversas por equipe. Teste grátis por 7 dias.">
+<link rel="canonical" href="https://wconecta.app.br/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='4' y1='2' x2='28' y2='30' gradientUnits='userSpaceOnUse'%3E%3Cstop stop-color='%2334d399'/%3E%3Cstop offset='1' stop-color='%23059669'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='9' fill='url(%23g)'/%3E%3Cpath d='M7 10l4.5 12L16 14l4.5 8L25 10' fill='none' stroke='%23fff' stroke-width='2.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='16' cy='8.6' r='2.1' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:Inter,system-ui,sans-serif;color:#0f172a;background:#fff;line-height:1.6;-webkit-font-smoothing:antialiased}
+h1,h2,h3,.brand{font-family:'Plus Jakarta Sans',Inter,sans-serif}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:1120px;margin:0 auto;padding:0 22px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;color:#fff}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:14px 24px;border-radius:12px;font-weight:600;font-size:15px;border:1px solid transparent;cursor:pointer;transition:.18s}
+.btn.pri{background:#10b981;color:#06251a;box-shadow:0 8px 24px -8px rgba(16,185,129,.6)}
+.btn.pri:hover{background:#34d399;transform:translateY(-1px)}
+.btn.ghost{border-color:rgba(255,255,255,.22);color:#fff}
+.btn.ghost:hover{background:rgba(255,255,255,.08)}
+.btn.dark{background:#0f172a;color:#fff}.btn.dark:hover{background:#1e293b}
+/* hero */
+.hero{background:radial-gradient(900px 420px at 80% -10%,rgba(16,185,129,.22),transparent 60%),#090d16;color:#e2e8f0;padding-bottom:88px}
+.nav{display:flex;align-items:center;justify-content:space-between;padding:22px 0}
+.nav nav{display:flex;align-items:center;gap:26px;font-size:14px;color:#94a3b8}
+.nav nav a:hover{color:#fff}
+.nav .btn{padding:9px 18px;font-size:14px}
+.hero-in{max-width:780px;padding-top:64px}
+.badge{display:inline-block;padding:6px 14px;border-radius:99px;background:rgba(16,185,129,.12);border:1px solid rgba(16,185,129,.35);color:#6ee7b7;font-size:13px;font-weight:600}
+h1{font-size:clamp(34px,5.4vw,58px);line-height:1.08;color:#fff;margin:20px 0;font-weight:800;letter-spacing:-.02em}
+h1 em{font-style:normal;color:#10b981}
+.hero p.lead{font-size:18px;color:#94a3b8;max-width:640px}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin:32px 0 28px}
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.chips span{padding:7px 14px;border-radius:99px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);font-size:13px;color:#cbd5e1}
+.note{margin-top:14px;font-size:13px;color:#64748b}
+/* secoes */
+section{padding:88px 0}
+.alt{background:#f8fafc}
+.eyebrow{color:#059669;font-weight:700;font-size:13px;letter-spacing:.08em;text-transform:uppercase}
+h2{font-size:clamp(28px,3.6vw,40px);line-height:1.15;margin:10px 0 14px;letter-spacing:-.015em}
+.sub{color:#475569;max-width:620px;font-size:17px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px;margin-top:44px}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:18px;padding:26px}
+.alt .card{box-shadow:0 1px 2px rgba(15,23,42,.04)}
+.ico{width:44px;height:44px;border-radius:12px;background:#ecfdf5;color:#059669;display:grid;place-items:center;margin-bottom:16px}
+.ico svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.card h3{font-size:18px;margin-bottom:8px}
+.card p{color:#475569;font-size:15px}
+/* planos */
+.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:22px;margin-top:48px;align-items:stretch}
+.plan{display:flex;flex-direction:column;position:relative;background:#fff;border:1px solid #e2e8f0;border-radius:20px;padding:32px 28px}
+.plan.hot{border:2px solid #10b981;box-shadow:0 24px 48px -24px rgba(16,185,129,.45)}
+.tag{position:absolute;top:-13px;left:28px;background:#10b981;color:#06251a;font-size:12px;font-weight:700;padding:4px 12px;border-radius:99px}
+.plan h3{font-size:22px}
+.price{margin:14px 0 4px;font-family:'Plus Jakarta Sans',sans-serif;font-size:40px;font-weight:800;letter-spacing:-.02em}
+.price small{font-size:15px;font-weight:500;color:#64748b}
+.plan ul{list-style:none;margin:22px 0 28px;flex:1}
+.plan li{display:flex;gap:10px;padding:7px 0;font-size:15px;color:#334155}
+.plan li::before{content:"✓";color:#10b981;font-weight:800}
+.plan .btn{width:100%}
+.fine{margin-top:26px;text-align:center;color:#64748b;font-size:14px}
+/* cta final + rodape */
+.final{background:#090d16;color:#fff;text-align:center;padding:72px 0}
+.final h2{color:#fff}.final p{color:#94a3b8;margin-bottom:28px}
+footer{background:#060910;color:#94a3b8;padding:48px 0 32px;font-size:14px}
+.foot{display:flex;flex-wrap:wrap;gap:32px;justify-content:space-between}
+.foot a:hover{color:#fff}
+.foot ul{list-style:none;display:grid;gap:8px}
+.foot h4{color:#e2e8f0;font-size:13px;margin-bottom:10px;text-transform:uppercase;letter-spacing:.06em}
+.copy{margin-top:32px;padding-top:20px;border-top:1px solid rgba(255,255,255,.08);font-size:13px;color:#64748b}
+@media(max-width:720px){.nav nav a.l{display:none}.hero-in{padding-top:40px}section{padding:64px 0}}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="nav">
+      <a class="brand" href="/" aria-label="WConecta">
+        <svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><defs><linearGradient id="lg" x1="4" y1="2" x2="28" y2="30" gradientUnits="userSpaceOnUse"><stop stop-color="#34d399"/><stop offset="1" stop-color="#059669"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#lg)"/><rect x=".5" y=".5" width="31" height="31" rx="8.5" fill="none" stroke="#fff" stroke-opacity=".22"/><path d="M7 10l4.5 12L16 14l4.5 8L25 10" fill="none" stroke="#fff" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="16" cy="8.6" r="2.1" fill="#fff" fill-opacity=".92"/></svg>
+        WConecta
+      </a>
+      <nav>
+        <a class="l" href="#recursos">Recursos</a>
+        <a class="l" href="#planos">Planos</a>
+        <a class="btn ghost" href="https://meuwconecta.wconecta.app.br/login">Entrar</a>
+      </nav>
+    </div>
+    <div class="hero-in">
+      <span class="badge">Atendimento multicanal para times de verdade</span>
+      <h1>Todo o seu atendimento em um só painel: <em>WhatsApp, Instagram</em> e campanhas com equipe.</h1>
+      <p class="lead">Conecte o WhatsApp pela API Oficial da Meta ou por QR Code, receba o Instagram Direct e dispare campanhas com cadência — cada resposta cai direto na equipe certa.</p>
+      <div class="cta">
+        <a class="btn pri" href="#planos" data-wa="Olá! Quero começar o teste grátis de 7 dias da WConecta.">Começar Teste Grátis de 7 Dias</a>
+        <a class="btn ghost" href="https://meuwconecta.wconecta.app.br/login">Entrar no Painel</a>
+      </div>
+      <div class="chips"><span>WhatsApp API Oficial</span><span>WhatsApp QR Code</span><span>Instagram Direct</span><span>Campanhas Inteligentes</span><span>Equipes</span></div>
+      <p class="note">Sem cartão de crédito para testar. Cancele quando quiser.</p>
+    </div>
+  </div>
+</header>
+
+<section id="recursos">
+  <div class="wrap">
+    <span class="eyebrow">Recursos</span>
+    <h2>Tudo o que seu time precisa para vender e atender melhor</h2>
+    <p class="sub">Menos abas abertas, nenhuma mensagem perdida e total controle de quem responde o quê.</p>
+    <div class="grid">
+      <article class="card">
+        <div class="ico"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+        <h3>Caixa de entrada unificada em equipe</h3>
+        <p>Vários atendentes e números na mesma tela, com transferência de conversas, histórico completo e perfis de administrador e atendente.</p>
+      </article>
+      <article class="card">
+        <div class="ico"><svg viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg></div>
+        <h3>API Oficial da Meta, sem risco de bloqueio</h3>
+        <p>Conecte números pela WhatsApp Business Platform e atenda com estabilidade, segurança e credenciais criptografadas.</p>
+      </article>
+      <article class="card">
+        <div class="ico"><svg viewBox="0 0 24 24"><rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/></svg></div>
+        <h3>Instagram Direct integrado</h3>
+        <p>Receba e responda DMs do Instagram ao lado do WhatsApp, no mesmo fluxo de atendimento e com a mesma equipe.</p>
+      </article>
+      <article class="card">
+        <div class="ico"><svg viewBox="0 0 24 24"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg></div>
+        <h3>Disparos com cadência e roteamento por equipe</h3>
+        <p>Campanhas com intervalo controlado entre mensagens; as respostas dos clientes são encaminhadas automaticamente para a equipe responsável.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section id="planos" class="alt">
+  <div class="wrap">
+    <div style="text-align:center">
+      <span class="eyebrow">Planos</span>
+      <h2>Escolha o plano ideal para o tamanho do seu time</h2>
+      <p class="sub" style="margin:0 auto">Todos os planos incluem 7 dias de teste grátis.</p>
+    </div>
+    <div class="plans">
+      <article class="plan">
+        <h3>Start</h3>
+        <div class="price">R$ 497<small>/mês</small></div>
+        <ul>
+          <li>Até 3 atendentes</li>
+          <li>WhatsApp (QR Code + API Oficial) + Instagram</li>
+          <li>Campanhas</li>
+          <li>500 respostas de IA/mês</li>
+        </ul>
+        <a class="btn dark" href="#" data-wa="Olá! Quero testar o plano Start da WConecta.">Começar teste grátis</a>
+      </article>
+      <article class="plan hot">
+        <span class="tag">Mais vendido</span>
+        <h3>Pro</h3>
+        <div class="price">R$ 797<small>/mês</small></div>
+        <ul>
+          <li>Até 8 atendentes</li>
+          <li>Todos os canais + CRM Kanban + Triagem</li>
+          <li>2.500 respostas de IA/mês</li>
+        </ul>
+        <a class="btn pri" href="#" data-wa="Olá! Quero testar o plano Pro da WConecta.">Começar teste grátis</a>
+      </article>
+      <article class="plan">
+        <h3>Scale</h3>
+        <div class="price">R$ 1.197<small>/mês</small></div>
+        <ul>
+          <li>Até 20 atendentes</li>
+          <li>6.000 respostas de IA/mês</li>
+          <li>API/Webhooks</li>
+          <li>Onboarding dedicado</li>
+        </ul>
+        <a class="btn dark" href="#" data-wa="Olá! Quero testar o plano Scale da WConecta.">Falar com a equipe</a>
+      </article>
+    </div>
+    <p class="fine">Valores em reais, cobrados mensalmente. Custos da Meta por conversa (WhatsApp API Oficial), quando aplicáveis, são cobrados à parte.</p>
+  </div>
+</section>
+
+<div class="final">
+  <div class="wrap">
+    <h2>Pronto para organizar seu atendimento?</h2>
+    <p>Crie sua conta de teste e conecte seu primeiro canal hoje mesmo.</p>
+    <div class="cta" style="justify-content:center;margin:0">
+      <a class="btn pri" href="#planos" data-wa="Olá! Quero começar o teste grátis de 7 dias da WConecta.">Começar Teste Grátis de 7 Dias</a>
+      <a class="btn ghost" href="https://meuwconecta.wconecta.app.br/login">Entrar no Painel</a>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <div class="wrap">
+    <div class="foot">
+      <div>
+        <div class="brand" style="font-size:18px">WConecta</div>
+        <p style="margin-top:10px;max-width:320px">Atendimento multicanal profissional para WhatsApp e Instagram.</p>
+      </div>
+      <div>
+        <h4>Produto</h4>
+        <ul><li><a href="#recursos">Recursos</a></li><li><a href="#planos">Planos</a></li><li><a href="https://meuwconecta.wconecta.app.br/login">Entrar no painel</a></li></ul>
+      </div>
+      <div>
+        <h4>Legal</h4>
+        <ul><li><a href="/termos">Termos de Uso</a></li><li><a href="/privacidade">Política de Privacidade</a></li></ul>
+      </div>
+    </div>
+    <p class="copy">© <span id="yr">2026</span> WConecta Tecnologia · CNPJ 00.000.000/0001-00 · wconecta.app.br · WhatsApp e Instagram são marcas da Meta Platforms, Inc.; a WConecta não é afiliada nem endossada pela Meta.</p>
+  </div>
+</footer>
+
+<script>
+// Troque pelo numero comercial (DDI+DDD+numero, so digitos). Vazio = os botoes levam para #planos.
+var WA_NUMBER = '';
+document.getElementById('yr').textContent = new Date().getFullYear();
+document.querySelectorAll('[data-wa]').forEach(function (a) {
+  if (WA_NUMBER) {
+    a.href = 'https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(a.getAttribute('data-wa'));
+    a.target = '_blank'; a.rel = 'noopener';
+  } else if (a.getAttribute('href') === '#') {
+    a.href = 'https://meuwconecta.wconecta.app.br/login';
+  }
+});
+</script>
+</body>
+</html>

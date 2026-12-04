@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>Entrar - Finly</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='4' y1='2' x2='28' y2='30' gradientUnits='userSpaceOnUse'%3E%3Cstop stop-color='%2334d399'/%3E%3Cstop offset='1' stop-color='%23059669'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='9' fill='url(%23g)'/%3E%3Cpath d='M11.5 22.5v-13h9.5M11.5 15.5h6.5' fill='none' stroke='%23fff' stroke-width='2.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='21.6' cy='21.6' r='2.3' fill='%23fff'/%3E%3C/svg%3E">
+<title>Entrar - WConecta</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='4' y1='2' x2='28' y2='30' gradientUnits='userSpaceOnUse'%3E%3Cstop stop-color='%2334d399'/%3E%3Cstop offset='1' stop-color='%23059669'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='9' fill='url(%23g)'/%3E%3Cpath d='M7 10l4.5 12L16 14l4.5 8L25 10' fill='none' stroke='%23fff' stroke-width='2.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='16' cy='8.6' r='2.1' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -19,7 +19,7 @@
   <!-- Lado esquerdo: apresentacao -->
   <section class="login-art" aria-hidden="false">
     <div>
-      <div class="brand" data-logo><span>Finly</span></div>
+      <div class="brand" data-logo><span>WConecta</span></div>
     </div>
 
     <div>
@@ -62,7 +62,7 @@
   <!-- Lado direito: formulario -->
   <main class="login-main">
     <form class="login-form" id="loginForm" novalidate>
-      <div class="brand-mini" data-logo><span>Finly</span></div>
+      <div class="brand-mini" data-logo><span>WConecta</span></div>
       <h1>Bem-vindo de volta</h1>
       <p class="lead">Entre com seu e-mail e senha para acessar o painel.</p>
 
@@ -86,7 +86,7 @@
 <script src="/assets/rail.js"></script>
 <script>
 const $ = (id) => document.getElementById(id);
-const R = window.FinlyRail;
+const R = window.WConectaRail || window.FinlyRail;
 
 // ---- icones e logo (estaticos) ----
 document.querySelectorAll('[data-ic]').forEach((n) => { n.outerHTML = R.iconSvg(n.getAttribute('data-ic')); });
