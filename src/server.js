@@ -27,10 +27,18 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 app.use('/assets', express.static(path.join(here, '..', 'public', 'assets'), { maxAge: '1h' }));
 
 // Telas: /inbox (atendimento) e /campanhas (administrador)
-app.get('/', (_req, res) => res.redirect('/inbox'));
+// Roteamento por host: dominio comercial entrega o site; demais hosts (painel, localhost) vao para /inbox
+const SITE_HOSTS = new Set(['wconecta.app.br', 'www.wconecta.app.br']);
+const isSiteHost = (req) => SITE_HOSTS.has(String(req.hostname || '').toLowerCase());
+const pub = (file) => path.join(here, '..', 'public', file);
+
+app.get('/', (req, res) => (isSiteHost(req) ? res.sendFile(pub('site.html')) : res.redirect('/inbox')));
+// Paginas legais (exigidas pela Meta): liberadas em qualquer host para facilitar testes
+app.get('/termos', (_req, res) => res.sendFile(pub('termos.html')));
+app.get('/privacidade', (_req, res) => res.sendFile(pub('privacidade.html')));
 // Nome da empresa exibido na tela de entrada (opcional): variavel COMPANY_NAME
 app.get('/brand', (_req, res) => res.json({ company: process.env.COMPANY_NAME || '' }));
-app.get('/health', (_req, res) => res.json({ ok: true, app: 'finly-backend' }));
+app.get('/health', (_req, res) => res.json({ ok: true, app: 'wconecta-backend' }));
 app.get('/login', (_req, res) => res.sendFile(path.join(here, '..', 'public', 'login.html')));
 app.get('/conexoes', (_req, res) => res.sendFile(path.join(here, '..', 'public', 'conexoes.html')));
 app.get('/equipes', (_req, res) => res.sendFile(path.join(here, '..', 'public', 'equipes.html')));
@@ -52,7 +60,7 @@ app.use((err, _req, res, _next) => {
 
 const port = process.env.PORT || 3000;
 app.listen(port, '0.0.0.0', async () => {
-  console.log(`Finly rodando na porta ${port}`);
+  console.log(`WConecta rodando na porta ${port}`);
   startCampaignWorker();
 
   try {
