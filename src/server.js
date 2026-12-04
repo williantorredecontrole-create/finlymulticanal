@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import webhook from './routes/webhook.js';
 import metaWebhook from './routes/meta.js';
+import telegramWebhook from './routes/telegram.js';
 import api from './routes/api.js';
 import authRoutes from './routes/auth.js';
 import { ensureAdmin } from './services/auth.js';
@@ -45,6 +46,7 @@ app.get('/equipes', (_req, res) => res.sendFile(path.join(here, '..', 'public', 
 app.get('/campanhas', (_req, res) => res.sendFile(path.join(here, '..', 'public', 'campanhas.html')));
 app.get('/modelos', (_req, res) => res.sendFile(pub('modelos.html')));
 app.use('/webhook/meta', metaWebhook);
+app.use('/webhook/telegram', telegramWebhook); // antes de /webhook, que casaria com este prefixo
 app.use('/webhook', webhook);
 app.use('/auth', authRoutes);
 // Tela de atendimento: /inbox
