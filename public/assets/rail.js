@@ -1,9 +1,10 @@
-// Finly - barra lateral moderna (estilo Linear) + biblioteca de icones SVG (estilo Lucide) + tema claro/escuro.
+// WConecta - barra lateral moderna (estilo Linear) + biblioteca de icones SVG (estilo Lucide) + tema claro/escuro.
 //
 // COMO USAR (nas paginas com #app):
 //   <aside id="rail"></aside>                       <- vazio: o rail.js monta tudo
 //   <script src="/assets/rail.js"></script>         <- sem "defer", logo antes do script da pagina
-//   ...depois do login:  FinlyRail.setUser(agent);  <- nome, perfil, avatar e itens de administrador
+//   ...depois do login:  WConectaRail.setUser(agent);  <- nome, perfil, avatar e itens de administrador
+//   (FinlyRail continua disponivel como alias de WConectaRail, para as paginas que ainda o usam)
 //
 // IDs preservados para a logica das paginas: #rail, #who, #meAvatar, #logout, #navBadge.
 // Em paginas antigas (menu ja escrito no HTML) o rail.js so adiciona o botao de ocultar menu e o tema.
@@ -130,16 +131,16 @@
     document.body.insertBefore(d.firstChild, document.body.firstChild);
   }
 
-  // ---------- logo do Finly ----------
+  // ---------- logo do WConecta (W estilizado) ----------
   var uid = 0;
   function logo(size) {
-    var id = 'fg' + (++uid);
+    var id = 'wg' + (++uid);
     return '<svg viewBox="0 0 32 32" width="' + (size || 30) + '" height="' + (size || 30) + '" aria-hidden="true">' +
       '<defs><linearGradient id="' + id + '" x1="4" y1="2" x2="28" y2="30" gradientUnits="userSpaceOnUse"><stop stop-color="#34d399"/><stop offset="1" stop-color="#059669"/></linearGradient></defs>' +
       '<rect width="32" height="32" rx="9" fill="url(#' + id + ')"/>' +
       '<rect x=".5" y=".5" width="31" height="31" rx="8.5" fill="none" stroke="#fff" stroke-opacity=".22"/>' +
-      '<path d="M11.5 22.5v-13h9.5M11.5 15.5h6.5" fill="none" stroke="#fff" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>' +
-      '<circle cx="21.6" cy="21.6" r="2.3" fill="#fff" fill-opacity=".92"/></svg>';
+      '<path d="M7 10l4.5 12L16 14l4.5 8L25 10" fill="none" stroke="#fff" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<circle cx="16" cy="8.6" r="2.1" fill="#fff" fill-opacity=".92"/></svg>';
   }
 
   // ---------- avatares ----------
@@ -174,7 +175,7 @@
 
   function build(rail) {
     var cur = activeId();
-    var html = '<div class="brand">' + logo(30) + '<span>Finly</span></div><nav aria-label="Menu principal">';
+    var html = '<div class="brand">' + logo(30) + '<span>WConecta</span></div><nav aria-label="Menu principal">';
     NAV.forEach(function (it) {
       if (it.section) { html += '<div class="rail-label"' + (it.admin ? ' data-admin hidden' : '') + '>' + it.section + '</div>'; return; }
       html += '<a class="nav' + (it.id === cur ? ' on' : '') + '" href="' + it.href + '" data-nav="' + it.id + '"' +
@@ -248,7 +249,8 @@
       for (var i = 0; i < items.length; i++) items[i].hidden = !admin;
     }
   };
-  window.FinlyRail = api;
+  window.WConectaRail = api;
+  window.FinlyRail = api; // alias de compatibilidade (paginas antigas)
 
   // ---------- montagem ----------
   function mount() {
