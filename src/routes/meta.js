@@ -1,329 +1,305 @@
-import crypto from 'node:crypto';
-import { Router } from 'express';
-import { supabase } from '../db.js';
-import { metaDriver, describeMetaError } from '../drivers/meta.js';
-import { instagramDriver } from '../drivers/instagram.js';
 import { decryptSecret } from '../services/secrets.js';
-import { canonicalPhone, updateMessageStatus } from '../services/messaging.js';
-import { previewFor } from '../services/media.js';
-import { ingestMessage } from '../services/ingest.js';
+import { jidDigits } from '../services/phone.js';
 
-// Webhook da Meta: WhatsApp oficial (object = whatsapp_business_account) e Instagram Direct (object = instagram).
-// Cadastrado no painel da Meta com:
-//   URL: https://SEU-SERVIDOR/webhook/meta     Token de verificacao: o que o Finly mostra em Conexoes
-const router = Router();
+// Driver "WhatsApp oficial" (WhatsApp Business Platform / Cloud API da Meta).
+// Regra da Meta: texto livre so ate 24 h depois da ultima mensagem do cliente; fora disso, so modelo aprovado.
 
-// ---------- canal pelo numero (Phone Number ID) ----------
+const WINDOW_MS = 24 * 60 * 60 * 1000;
+const graphBase = () => (process.env.META_GRAPH_URL || 'https://graph.facebook.com').replace(/\/+$/, '');
+const versionOf = (channel) => channel.config?.graph_version || process.env.META_GRAPH_VERSION || 'v24.0';
 
-const cache = new Map(); // phone_number_id -> { channel, exp }
+// Codigos de erro da Meta explicados em portugues
+const FRIENDLY = {
+  190: 'token de acesso invalido ou expirado',
+  100: 'a Meta recusou um dado enviado (confira os campos)',
+  131026: 'mensagem nao entregavel (o numero pode nao ter WhatsApp)',
+  131047: 'fora da janela de 24 h: so e possivel enviar um modelo aprovado',
+  131048: 'limite de mensagens indesejadas atingido',
+  131049: 'a Meta nao entregou (limite de mensagens de marketing para este contato)',
+  131051: 'tipo de mensagem nao suportado',
+  131052: 'nao foi possivel baixar a midia enviada pelo cliente',
+  131053: 'midia recusada (formato ou tamanho nao aceito)',
+  131056: 'muitas mensagens para o mesmo contato em pouco tempo',
+  132000: 'quantidade de variaveis diferente da do modelo',
+  132001: 'modelo nao encontrado (nome ou idioma errado)',
+  132005: 'texto do modelo ficou grande demais',
+  132007: 'modelo recusado pela politica da Meta',
+  132012: 'formato de variavel incorreto',
+  132015: 'modelo pausado por baixa qualidade',
+  132016: 'modelo desativado',
+  133010: 'numero de telefone nao registrado na API oficial',
+  130429: 'limite de envios por segundo atingido',
+  131030: 'numero de destino nao esta na lista permitida (modo de teste)',
+  // criacao de modelos
+  368: 'a conta foi temporariamente bloqueada por violar politicas da Meta',
+  2388019: 'ja existe um modelo com este nome e idioma (ou ele foi excluido ha pouco: aguarde 4 semanas ou use outro nome)',
+  2388023: 'o idioma deste modelo esta sendo excluido: aguarde ou escolha outro nome',
+  2388024: 'exemplos das variaveis ausentes ou invalidos',
+  2388040: 'o texto do modelo passou do limite de caracteres',
+  2388047: 'o rodape passou de 60 caracteres',
+  2388072: 'o texto nao pode comecar nem terminar com variavel',
+  2388073: 'variaveis demais para o tamanho do texto: escreva mais texto entre elas',
+  2388293: 'o texto nao pode comecar nem terminar com variavel',
+  2388299: 'o nome so pode ter letras minusculas, numeros e underline',
+  2494102: 'formato de variavel invalido (use {{1}}, {{2}}... em sequencia)',
+};
 
-async function channelByPhoneId(phoneNumberId) {
-  const hit = cache.get(phoneNumberId);
-  if (hit && hit.exp > Date.now()) return hit.channel;
-  const { data, error } = await supabase
-    .from('channels')
-    .select('*')
-    .eq('driver', 'meta_cloud')
-    .eq('config->>phone_number_id', String(phoneNumberId))
-    .limit(1)
-    .maybeSingle();
-  if (error) throw error;
-  if (data) cache.set(phoneNumberId, { channel: data, exp: Date.now() + 60_000 });
-  return data;
+export function describeMetaError(e = {}) {
+  const base = FRIENDLY[e.code] || e.error_data?.details || e.message || e.title || 'erro desconhecido';
+  return e.code ? `${base} (codigo ${e.code})` : base;
 }
 
-// ---------- canal Instagram pelo ID da conta profissional (entry[].id) ----------
-
-const igCache = new Map(); // ig_business_id -> { channel, exp }
-
-async function channelByInstagramId(igId) {
-  const hit = igCache.get(igId);
-  if (hit && hit.exp > Date.now()) return hit.channel;
-  const { data, error } = await supabase
-    .from('channels')
-    .select('*')
-    .eq('driver', 'instagram')
-    .eq('config->>ig_business_id', String(igId))
-    .limit(1)
-    .maybeSingle();
-  if (error) throw error;
-  if (data) igCache.set(igId, { channel: data, exp: Date.now() + 60_000 });
-  return data;
+// Nome de modelo aceito pela Meta: minusculas, sem acento, so a-z, 0-9 e _ (max. 512)
+export function sanitizeTemplateName(name) {
+  return String(name || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9_]+/g, '_')
+    .replace(/_+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 512);
 }
 
-export function forgetMetaChannelCache() {
-  cache.clear();
-  igCache.clear();
+function metaError(status, data) {
+  const e = data?.error || {};
+  return Object.assign(new Error(`Meta: ${describeMetaError(e)}`), { status: 400, code: e.code, upstream: status });
 }
 
-// ---------- verificacao (Meta confirma que a URL e nossa) ----------
+function creds(channel) {
+  const c = channel.config || {};
+  if (!c.phone_number_id || !c.token_enc) throw Object.assign(new Error('canal oficial sem Phone Number ID ou token'), { status: 400 });
+  return { token: decryptSecret(c.token_enc), phoneNumberId: c.phone_number_id, wabaId: c.waba_id };
+}
 
-router.get('/', async (req, res) => {
+async function parse(res) {
+  const text = await res.text();
+  let data;
   try {
-    const mode = req.query['hub.mode'];
-    const token = String(req.query['hub.verify_token'] || '');
-    const challenge = req.query['hub.challenge'];
-    if (mode !== 'subscribe' || !token) return res.sendStatus(403);
-
-    let ok = !!process.env.META_VERIFY_TOKEN && token === process.env.META_VERIFY_TOKEN;
-    if (!ok) {
-      const { data } = await supabase.from('channels').select('config').in('driver', ['meta_cloud', 'instagram']);
-      ok = (data || []).some((c) => c.config?.verify_token && c.config.verify_token === token);
-    }
-    if (!ok) return res.sendStatus(403);
-    res.status(200).type('text/plain').send(String(challenge ?? ''));
-  } catch (e) {
-    console.error('Verificacao do webhook da Meta:', e.message);
-    res.sendStatus(500);
+    data = JSON.parse(text);
+  } catch {
+    data = { raw: text };
   }
-});
-
-// ---------- assinatura (so a Meta consegue assinar com o App Secret) ----------
-
-function validSignature(rawBody, header, appSecret) {
-  if (!rawBody || !header || !appSecret) return false;
-  const expected = 'sha256=' + crypto.createHmac('sha256', appSecret).update(rawBody).digest('hex');
-  const a = Buffer.from(expected);
-  const b = Buffer.from(String(header));
-  return a.length === b.length && crypto.timingSafeEqual(a, b);
+  if (!res.ok) throw metaError(res.status, data);
+  return data;
 }
 
-// ---------- traducao das mensagens recebidas ----------
+async function graph(channel, path, { method = 'GET', body, form } = {}) {
+  const { token } = creds(channel);
+  const headers = { Authorization: `Bearer ${token}` };
+  let payload;
+  if (form) payload = form;
+  else if (body) {
+    headers['Content-Type'] = 'application/json';
+    payload = JSON.stringify(body);
+  }
+  const url = `${graphBase()}/${versionOf(channel)}/${String(path).replace(/^\/+/, '')}`;
+  // 25 s nas chamadas comuns; 60 s quando envia arquivo (upload de midia)
+  return parse(await fetch(url, { method, headers, body: payload, signal: AbortSignal.timeout(form ? 60000 : 25000) }));
+}
 
-const MEDIA_KINDS = ['image', 'video', 'audio', 'document', 'sticker'];
+const messageId = (data) => data?.messages?.[0]?.id || null;
 
-function translate(channel, value, msg) {
-  const from = String(msg.from || '').replace(/\D/g, '');
-  if (!from) return null;
-  const base = {
-    jid: `${from}@s.whatsapp.net`,
-    phone: canonicalPhone(from),
-    pushName: (value.contacts || []).find((c) => c.wa_id === msg.from)?.profile?.name || null,
-    fromMe: false,
-    externalId: msg.id,
-    timestamp: new Date((Number(msg.timestamp) || Date.now() / 1000) * 1000),
-    media: null,
+// ---------- modelos (templates) ----------
+
+// Le um modelo da Meta e diz se o Finly consegue usar (so variaveis numericas no corpo, sem midia no cabecalho,
+// sem botao com variavel).
+export function parseTemplate(t) {
+  const comps = Array.isArray(t.components) ? t.components : [];
+  const body = comps.find((c) => c.type === 'BODY');
+  const header = comps.find((c) => c.type === 'HEADER');
+  const buttons = comps.find((c) => c.type === 'BUTTONS');
+  const bodyText = body?.text || '';
+  const found = [...bodyText.matchAll(/\{\{\s*([^}\s]+)\s*\}\}/g)].map((m) => m[1]);
+  const numeric = found.every((p) => /^\d+$/.test(p)) && t.parameter_format !== 'NAMED';
+
+  let supported = !!body && numeric && t.category !== 'AUTHENTICATION';
+  if (header && (header.format !== 'TEXT' || /\{\{/.test(header.text || ''))) supported = false;
+  for (const b of buttons?.buttons || []) {
+    if (['COPY_CODE', 'OTP', 'MPM', 'CATALOG', 'FLOW', 'SPM'].includes(b.type)) supported = false;
+    if (b.type === 'URL' && /\{\{/.test(b.url || '')) supported = false;
+  }
+  return {
+    name: t.name,
+    language: t.language,
+    category: t.category || null,
+    status: t.status || 'UNKNOWN',
+    body_text: bodyText,
+    params_count: numeric && found.length ? Math.max(...found.map(Number)) : 0,
+    header_format: header?.format || null,
+    supported,
+    components: comps,
   };
+}
 
-  if (msg.type === 'reaction') return null;
+// "Ola {{1}}, sua parcela de {{2}}" + ["Maria", "R$ 50"] -> texto final
+export function renderTemplateBody(bodyText, params = []) {
+  return String(bodyText || '').replace(/\{\{\s*(\d+)\s*\}\}/g, (_m, n) => String(params[Number(n) - 1] ?? ''));
+}
 
-  if (MEDIA_KINDS.includes(msg.type)) {
-    const node = msg[msg.type] || {};
-    return {
-      ...base,
-      type: msg.type,
-      body: node.caption || null,
-      caption: node.caption || null,
-      preview: previewFor(msg.type, node.caption, node.filename),
-      media: {
-        tooBig: false,
-        fetch: async () => {
-          const r = await metaDriver.downloadMedia(channel, node.id);
-          return { buffer: r.buffer, mime: node.mime_type || r.mime, name: node.filename };
-        },
+export const metaDriver = {
+  name: 'meta_cloud',
+  label: 'WhatsApp oficial (Meta)',
+
+  // Texto livre so dentro de 24 h depois da ultima mensagem do cliente.
+  canSendFreeText(_channel, conversation) {
+    const t = conversation?.last_inbound_at ? new Date(conversation.last_inbound_at).getTime() : 0;
+    return !!t && Date.now() - t < WINDOW_MS;
+  },
+  windowMs: WINDOW_MS,
+
+  async sendText(channel, to, text) {
+    const { phoneNumberId } = creds(channel);
+    const data = await graph(channel, `${phoneNumberId}/messages`, {
+      method: 'POST',
+      body: {
+        messaging_product: 'whatsapp',
+        recipient_type: 'individual',
+        to: jidDigits(to),
+        type: 'text',
+        text: { preview_url: false, body: text },
       },
+    });
+    return { externalId: messageId(data) };
+  },
+
+  async sendMedia(channel, to, { kind, mime, fileName, caption, buffer }) {
+    const { phoneNumberId } = creds(channel);
+    const form = new FormData();
+    form.append('messaging_product', 'whatsapp');
+    form.append('type', mime);
+    form.append('file', new Blob([buffer], { type: mime }), fileName || 'arquivo');
+    const up = await graph(channel, `${phoneNumberId}/media`, { method: 'POST', form });
+
+    const node = { id: up.id };
+    if (caption && kind !== 'audio') node.caption = caption;
+    if (kind === 'document') node.filename = fileName || 'arquivo';
+    const data = await graph(channel, `${phoneNumberId}/messages`, {
+      method: 'POST',
+      body: { messaging_product: 'whatsapp', recipient_type: 'individual', to: jidDigits(to), type: kind, [kind]: node },
+    });
+    return { externalId: messageId(data) };
+  },
+
+  async sendTemplate(channel, to, { name, language, params = [] }) {
+    const { phoneNumberId } = creds(channel);
+    const template = { name, language: { code: language } };
+    if (params.length) {
+      template.components = [{ type: 'body', parameters: params.map((p) => ({ type: 'text', text: String(p) })) }];
+    }
+    const data = await graph(channel, `${phoneNumberId}/messages`, {
+      method: 'POST',
+      body: { messaging_product: 'whatsapp', to: jidDigits(to), type: 'template', template },
+    });
+    return { externalId: messageId(data) };
+  },
+
+  // A Meta nao tem consulta de numero: envia direto. Quem nao tem WhatsApp volta como falha no status da mensagem.
+  async resolveRecipient(_channel, phone) {
+    return `${phone}@s.whatsapp.net`;
+  },
+
+  // Baixa a midia que o cliente enviou: 1) pede a URL; 2) baixa com o token.
+  async downloadMedia(channel, mediaId) {
+    const { token } = creds(channel);
+    const info = await graph(channel, String(mediaId));
+    const res = await fetch(info.url, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(60000) });
+    if (!res.ok) throw new Error(`Meta: nao foi possivel baixar a midia (${res.status})`);
+    return { buffer: Buffer.from(await res.arrayBuffer()), mime: info.mime_type };
+  },
+
+  // ---------- administracao ----------
+
+  async testConnection(channel) {
+    const { phoneNumberId } = creds(channel);
+    return graph(channel, `${phoneNumberId}?fields=display_phone_number,verified_name,quality_rating,code_verification_status`);
+  },
+
+  // Assina o app nos eventos desta conta (necessario para receber mensagens no webhook)
+  async subscribeApp(channel) {
+    const { wabaId } = creds(channel);
+    if (!wabaId) throw Object.assign(new Error('informe o ID da conta do WhatsApp Business (WABA)'), { status: 400 });
+    return graph(channel, `${wabaId}/subscribed_apps`, { method: 'POST' });
+  },
+
+  // Cria um modelo na Meta (fica em analise). Devolve { id, status, category, name, language, body_text, ... }
+  async createTemplate(channel, { name, category, language, bodyText, footerText, examples = [] }) {
+    const { wabaId } = creds(channel);
+    if (!wabaId) throw Object.assign(new Error('informe o ID da conta do WhatsApp Business (WABA)'), { status: 400 });
+
+    const cleanName = sanitizeTemplateName(name);
+    if (cleanName.length < 2) throw Object.assign(new Error('informe um nome valido para o modelo (letras e numeros)'), { status: 400 });
+    const cat = String(category || '').toUpperCase();
+    if (!['MARKETING', 'UTILITY'].includes(cat)) throw Object.assign(new Error('categoria invalida (use MARKETING ou UTILITY)'), { status: 400 });
+    const lang = String(language || 'pt_BR').trim();
+    if (!/^[a-z]{2,3}(_[A-Z]{2})?$/.test(lang)) throw Object.assign(new Error('idioma invalido (ex.: pt_BR)'), { status: 400 });
+
+    const text = String(bodyText || '').trim();
+    if (!text) throw Object.assign(new Error('escreva o texto da mensagem'), { status: 400 });
+    if (text.length > 1024) throw Object.assign(new Error('o texto passou de 1024 caracteres'), { status: 400 });
+
+    // Variaveis {{1}}, {{2}}... precisam ser numericas e em sequencia (sem pular numero)
+    const found = [...text.matchAll(/\{\{\s*([^}]*?)\s*\}\}/g)].map((m) => m[1]);
+    if (found.some((p) => !/^\d+$/.test(p))) throw Object.assign(new Error('use so variaveis numericas: {{1}}, {{2}}...'), { status: 400 });
+    const vars = [...new Set(found.map(Number))].sort((a, b) => a - b);
+    if (vars.some((n, i) => n !== i + 1)) throw Object.assign(new Error('as variaveis precisam estar em sequencia: {{1}}, {{2}}, {{3}}...'), { status: 400 });
+
+    const body = { type: 'BODY', text };
+    if (vars.length) {
+      const ex = (Array.isArray(examples) ? examples : []).map((x) => String(x ?? '').trim());
+      if (ex.length !== vars.length || ex.some((x) => !x)) {
+        throw Object.assign(new Error(`informe um exemplo para cada variavel (o texto tem ${vars.length}, vieram ${ex.filter(Boolean).length})`), { status: 400 });
+      }
+      body.example = { body_text: [ex] }; // a Meta espera uma lista de listas
+    }
+    const components = [body];
+    const footer = String(footerText || '').trim();
+    if (footer) {
+      if (footer.length > 60) throw Object.assign(new Error('o rodape passou de 60 caracteres'), { status: 400 });
+      components.push({ type: 'FOOTER', text: footer });
+    }
+
+    const data = await graph(channel, `${wabaId}/message_templates`, {
+      method: 'POST',
+      body: { name: cleanName, category: cat, language: lang, components },
+    });
+    return {
+      id: data.id || null,
+      name: cleanName,
+      language: lang,
+      category: data.category || cat,
+      status: data.status || 'PENDING',
+      body_text: text,
+      params_count: vars.length,
+      components,
     };
-  }
+  },
 
-  let text = null;
-  if (msg.type === 'text') text = msg.text?.body;
-  else if (msg.type === 'interactive') text = msg.interactive?.button_reply?.title || msg.interactive?.list_reply?.title;
-  else if (msg.type === 'button') text = msg.button?.text;
-
-  if (text) return { ...base, type: 'text', body: text, caption: text, preview: text };
-  const label = msg.type === 'location' ? 'localizacao' : msg.type === 'contacts' ? 'contato' : msg.type || 'outro';
-  return { ...base, type: label, body: `[${label}]`, caption: null, preview: `[${label}]` };
-}
-
-const STATUS_MAP = { sent: 'sent', delivered: 'delivered', read: 'read', failed: 'failed' };
-
-async function handleStatus(channel, st) {
-  const status = STATUS_MAP[st.status];
-  if (!status || !st.id) return;
-  const error = status === 'failed' ? describeMetaError(st.errors?.[0] || {}) : null;
-  await updateMessageStatus(channel.id, st.id, status, error);
-}
-
-async function handleTemplateEvent(channel, value) {
-  const status = String(value.event || '').toUpperCase();
-  if (!value.message_template_name || !status) return;
-  await supabase
-    .from('message_templates')
-    .update({ status, synced_at: new Date().toISOString() })
-    .eq('channel_id', channel.id)
-    .eq('name', value.message_template_name)
-    .eq('language', value.message_template_language);
-}
-
-async function handleChange(channel, change) {
-  const value = change.value || {};
-  if (change.field === 'messages') {
-    for (const msg of value.messages || []) {
-      const m = translate(channel, value, msg);
-      if (m) await ingestMessage(channel, m);
+  // Exclui um modelo na Meta pelo nome (a Meta apaga todos os idiomas desse nome).
+  // Se ele ja nao existe la, considera como feito: so falta limpar o banco.
+  async deleteTemplate(channel, name) {
+    const { wabaId } = creds(channel);
+    if (!wabaId) throw Object.assign(new Error('informe o ID da conta do WhatsApp Business (WABA)'), { status: 400 });
+    try {
+      await graph(channel, `${wabaId}/message_templates?name=${encodeURIComponent(name)}`, { method: 'DELETE' });
+    } catch (e) {
+      if (e.code === 100 || /not found|does not exist/i.test(e.message)) return { ok: true };
+      throw e;
     }
-    for (const st of value.statuses || []) await handleStatus(channel, st);
-  } else if (change.field === 'message_template_status_update') {
-    await handleTemplateEvent(channel, value);
-  }
-}
+    return { ok: true };
+  },
 
-// ---------- Instagram Direct ----------
-
-const IG_MEDIA = { image: 'image', video: 'video', audio: 'audio', file: 'document' };
-const IG_DEFAULT_MIME = { image: 'image/jpeg', video: 'video/mp4', audio: 'audio/mp4', document: 'application/octet-stream' };
-
-// Um evento messaging[] pode virar varias mensagens (texto + cada anexo). Devolve uma lista para o ingestMessage.
-function translateInstagram(channel, ev) {
-  const msg = ev.message;
-  const igId = String(channel.config?.ig_business_id || '');
-  const senderId = String(ev.sender?.id || '');
-  if (!msg || msg.is_deleted || !senderId || senderId === igId) return [];
-
-  const base = {
-    jid: senderId, // conversa = ID do cliente no Instagram
-    phone: null,
-    instagramId: senderId,
-    pushName: null,
-    fromMe: false,
-    timestamp: new Date(Number(ev.timestamp) || Date.now()),
-    media: null,
-    enrichContact: () => instagramDriver.fetchProfile(channel, senderId),
-  };
-
-  const pieces = [];
-  const story = msg.reply_to?.story ? 'Respondeu ao seu story: ' : '';
-  if (msg.text) pieces.push({ type: 'text', body: story + msg.text, caption: msg.text, preview: story + msg.text });
-
-  for (const a of msg.attachments || []) {
-    const url = a?.payload?.url || null;
-    const kind = IG_MEDIA[a?.type];
-    if (kind && url) {
-      pieces.push({
-        type: kind,
-        body: null,
-        caption: null,
-        preview: previewFor(kind, null, null),
-        media: {
-          tooBig: false,
-          fetch: async () => {
-            const r = await instagramDriver.downloadMedia(channel, url);
-            return { buffer: r.buffer, mime: r.mime && r.mime !== 'application/octet-stream' ? r.mime : IG_DEFAULT_MIME[kind] };
-          },
-        },
-      });
-    } else if (a?.type === 'like_heart') {
-      pieces.push({ type: 'text', body: '❤️', caption: '❤️', preview: '❤️' });
-    } else if (a?.type === 'story_mention') {
-      const t = 'Mencionou você em um story' + (url ? `: ${url}` : '');
-      pieces.push({ type: 'text', body: t, caption: t, preview: 'Mencionou você em um story' });
-    } else if (['share', 'ig_reel', 'reel', 'ig_post'].includes(a?.type)) {
-      const t = 'Compartilhou uma publicação' + (url ? `: ${url}` : '');
-      pieces.push({ type: 'text', body: t, caption: t, preview: 'Compartilhou uma publicação' });
-    } else {
-      const label = a?.type || 'anexo';
-      pieces.push({ type: label, body: `[${label}]`, caption: null, preview: `[${label}]` });
+  async listTemplates(channel) {
+    const { token, wabaId } = creds(channel);
+    if (!wabaId) throw Object.assign(new Error('informe o ID da conta do WhatsApp Business (WABA)'), { status: 400 });
+    const out = [];
+    let data = await graph(channel, `${wabaId}/message_templates?limit=100&fields=name,language,status,category,components,parameter_format`);
+    for (let page = 0; page < 20; page++) {
+      out.push(...(data.data || []));
+      const next = data.paging?.next;
+      if (!next) break;
+      data = await parse(await fetch(next, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(25000) }));
     }
-  }
-  if (!pieces.length) {
-    const t = msg.is_unsupported ? 'Mensagem não suportada pela API do Instagram' : '[mensagem vazia]';
-    pieces.push({ type: 'text', body: t, caption: null, preview: t });
-  }
-  // ID da Meta (mid) e unico por mensagem; anexos extras ganham sufixo para nao colidir
-  return pieces.map((p, i) => ({ ...base, ...p, externalId: i === 0 ? msg.mid : `${msg.mid}#${i}` }));
-}
-
-async function handleInstagramEvent(channel, ev) {
-  const msg = ev.message;
-  if (msg) {
-    // Eco = mensagem que nos mesmos enviamos. O painel ja gravou; so garante o status "enviada" e nao cria duplicada.
-    if (msg.is_echo) {
-      if (msg.mid) await updateMessageStatus(channel.id, msg.mid, 'sent');
-      return;
-    }
-    for (const m of translateInstagram(channel, ev)) await ingestMessage(channel, m);
-    return;
-  }
-  // cliente leu as mensagens ate esta (mid)
-  if (ev.read?.mid) await updateMessageStatus(channel.id, ev.read.mid, 'read');
-}
-
-async function handleInstagram(req, res) {
-  const jobs = [];
-  const valid = new Map(); // ig_business_id -> assinatura confere?
-  let rejected = 0;
-
-  for (const entry of req.body.entry || []) {
-    const igId = String(entry.id || '');
-    if (!igId || !Array.isArray(entry.messaging)) continue;
-    const channel = await channelByInstagramId(igId);
-    if (!channel) continue; // conta que nao e nossa: ignora
-
-    if (!valid.has(igId)) {
-      let secret = '';
-      try {
-        secret = decryptSecret(channel.config?.app_secret_enc);
-      } catch (e) {
-        console.error('App Secret do Instagram ilegivel:', e.message);
-      }
-      valid.set(igId, validSignature(req.rawBody, req.get('x-hub-signature-256'), secret));
-    }
-    if (!valid.get(igId)) { rejected++; continue; }
-    for (const ev of entry.messaging) jobs.push({ channel, ev });
-  }
-
-  if (!jobs.length && rejected) return res.sendStatus(401);
-  res.sendStatus(200); // responde rapido; processa em seguida
-  // em ordem: duas mensagens seguidas do mesmo cliente nao disputam a criacao do contato/conversa
-  (async () => {
-    for (const { channel, ev } of jobs) {
-      await handleInstagramEvent(channel, ev).catch((e) => console.error('Erro no webhook do Instagram:', e));
-    }
-  })();
-}
-
-// ---------- recebimento ----------
-
-router.post('/', async (req, res) => {
-  try {
-    if (req.body?.object === 'instagram') return await handleInstagram(req, res);
-    if (req.body?.object !== 'whatsapp_business_account') return res.sendStatus(404);
-
-    const jobs = [];
-    const secrets = new Map(); // phone_number_id -> canal valido
-    let rejected = 0;
-
-    for (const entry of req.body.entry || []) {
-      for (const change of entry.changes || []) {
-        const pnid = change.value?.metadata?.phone_number_id;
-        if (!pnid) continue;
-        const channel = await channelByPhoneId(pnid);
-        if (!channel) continue; // numero que nao e nosso: ignora
-
-        if (!secrets.has(pnid)) {
-          let secret = '';
-          try {
-            secret = decryptSecret(channel.config?.app_secret_enc);
-          } catch (e) {
-            console.error('App Secret ilegivel:', e.message);
-          }
-          secrets.set(pnid, validSignature(req.rawBody, req.get('x-hub-signature-256'), secret));
-        }
-        if (!secrets.get(pnid)) { rejected++; continue; }
-        jobs.push({ channel, change });
-      }
-    }
-
-    if (!jobs.length && rejected) return res.sendStatus(401);
-    res.sendStatus(200); // responde rapido; processa em seguida
-
-    for (const { channel, change } of jobs) {
-      handleChange(channel, change).catch((e) => console.error('Erro no webhook da Meta:', e));
-    }
-  } catch (e) {
-    console.error('Webhook da Meta:', e.message);
-    if (!res.headersSent) res.sendStatus(500);
-  }
-});
-
-export default router;
+    return out;
+  },
+};
