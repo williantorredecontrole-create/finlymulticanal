@@ -43,6 +43,7 @@ app.get('/login', (_req, res) => res.sendFile(path.join(here, '..', 'public', 'l
 app.get('/conexoes', (_req, res) => res.sendFile(path.join(here, '..', 'public', 'conexoes.html')));
 app.get('/equipes', (_req, res) => res.sendFile(path.join(here, '..', 'public', 'equipes.html')));
 app.get('/campanhas', (_req, res) => res.sendFile(path.join(here, '..', 'public', 'campanhas.html')));
+app.get('/modelos', (_req, res) => res.sendFile(pub('modelos.html')));
 app.use('/webhook/meta', metaWebhook);
 app.use('/webhook', webhook);
 app.use('/auth', authRoutes);
