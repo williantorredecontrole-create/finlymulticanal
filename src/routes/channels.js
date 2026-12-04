@@ -573,6 +573,32 @@ router.post('/channels/:id/templates', requireAdmin, async (req, res) => {
   }
 });
 
+// Exclui o modelo na Meta e no banco. Se ele ja nao existir na Meta, so remove do banco.
+router.post('/channels/:id/templates/:templateId/delete', requireAdmin, async (req, res) => {
+  try {
+    const channel = await requireMeta(req, res);
+    if (!channel) return;
+    const { data: tpl, error: e1 } = await supabase
+      .from('message_templates')
+      .select('id,name')
+      .eq('id', req.params.templateId)
+      .eq('channel_id', channel.id)
+      .maybeSingle();
+    if (e1) throw e1;
+    if (!tpl) return res.status(404).json({ error: 'modelo nao encontrado' });
+    try {
+      await metaDriver.deleteTemplate(channel, tpl.name);
+    } catch (e) {
+      return fail(res, e, e.status === 400 ? 400 : 502);
+    }
+    const { error: e2 } = await supabase.from('message_templates').delete().eq('id', tpl.id);
+    if (e2) throw e2;
+    res.json({ ok: true });
+  } catch (e) {
+    fail(res, e);
+  }
+});
+
 // Atendentes veem so os modelos aprovados que o Finly sabe enviar; administrador pode ver todos (?all=1)
 router.get('/channels/:id/templates', async (req, res) => {
   try {
