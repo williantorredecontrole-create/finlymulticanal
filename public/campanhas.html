@@ -5,13 +5,94 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title>WConecta - Campanhas</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23059669'/%3E%3Cpath d='M7 10l4.5 12L16 13l4.5 9L25 10' fill='none' stroke='%23fff' stroke-width='2.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23059669'/%3E%3Cpath d='M7 10l4.5 12L16 13l4.5 9L25 10' fill='none' stroke='%23fff' stroke-width='2.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
 <script>try{var t=localStorage.getItem('finly_theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
 <link rel="stylesheet" href="/assets/app.css">
-<style>.chip.tg{color:#229ed9;background:rgba(34,158,217,.14);border-color:rgba(34,158,217,.35)}</style>
+<style>
+:root{--cx-line:color-mix(in srgb,currentColor 13%,transparent);--cx-soft:color-mix(in srgb,currentColor 5%,transparent);--cx-mute:color-mix(in srgb,currentColor 62%,transparent);--cx-brand:#059669}
+.chip.tg{color:#229ed9;background:rgba(34,158,217,.14);border-color:rgba(34,158,217,.35)}
+.cx-card{border:1px solid var(--cx-line);border-radius:14px;background:var(--cx-soft)}
+.cx-pad{padding:18px 20px}
+.cx-pad h3{margin:0 0 12px;font-size:15.5px}
+.cx-scroll{overflow-x:auto}
+.cx-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:6px 0 14px}
+.cx-search{position:relative;flex:1 1 260px;min-width:200px}
+.cx-search .ic{position:absolute;left:11px;top:50%;transform:translateY(-50%);width:16px;height:16px;opacity:.55;pointer-events:none}
+.cx-search input{width:100%;padding-left:34px;box-sizing:border-box}
+.cx-table{width:100%;border-collapse:collapse;font-size:14px;min-width:720px}
+.cx-table th{text-align:left;font-size:11.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--cx-mute);padding:12px 14px;border-bottom:1px solid var(--cx-line);white-space:nowrap}
+.cx-table td{padding:11px 14px;border-bottom:1px solid var(--cx-line);vertical-align:middle}
+.cx-table tr:last-child td{border-bottom:0}
+.cx-table tbody tr:hover{background:var(--cx-soft)}
+.cx-table b{font-weight:600}
+.cx-mute{color:var(--cx-mute)}
+.cx-num{font-variant-numeric:tabular-nums}
+.cx-empty{padding:34px 16px}
+.cx-split{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
+.cx-form{display:flex;flex-direction:column;gap:16px;min-width:0}
+.cx-preview{position:sticky;top:16px}
+.cx-preview>small{display:block;text-align:center;margin-top:10px;color:var(--cx-mute)}
+.cx-g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 14px}
+.cx-days{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 12px}
+.cx-day input{position:absolute;opacity:0;pointer-events:none}
+.cx-day span{display:inline-block;min-width:44px;text-align:center;padding:8px 10px;border-radius:10px;border:1px solid var(--cx-line);font-weight:600;font-size:13px;cursor:pointer;user-select:none}
+.cx-day input:checked+span{background:rgba(5,150,105,.14);border-color:var(--cx-brand);color:var(--cx-brand)}
+.cx-day input:focus-visible+span{outline:2px solid var(--cx-brand);outline-offset:2px}
+.cx-aud-sum{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 14px;border-radius:12px;border:1px dashed var(--cx-line)}
+.cx-aud-sum .grow{flex:1;min-width:160px}
+.cx-foot{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;align-items:center}
+.cx-foot .grow{flex:1}
+/* celular */
+.ph{width:300px;max-width:100%;margin:0 auto;border-radius:38px;padding:10px;background:#15171a;box-shadow:0 22px 50px rgba(0,0,0,.3)}
+.ph-scr{border-radius:29px;overflow:hidden;background:#e5ddd5;min-height:460px;display:flex;flex-direction:column;color:#111}
+.ph-top{background:#075e54;color:#fff;padding:12px 14px;display:flex;gap:10px;align-items:center}
+.ph-top b{display:block;font-size:14px}.ph-top small{opacity:.8;font-size:11.5px}
+.ph-av{width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.22);display:grid;place-items:center;font-weight:700;font-size:13px}
+.ph.tg .ph-top{background:#2b5278}.ph.tg .ph-scr{background:#c9d8e6}
+.ph-body{flex:1;padding:16px 10px;display:flex;flex-direction:column;gap:6px}
+.bub{align-self:flex-start;max-width:90%;background:#fff;border-radius:12px 12px 12px 3px;padding:8px 10px 6px;font-size:13.5px;line-height:1.4;box-shadow:0 1px 1px rgba(0,0,0,.12);white-space:pre-wrap;word-break:break-word}
+.bub .att{display:flex;align-items:center;gap:6px;background:#f0f2f5;border-radius:8px;padding:8px 10px;margin-bottom:6px;font-size:12.5px;color:#444}
+.bub .att .ic{width:16px;height:16px}
+.bub .tm{display:block;text-align:right;font-size:10.5px;color:#667781;margin-top:3px}
+.bub.empty{color:#8a949a;font-style:italic}
+.ph-tag{align-self:center;font-size:10.5px;background:rgba(255,255,255,.7);padding:3px 9px;border-radius:8px;color:#54656f}
+/* opcoes do publico */
+.cx-opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:14px 0}
+.cx-opt{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:14px;border-radius:14px;border:1.5px solid var(--cx-line);background:var(--cx-soft);color:inherit;cursor:pointer;font:inherit;height:auto}
+.cx-opt .ic{width:20px;height:20px;color:var(--cx-brand)}
+.cx-opt b{font-size:14px}.cx-opt small{color:var(--cx-mute);font-weight:400;line-height:1.3}
+.cx-opt.on{border-color:var(--cx-brand);background:rgba(5,150,105,.1)}
+.cx-pane{margin-top:6px}
+/* relatorio */
+.cx-alert{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:14px;margin-bottom:16px;border:1px solid rgba(217,119,6,.5);background:rgba(245,158,11,.14);color:inherit}
+.cx-alert>.ic{width:22px;height:22px;color:#d97706;flex:none;margin-top:1px}
+.cx-alert b{display:block;margin-bottom:2px}
+.cx-alert p{margin:2px 0 0;font-size:13.5px}
+.cx-grid2{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px;margin-bottom:16px}
+.cx-grid2.fun{grid-template-columns:minmax(0,1fr) 260px}
+.cx-dl{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;margin:0;font-size:13.5px}
+.cx-dl dt{color:var(--cx-mute)}.cx-dl dd{margin:0;font-weight:500;min-width:0;overflow-wrap:anywhere}
+.cx-aud{display:flex;flex-wrap:wrap;gap:6px;max-height:210px;overflow:auto}
+.cx-aud span{font-size:12.5px;padding:4px 9px;border-radius:999px;border:1px solid var(--cx-line);background:var(--cx-soft)}
+.fn-row{display:grid;grid-template-columns:96px 1fr 120px;align-items:center;gap:12px;margin-bottom:12px;font-size:13.5px}
+.fn-row>span:first-child{font-weight:600}
+.fn-bar{height:22px;border-radius:8px;background:color-mix(in srgb,currentColor 9%,transparent);overflow:hidden}
+.fn-bar i{display:block;height:100%;border-radius:8px;min-width:2px;transition:width .5s ease}
+.fn-val{text-align:right;font-variant-numeric:tabular-nums}.fn-val small{color:var(--cx-mute)}
+.fn-mini{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.ring-w{position:relative;width:160px;height:160px;margin:6px auto 12px}
+.ring{position:absolute;inset:0;border-radius:50%;background:conic-gradient(var(--cx-brand) calc(var(--p,0)*1%),color-mix(in srgb,currentColor 12%,transparent) 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 15px),#000 calc(100% - 14px));mask:radial-gradient(farthest-side,transparent calc(100% - 15px),#000 calc(100% - 14px))}
+.ring-n{position:absolute;inset:0;display:grid;place-items:center;font-size:30px;font-weight:800;font-family:'Plus Jakarta Sans',Inter,sans-serif}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--cx-brand);font-weight:600;margin-left:8px}
+.live i{width:8px;height:8px;border-radius:50%;background:var(--cx-brand);animation:cxp 1.4s infinite}
+@keyframes cxp{50%{opacity:.25}}
+@media (max-width:1000px){.cx-split{grid-template-columns:1fr}.cx-preview{position:static}.cx-grid2,.cx-grid2.fun{grid-template-columns:1fr}}
+@media (max-width:820px){.fn-row{grid-template-columns:78px 1fr 92px}.cx-bar>*{flex:1 1 100%}}
+@media (prefers-reduced-motion:reduce){.live i{animation:none}.fn-bar i{transition:none}}
+</style>
 </head>
 <body>
 
@@ -48,142 +129,236 @@
 
   <div id="views">
     <main class="page" id="panel" hidden>
-      <div class="page-inner">
 
+      <!-- ============ VISÃO 1: LISTA ============ -->
+      <div class="page-inner" id="vList">
         <div class="page-head">
           <div class="titles">
             <span class="crumb" data-ic-wrap="megaphone">Gestão de disparos</span>
             <h1>Campanhas</h1>
-            <p>Importe os contatos, escreva a mensagem e acompanhe os envios. Só recebe quem autorizou.</p>
+            <p>Crie disparos, acompanhe os envios em tempo real e veja quem respondeu. Só recebe quem autorizou.</p>
           </div>
           <div class="head-actions">
             <button class="ghost" id="btnReload" type="button"><span data-ic="refresh"></span>Atualizar</button>
-            <button id="btnOpenImport" type="button"><span data-ic="upload"></span>Importar contatos</button>
             <button class="primary" id="btnNewCamp" type="button"><span data-ic="plus"></span>Nova campanha</button>
           </div>
         </div>
-
-        <div class="stat-row">
-          <div class="stat-card"><span class="si" data-ic-wrap="users"></span><div><b id="sTotal">-</b><span>Contatos</span></div></div>
-          <div class="stat-card"><span class="si" data-ic-wrap="user-check"></span><div><b id="sOpt">-</b><span>Com opt-in</span></div></div>
-          <div class="stat-card"><span class="si" data-ic-wrap="ban"></span><div><b id="sOut">-</b><span>Descadastrados</span></div></div>
-          <div class="stat-card"><span class="si" data-ic-wrap="send"></span><div><b id="sRun">-</b><span>Rodando agora</span></div></div>
+        <div class="cx-bar">
+          <div class="cx-search"><span data-ic="search"></span><input id="lq" type="search" placeholder="Buscar campanha por nome" aria-label="Buscar campanha" autocomplete="off"></div>
+          <select id="lst" aria-label="Filtrar por status">
+            <option value="">Todos os status</option>
+            <option value="draft">Rascunho</option><option value="scheduled">Agendada</option><option value="running">Rodando</option>
+            <option value="paused">Pausada</option><option value="done">Concluída</option><option value="canceled">Cancelada</option>
+          </select>
         </div>
-
-        <div class="panel-head" style="margin:6px 0 14px">
-          <h2 style="font-size:17px">Acompanhamento</h2>
-          <div class="tabs" id="campFilter" style="min-width:320px">
-            <button data-s="all" class="on">Todas <i class="count" id="kAll"></i></button>
-            <button data-s="running">Rodando <i class="count" id="kRun"></i></button>
-            <button data-s="paused">Pausadas <i class="count" id="kPau"></i></button>
-            <button data-s="done">Concluídas <i class="count" id="kDone"></i></button>
-          </div>
+        <div class="err" id="listErr"></div>
+        <div class="cx-card cx-scroll">
+          <table class="cx-table">
+            <thead><tr><th>Nome</th><th>Data de disparo</th><th style="text-align:right">Destinatários</th><th>Canal</th><th>Status</th><th></th></tr></thead>
+            <tbody id="lrows"></tbody>
+          </table>
+          <div id="lempty" class="cx-empty" hidden></div>
         </div>
-        <div id="camps" class="camp-grid"></div>
-
       </div>
+
+      <!-- ============ VISÃO 2: CONFIGURAÇÃO ============ -->
+      <div class="page-inner" id="vForm" hidden>
+        <div class="page-head">
+          <div class="titles">
+            <span class="crumb" data-ic-wrap="megaphone">Nova campanha</span>
+            <h1>Configurar campanha</h1>
+            <p>Defina a mensagem, o público e a cadência. O celular ao lado mostra como o contato vai receber.</p>
+          </div>
+          <div class="head-actions"><button class="ghost" id="fBack" type="button"><span data-ic="arrow-left"></span>Voltar</button></div>
+        </div>
+
+        <div class="cx-split">
+          <div class="cx-form">
+            <section class="cx-card cx-pad">
+              <h3>Identificação e canal</h3>
+              <label class="field">Nome <input id="fName" type="text" placeholder="Ex.: Cobrança de novembro" maxlength="120"></label>
+              <div class="cx-g2">
+                <label class="field">Canal <select id="fKind"></select></label>
+                <label class="field">Número / conexão <select id="fChannel"></select></label>
+              </div>
+              <p class="hint" id="fChanHint"></p>
+            </section>
+
+            <section class="cx-card cx-pad">
+              <h3>Mensagem</h3>
+              <div id="boxFree">
+                <label class="field">Texto
+                  <textarea id="fMsg" rows="5" placeholder="{Olá|Oi} {nome}, tudo bem? ..."></textarea>
+                </label>
+                <p class="hint">Use {nome} para o primeiro nome e {Olá|Oi|Bom dia} para variar o texto: um é sorteado a cada envio.</p>
+                <label class="field">Anexo (opcional): imagem, vídeo ou PDF, até 20 MB
+                  <div class="drop"><span data-ic="paperclip"></span><input id="fFile" type="file" accept="image/*,video/*,application/pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx"></div>
+                </label>
+                <p class="hint">Com anexo, o texto vira a legenda. Use esperas maiores (20 a 60 s).</p>
+              </div>
+              <div id="boxTpl" hidden>
+                <label class="field">Modelo aprovado pela Meta <select id="fTpl"></select></label>
+                <div id="fTplVars"></div>
+                <p class="hint">No WhatsApp Oficial, campanhas usam modelos aprovados pela Meta. Anexos entram como parte do modelo.</p>
+              </div>
+            </section>
+
+            <section class="cx-card cx-pad">
+              <h3>Público</h3>
+              <div class="cx-aud-sum">
+                <div class="grow"><b id="audSumT">Nenhum público definido</b><div class="hint" id="audSumS">Escolha por etiqueta, lista de números, planilha ou todos os contatos.</div></div>
+                <button type="button" id="btnAud"><span data-ic="users"></span>Definir público</button>
+              </div>
+            </section>
+
+            <section class="cx-card cx-pad">
+              <h3>Respostas e inteligência</h3>
+              <label class="field">Equipe que recebe as respostas
+                <select id="fTeam"><option value="">Fila geral (sem equipe)</option></select>
+              </label>
+              <label class="switch" style="margin:4px 0 12px"><input id="fBot" type="checkbox">Habilitar chatbot/IA quando o contato responder</label>
+              <label class="field" id="boxGuard">Proteção de qualidade Meta
+                <select id="fGuard">
+                  <option value="medium">Pausar se a qualidade cair para Média</option>
+                  <option value="low">Pausar somente se cair para Baixa</option>
+                  <option value="off">Desativado</option>
+                </select>
+              </label>
+            </section>
+
+            <section class="cx-card cx-pad">
+              <h3>Quando enviar</h3>
+              <div class="cx-g2">
+                <label class="field">Início
+                  <select id="fWhen"><option value="now">Agora (ao criar e iniciar)</option><option value="schedule">Agendar data e hora</option></select>
+                </label>
+                <label class="field" id="boxSched" hidden>Data e hora do disparo <input id="fSched" type="datetime-local"></label>
+                <label class="field">Data limite (opcional) <input id="fExp" type="datetime-local"></label>
+              </div>
+              <div class="cx-g2">
+                <label class="field">Espera mínima (s) <input id="fMin" type="number" value="15" min="3"></label>
+                <label class="field">Espera máxima (s) <input id="fMax" type="number" value="45" min="3"></label>
+                <label class="field">Limite por dia <input id="fDaily" type="number" value="150" min="1"></label>
+              </div>
+              <p class="hint" style="margin-top:0">O intervalo entre cada envio é sorteado entre a espera mínima e a máxima. Esperas maiores reduzem o risco de bloqueio.</p>
+              <div class="field" style="margin-bottom:0">Dias da semana</div>
+              <div class="cx-days" id="fDays" role="group" aria-label="Dias da semana"></div>
+              <div class="cx-g2">
+                <label class="field">Enviar a partir das (h) <input id="fWs" type="number" value="8" min="0" max="23"></label>
+                <label class="field">até as (h) <input id="fWe" type="number" value="20" min="1" max="24"></label>
+              </div>
+              <p class="hint" style="margin-top:0">Horário de Brasília.</p>
+            </section>
+
+            <div class="err form-err" id="fErr"></div>
+            <div class="cx-foot">
+              <span class="grow" id="fOut"></span>
+              <button type="button" id="fCancel">Cancelar</button>
+              <button type="button" id="fDraft"><span data-ic="file-text"></span>Salvar rascunho</button>
+              <button type="button" class="primary" id="fGo"><span data-ic="send"></span><span id="fGoT">Criar e iniciar</span></button>
+            </div>
+          </div>
+
+          <aside class="cx-preview" aria-label="Preview no celular">
+            <div class="ph" id="ph">
+              <div class="ph-scr">
+                <div class="ph-top"><div class="ph-av">M</div><div><b>Maria Silva</b><small id="phSub">WhatsApp</small></div></div>
+                <div class="ph-body" id="phBody"></div>
+              </div>
+            </div>
+            <small>Preview com contato de exemplo</small>
+          </aside>
+        </div>
+      </div>
+
+      <!-- ============ VISÃO 3: RELATÓRIO ============ -->
+      <div class="page-inner" id="vReport" hidden>
+        <div class="cx-alert" id="pauseBanner" role="alert" hidden>
+          <span data-ic="alert"></span>
+          <div><b>Campanha pausada automaticamente</b><p id="pauseWhy"></p><p>A qualidade do número na Meta caiu e o disparo foi interrompido para proteger sua conta. Revise a mensagem e a base de contatos antes de retomar.</p></div>
+        </div>
+        <div class="page-head">
+          <div class="titles">
+            <span class="crumb" data-ic-wrap="megaphone">Relatório da campanha<span class="live" id="live" hidden><i></i>Ao vivo</span></span>
+            <h1 id="rpName">Carregando...</h1>
+            <p id="rpSub"></p>
+          </div>
+          <div class="head-actions" id="rpActions"></div>
+        </div>
+
+        <div class="cx-grid2">
+          <section class="cx-card cx-pad"><h3>Detalhes</h3><dl class="cx-dl" id="rpDetails"></dl></section>
+          <section class="cx-card cx-pad"><h3>Público da campanha</h3><div class="cx-aud" id="rpAud"></div><p class="hint" id="rpAudMore"></p></section>
+        </div>
+
+        <div class="cx-grid2 fun">
+          <section class="cx-card cx-pad"><h3>Funil de conversão</h3><div id="funnel"></div><div class="fn-mini" id="funMini"></div></section>
+          <aside class="cx-card cx-pad" style="text-align:center"><h3>% de Engajamento</h3>
+            <div class="ring-w"><div class="ring" id="ring"></div><div class="ring-n" id="ringN">0%</div></div>
+            <small class="cx-mute">Contatos que interagiram sobre o total de destinatários</small>
+          </aside>
+        </div>
+
+        <section>
+          <div class="panel-head" style="margin:6px 0 12px"><h2 style="font-size:17px">Disparos</h2><span class="hint" id="rcCount"></span></div>
+          <div class="cx-bar">
+            <div class="cx-search"><span data-ic="search"></span><input id="rq" type="search" placeholder="Buscar por nome ou telefone" aria-label="Buscar disparos" autocomplete="off"></div>
+            <select id="rst" aria-label="Filtrar por status">
+              <option value="">Todos</option><option value="queued">Na fila</option><option value="sent">Enviada</option><option value="delivered">Entregue</option>
+              <option value="read">Lida</option><option value="replied">Interagido</option><option value="failed">Falha</option>
+            </select>
+            <button type="button" id="btnCsv"><span data-ic="download"></span>Exportar CSV</button>
+          </div>
+          <div class="cx-card cx-scroll">
+            <table class="cx-table">
+              <thead><tr><th>Contato</th><th>Telefone / Chat ID</th><th>Status</th><th>Última atualização</th><th>Detalhe</th></tr></thead>
+              <tbody id="rrows"></tbody>
+            </table>
+            <div id="rempty" class="cx-empty" hidden></div>
+          </div>
+        </section>
+      </div>
+
     </main>
   </div>
 </div>
 
-<!-- Importar contatos -->
-<div id="modalImport" class="modal" hidden>
-  <div class="modal-box wide" role="dialog" aria-labelledby="impTitle">
+<!-- Definir público -->
+<div id="modalAud" class="modal" hidden>
+  <div class="modal-box wide" role="dialog" aria-labelledby="audTitle">
     <button type="button" class="modal-x" data-close aria-label="Fechar" title="Fechar"><span data-ic="x"></span></button>
-    <div class="modal-ic"><span data-ic="upload"></span></div>
-    <h2 id="impTitle">Importar contatos</h2>
-    <p class="hint" id="summary">Carregando...</p>
-    <label class="field">Canal (opcional)
-      <select id="impChannel"><option value="">Automático</option></select>
-    </label>
-    <label class="field">Cole um contato por linha (nome;telefone ou nome;chat_id do Telegram) ou carregue uma planilha CSV
-      <textarea id="paste" rows="5" placeholder="Maria Silva;62999999999&#10;João;(61) 98888-7777&#10;Ana;123456789@telegram"></textarea>
-    </label>
-    <p class="hint">WhatsApp: telefone com DDD. Telegram: escolha o canal Telegram e use o chat_id numérico (123456789), ou escreva 123456789@telegram.</p>
-    <div class="drop"><span data-ic="file-text"></span><input id="file" type="file" accept=".csv,.txt,text/csv,text/plain" aria-label="Planilha CSV"></div>
-    <label class="field">Etiqueta para este grupo (opcional)
-      <input id="impTag" type="text" placeholder="ex.: cobranca-novembro">
-    </label>
-    <label class="check"><input id="impOpt" type="checkbox"><span>Confirmo que estes contatos autorizaram receber mensagens (opt-in)</span></label>
-    <p class="hint" style="margin-top:10px">Contatos sem opt-in ficam salvos, mas nunca recebem campanhas. Quem responder SAIR ou PARAR é removido automaticamente.</p>
+    <div class="modal-ic"><span data-ic="users"></span></div>
+    <h2 id="audTitle">Definir público</h2>
+    <p class="hint">Escolha como montar a lista de destinatários. Só recebe quem autorizou (opt-in).</p>
+    <div class="cx-opts" id="audOpts" role="radiogroup" aria-label="Tipo de público">
+      <button type="button" class="cx-opt" data-m="tag" role="radio"><span data-ic="tag"></span><b>Filtro por contato</b><small>Todos os contatos de uma etiqueta (tag)</small></button>
+      <button type="button" class="cx-opt" data-m="list" role="radio"><span data-ic="list"></span><b>Lista de números</b><small>Cole os números e veja os nomes já cadastrados</small></button>
+      <button type="button" class="cx-opt" data-m="csv" role="radio"><span data-ic="file-text"></span><b>Importar planilha (CSV)</b><small>Suba um arquivo com nome e telefone</small></button>
+      <button type="button" class="cx-opt" data-m="all" role="radio"><span data-ic="users"></span><b>Todos os contatos</b><small>Toda a base com opt-in</small></button>
+    </div>
+    <div class="cx-pane" data-p="tag" hidden>
+      <label class="field">Etiqueta <select id="audTag"></select></label>
+      <p class="hint" id="audTagInfo"></p>
+    </div>
+    <div class="cx-pane" data-p="list" hidden>
+      <label class="field">Cole um número por linha (pode incluir o nome: nome;telefone)
+        <textarea id="audList" rows="6" placeholder="62999999999&#10;(61) 98888-7777&#10;Maria Silva;62977776666"></textarea>
+      </label>
+      <p class="hint" id="audListOut"></p>
+    </div>
+    <div class="cx-pane" data-p="csv" hidden>
+      <label class="field">Planilha CSV ou TXT
+        <div class="drop"><span data-ic="file-text"></span><input id="audFile" type="file" accept=".csv,.txt,text/csv,text/plain"></div>
+      </label>
+      <p class="hint" id="audCsvOut"></p>
+    </div>
+    <div class="cx-pane" data-p="all" hidden><p class="hint" id="audAllInfo"></p></div>
+    <label class="check" id="audOptBox" hidden><input id="audOpt" type="checkbox"><span>Confirmo que estes números autorizaram receber mensagens (opt-in)</span></label>
+    <p class="hint" id="audOptHint" hidden>Sem a confirmação, só recebem os números que já têm opt-in na base.</p>
+    <div class="err form-err" id="audErr"></div>
     <div class="row end">
-      <span id="impOut" style="margin-right:auto"></span>
-      <button type="button" data-close>Fechar</button>
-      <button class="primary" id="btnImport" type="button"><span data-ic="upload"></span>Importar contatos</button>
-    </div>
-  </div>
-</div>
-
-<!-- Nova campanha (3 etapas) -->
-<div id="modalCreate" class="modal" hidden>
-  <div class="modal-box wide" role="dialog" aria-labelledby="newTitle">
-    <button type="button" class="modal-x" data-close aria-label="Fechar" title="Fechar"><span data-ic="x"></span></button>
-    <div class="modal-ic"><span data-ic="megaphone"></span></div>
-    <h2 id="newTitle">Nova campanha</h2>
-    <p class="hint">Três passos rápidos. A campanha só começa a enviar quando você clicar em Iniciar.</p>
-
-    <div class="stepper" id="stepper">
-      <div class="st on" data-st="1"><span class="n">1</span><span>Mensagem</span></div>
-      <div class="st" data-st="2"><span class="n">2</span><span>Cadência</span></div>
-      <div class="st" data-st="3"><span class="n">3</span><span>Público e revisão</span></div>
-    </div>
-
-    <div class="step-pane" data-pane="1">
-      <label class="field">Nome <input id="cName" type="text" placeholder="Ex.: Cobrança de novembro"></label>
-      <label class="field">Enviar por
-        <select id="cChannel"></select>
-      </label>
-      <p class="hint" id="cChanHint"></p>
-      <div id="boxFree">
-        <label class="field">Mensagem
-          <textarea id="cMsg" rows="5" placeholder="{Olá|Oi} {nome}, tudo bem? ..."></textarea>
-        </label>
-        <p class="hint">Use {nome} para o primeiro nome e {Olá|Oi|Bom dia} para variar o texto: um é sorteado a cada envio.</p>
-        <label class="field">Anexo (opcional): imagem, vídeo ou PDF, até 20 MB
-          <div class="drop"><span data-ic="paperclip"></span><input id="cFile" type="file" accept="image/*,video/*,application/pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx"></div>
-        </label>
-        <p class="hint">Com anexo, o texto vira a legenda. Use esperas maiores (20 a 60 s).</p>
-      </div>
-      <div id="boxTpl" hidden>
-        <label class="field">Modelo aprovado pela Meta
-          <select id="cTpl"></select>
-        </label>
-        <div class="tpl-preview" id="cTplPreview" style="margin-top:8px"></div>
-        <div id="cTplVars"></div>
-        <p class="hint" id="cTplHint">No WhatsApp oficial, campanhas usam modelos aprovados pela Meta. Anexos entram como parte do modelo (ainda não suportado aqui).</p>
-      </div>
-    </div>
-
-    <div class="step-pane" data-pane="2" hidden>
-      <p class="hint" style="margin-top:14px">Esperas maiores entre os envios deixam o disparo mais natural e reduzem o risco de bloqueio do número.</p>
-      <div class="grid3" style="margin-top:6px">
-        <label class="field">Espera mínima (s) <input id="cMin" type="number" value="15" min="3"></label>
-        <label class="field">Espera máxima (s) <input id="cMax" type="number" value="45" min="3"></label>
-        <label class="field">Limite por dia <input id="cDaily" type="number" value="150" min="1"></label>
-      </div>
-      <div class="grid3">
-        <label class="field">Enviar a partir das (h) <input id="cWs" type="number" value="8" min="0" max="23"></label>
-        <label class="field">até as (h) <input id="cWe" type="number" value="20" min="1" max="24"></label>
-        <div class="hint" style="align-self:end;padding-bottom:9px">Horário de Brasília</div>
-      </div>
-    </div>
-
-    <div class="step-pane" data-pane="3" hidden>
-      <label class="field">Quem responder vai para
-        <select id="cTeam"><option value="">Fila geral (sem equipe)</option></select>
-      </label>
-      <label class="field">Só para a etiqueta (opcional) <input id="cTag" type="text" placeholder="ex.: cobranca-novembro"></label>
-      <dl class="review" id="review"></dl>
-      <p class="hint" style="margin-top:12px">Teste primeiro: importe só o seu número com a etiqueta "teste" e crie uma campanha para ela.</p>
-    </div>
-
-    <div class="err form-err" id="stepErr"></div>
-    <div class="step-foot">
-      <span id="cOut" class="grow"></span>
-      <button type="button" id="stepBack" hidden><span data-ic="arrow-left"></span>Voltar</button>
-      <button type="button" id="stepCancel" data-close>Cancelar</button>
-      <button type="button" class="primary" id="stepNext">Continuar<span data-ic="arrow-right"></span></button>
-      <button class="primary" id="btnCreate" type="button" hidden><span data-ic="check"></span>Criar campanha</button>
+      <button type="button" data-close>Cancelar</button>
+      <button type="button" class="primary" id="audOk"><span data-ic="check"></span>Usar este público</button>
     </div>
   </div>
 </div>
@@ -206,7 +381,13 @@
 <script src="/assets/rail.js"></script>
 <script>
 const $ = (id) => document.getElementById(id);
-const S = { access: localStorage.getItem('finly_a'), refresh: localStorage.getItem('finly_r'), me: null, teams: [] };
+const R = window.WConectaRail;
+const S = {
+  access: localStorage.getItem('finly_a'), refresh: localStorage.getItem('finly_r'), me: null,
+  teams: [], channels: [], templates: [], camps: [], view: 'list', summary: null,
+  aud: null, audMode: '', audTmp: null,
+  repId: null, rep: null, repQ: '', repStatus: '', repSeq: 0, listSeq: 0, lastUpd: 0,
+};
 
 function el(tag, text, cls) {
   const e = document.createElement(tag);
@@ -214,11 +395,24 @@ function el(tag, text, cls) {
   if (cls) e.className = cls;
   return e;
 }
-const R = window.FinlyRail;
 const icon = (id, cls) => R.icon(id, cls);
+function mkBtn(text, iconName, cls, fn) {
+  const b = el('button', undefined, cls); b.type = 'button';
+  if (iconName) b.append(icon(iconName));
+  if (text) b.append(document.createTextNode(text));
+  if (fn) b.onclick = fn;
+  return b;
+}
 document.querySelectorAll('[data-ic]').forEach((n) => { n.outerHTML = R.iconSvg(n.getAttribute('data-ic')); });
 document.querySelectorAll('[data-ic-wrap]').forEach((n) => n.insertAdjacentHTML('afterbegin', R.iconSvg(n.getAttribute('data-ic-wrap'))));
 document.querySelectorAll('[data-logo]').forEach((n) => n.insertAdjacentHTML('afterbegin', R.logo(30)));
+
+const fmtN = (n) => (typeof n === 'number' ? n.toLocaleString('pt-BR') : '-');
+function fmtDate(v) {
+  if (!v) return '-';
+  const d = new Date(v);
+  return isNaN(d) ? '-' : d.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+}
 
 let toastTimer;
 function toast(msg, kind) {
@@ -229,19 +423,18 @@ function toast(msg, kind) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { t.hidden = true; }, 5000);
 }
+function say(node, text, ok) { node.textContent = text; node.className = ok ? 'ok' : 'err'; }
 
 // ---------- janelas ----------
 function openModal(id) { $(id).hidden = false; }
 function closeModals() { document.querySelectorAll('.modal').forEach((m) => { m.hidden = true; }); }
-document.querySelectorAll('.modal').forEach((m) => m.addEventListener('mousedown', (e) => { if (e.target === m) m.hidden = true; }));
+document.querySelectorAll('.modal').forEach((m) => m.addEventListener('mousedown', (e) => { if (e.target === m && m.id !== 'modalConfirm') m.hidden = true; }));
 document.querySelectorAll('[data-close]').forEach((b) => { b.onclick = () => { b.closest('.modal').hidden = true; }; });
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
   const open = [...document.querySelectorAll('.modal')].filter((m) => !m.hidden);
   if (open.length) open[open.length - 1].hidden = true;
 });
-
-// Confirmacao em janela (no lugar do confirm() do navegador)
 function askConfirm(title, text, okLabel, danger = true) {
   return new Promise((resolve) => {
     $('cfTitle').textContent = title;
@@ -258,21 +451,6 @@ function askConfirm(title, text, okLabel, danger = true) {
     modal.hidden = false;
     $('cfOk').focus();
   });
-}
-
-function say(node, text, ok) {
-  node.textContent = text;
-  node.className = ok ? 'ok' : 'err';
-}
-
-// ---------- cor da equipe ----------
-const HUES = [190, 28, 268, 340, 142, 216, 48, 8];
-function hash(str) { let h = 0; for (const c of String(str)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; }
-const teamHue = (id) => HUES[hash(id) % HUES.length];
-function teamChip(id, name) {
-  const c = el('span', name, 'chip team tm');
-  c.style.setProperty('--h', String(teamHue(id)));
-  return c;
 }
 
 // ---------- sessao (a mesma do /inbox) ----------
@@ -293,33 +471,23 @@ function logout(msg) {
   localStorage.removeItem('finly_a'); localStorage.removeItem('finly_r');
   showLogin(msg);
 }
-
 let refreshing = null;
 function doRefresh() {
   if (!S.refresh) return Promise.resolve(false);
   if (!refreshing) {
-    refreshing = fetch('/auth/refresh', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ refresh_token: S.refresh }),
-    })
+    refreshing = fetch('/auth/refresh', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: S.refresh }) })
       .then(async (r) => { if (!r.ok) return false; saveTokens((await r.json()).session); return true; })
       .catch(() => false)
       .finally(() => { refreshing = null; });
   }
   return refreshing;
 }
-
-// fetch com o login do administrador (renova a sessao sozinho)
 async function authFetch(url, options = {}, retry = true) {
-  const res = await fetch(url, {
-    ...options,
-    headers: { ...(options.headers || {}), ...(S.access ? { Authorization: 'Bearer ' + S.access } : {}) },
-  });
+  const res = await fetch(url, { ...options, headers: { ...(options.headers || {}), ...(S.access ? { Authorization: 'Bearer ' + S.access } : {}) } });
   if (res.status === 401 && retry && (await doRefresh())) return authFetch(url, options, false);
   if (res.status === 401) { logout('Sessão expirada. Entre novamente.'); throw new Error('sessao expirada'); }
   return res;
 }
-
 async function api(path, options = {}) {
   const res = await authFetch('/api' + path, { ...options, headers: { 'Content-Type': 'application/json' } });
   const data = await res.json().catch(() => ({}));
@@ -327,10 +495,340 @@ async function api(path, options = {}) {
   if (!res.ok) throw new Error(data.error || 'erro ' + res.status);
   return data;
 }
+const post = (path, body) => api(path, { method: 'POST', body: JSON.stringify(body || {}) });
 
-// ---------- contatos ----------
+// ---------- rotulos ----------
+const STATUS = {
+  draft: ['Rascunho', ''], scheduled: ['Agendada', 'info'], running: ['Rodando', 'ok'],
+  paused: ['Pausada', 'warn'], done: ['Concluída', 'info'], canceled: ['Cancelada', 'bad'],
+};
+const statusPill = (s) => { const x = STATUS[s] || [s || '-', '']; return el('span', x[0], 'pill ' + x[1]); };
+const RSTAT = {
+  queued: ['Na fila', ''], sent: ['Enviada', 'info'], delivered: ['Entregue', 'info'], read: ['Lida', 'ok'],
+  replied: ['Interagido', 'ok'], failed: ['Falha', 'bad'], skipped: ['Ignorado', 'warn'],
+};
+const KINDS = [['meta_cloud', 'WhatsApp Oficial'], ['evolution_baileys', 'WhatsApp QR Code'], ['telegram', 'Telegram']];
+const kindLabel = (driver) => (KINDS.find((k) => k[0] === driver) || [0, driver || '-'])[1];
+const GUARD = { medium: 'Pausar se a qualidade cair para Média', low: 'Pausar somente se cair para Baixa', off: 'Desativado' };
+const DAYS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+const pick = (o, ...keys) => { for (const k of keys) if (o && o[k] !== undefined && o[k] !== null) return o[k]; return undefined; };
+
+// ---------- navegacao (hash) ----------
+function route() {
+  if (!S.me) return;
+  const h = location.hash;
+  let m;
+  if ((m = h.match(/^#relatorio\/([\w-]+)$/))) return showReport(m[1]);
+  if (h === '#nova') return showForm();
+  return showList();
+}
+window.addEventListener('hashchange', route);
+function show(view) {
+  S.view = view;
+  $('vList').hidden = view !== 'list';
+  $('vForm').hidden = view !== 'form';
+  $('vReport').hidden = view !== 'report';
+  window.scrollTo(0, 0);
+}
+
+// ============================================================
+// VISÃO 1 - LISTA
+// ============================================================
+function showList() { show('list'); S.repId = null; loadCamps(); }
+
+async function loadCamps() {
+  if (!S.me) return;
+  const seq = ++S.listSeq;
+  try {
+    const list = await api('/campaigns');
+    if (seq !== S.listSeq) return;
+    S.camps = Array.isArray(list) ? list : list.items || [];
+    $('listErr').textContent = '';
+    renderList();
+  } catch (e) { if (seq === S.listSeq) $('listErr').textContent = 'Erro ao carregar: ' + e.message; }
+}
+
+function renderList() {
+  const q = $('lq').value.trim().toLowerCase(), st = $('lst').value;
+  const rows = S.camps.filter((c) => (!st || c.status === st) && (!q || String(c.name || '').toLowerCase().includes(q)));
+  const body = $('lrows'); body.textContent = '';
+  const empty = $('lempty'); empty.textContent = ''; empty.hidden = rows.length > 0;
+  if (!rows.length) {
+    const box = el('div', undefined, 'empty-state');
+    const tile = el('div', undefined, 'es-ic'); tile.append(icon('megaphone'));
+    if (!S.camps.length) {
+      box.append(tile, el('h3', 'Nenhuma campanha ainda'), el('p', 'Crie a primeira campanha. Dica: teste primeiro com o seu próprio número.'));
+      const r = el('div', undefined, 'row'); r.append(mkBtn('Nova campanha', 'plus', 'primary', () => { location.hash = '#nova'; })); box.append(r);
+    } else box.append(tile, el('h3', 'Nada encontrado'), el('p', 'Ajuste a busca ou o filtro de status.'));
+    empty.append(box);
+    return;
+  }
+  for (const c of rows) {
+    const tr = el('tr');
+    const total = c.stats ? c.stats.total : pick(c, 'total_recipients', 'recipients_count', 'total');
+    const tdN = el('td'); tdN.append(el('b', c.name || 'Sem nome'));
+    const tdD = el('td', fmtDate(c.scheduled_at || c.started_at || c.created_at), 'cx-num');
+    const tdR = el('td', fmtN(total), 'cx-num'); tdR.style.textAlign = 'right';
+    const tdC = el('td'); tdC.append(el('div', c.channel_name || '-')); tdC.append(el('small', kindLabel(c.channel_driver), 'cx-mute'));
+    const tdS = el('td'); tdS.append(statusPill(c.status));
+    const tdA = el('td'); tdA.style.textAlign = 'right';
+    tdA.append(mkBtn('Visualizar relatório', 'eye', 'ghost sm', () => { location.hash = '#relatorio/' + c.id; }));
+    tr.append(tdN, tdD, tdR, tdC, tdS, tdA);
+    body.append(tr);
+  }
+}
+$('lq').oninput = renderList;
+$('lst').onchange = renderList;
+$('btnReload').onclick = () => { loadTeams().then(loadChannels).then(() => (S.view === 'list' ? loadCamps() : loadReport())); };
+$('btnNewCamp').onclick = () => { location.hash = '#nova'; };
+
+// ============================================================
+// VISÃO 2 - CONFIGURAÇÃO
+// ============================================================
+async function loadTeams() {
+  try { S.teams = await api('/teams'); } catch (_) { S.teams = []; }
+  const sel = $('fTeam'), cur = sel.value;
+  sel.textContent = '';
+  sel.append(new Option('Fila geral (sem equipe)', ''));
+  for (const t of S.teams) sel.append(new Option(t.name, t.id));
+  sel.value = [...sel.options].some((o) => o.value === cur) ? cur : '';
+}
+async function loadChannels() {
+  try { S.channels = (await api('/channels')).filter((c) => KINDS.some((k) => k[0] === c.driver)); } catch (_) { S.channels = []; }
+  const sel = $('fKind'), cur = sel.value;
+  sel.textContent = '';
+  for (const [k, label] of KINDS) {
+    const n = S.channels.filter((c) => c.driver === k).length;
+    const o = new Option(n ? label : label + ' (nenhum cadastrado)', k); o.disabled = !n; sel.append(o);
+  }
+  const has = (k) => S.channels.some((c) => c.driver === k);
+  const firstOn = (S.channels.find((c) => c.status === 'connected') || S.channels[0] || {}).driver;
+  sel.value = cur && has(cur) ? cur : firstOn || 'meta_cloud';
+  fillChannels();
+  await onChannelChange();
+}
+function fillChannels() {
+  const sel = $('fChannel'), cur = sel.value;
+  sel.textContent = '';
+  const list = S.channels.filter((c) => c.driver === $('fKind').value);
+  for (const c of list) sel.append(new Option(c.name + (c.status === 'connected' ? '' : ' - desconectado'), c.id));
+  if (!list.length) sel.append(new Option('Nenhuma conexão (veja Conexões)', ''));
+  sel.value = [...sel.options].some((o) => o.value === cur) ? cur : (list.find((c) => c.status === 'connected') || list[0] || {}).id || '';
+}
+const curChannel = () => S.channels.find((c) => c.id === $('fChannel').value);
+const isMeta = () => $('fKind').value === 'meta_cloud';
+const isTelegram = () => $('fKind').value === 'telegram';
+const curTpl = () => S.templates.find((t) => t.id === $('fTpl').value);
+
+async function onChannelChange() {
+  const meta = isMeta(), c = curChannel();
+  $('boxFree').hidden = meta; $('boxTpl').hidden = !meta; $('boxGuard').hidden = !meta;
+  $('fChanHint').textContent = !c ? 'Nenhuma conexão deste tipo: cadastre uma em Conexões.' : c.status !== 'connected' ? 'Esta conexão está desconectada: reconecte em Conexões antes de iniciar.' : '';
+  if (S.aud && S.aud.mode === 'list') { S.aud = null; renderAudSum(); } // a lista depende do canal
+  if (meta && c) {
+    try { S.templates = await api(`/channels/${c.id}/templates`); } catch (_) { S.templates = []; }
+    const sel = $('fTpl'); sel.textContent = '';
+    for (const t of S.templates) sel.append(new Option(`${t.name} (${t.language})`, t.id));
+    if (!S.templates.length) sel.append(new Option('Nenhum modelo aprovado: sincronize em Conexões', ''));
+    renderTplVars();
+  }
+  renderPreview();
+}
+$('fKind').onchange = () => { fillChannels(); onChannelChange(); };
+$('fChannel').onchange = onChannelChange;
+
+function renderTplVars() {
+  const t = curTpl(), box = $('fTplVars');
+  box.textContent = '';
+  if (t) for (let i = 1; i <= (t.params_count || 0); i++) {
+    const row = el('div', undefined, 'row'); row.style.marginTop = '8px';
+    row.append(el('span', `Variável {{${i}}}:`));
+    const sel = el('select'); sel.dataset.i = String(i); sel.setAttribute('aria-label', `Variável ${i}`);
+    sel.append(new Option('Primeiro nome do contato', 'first_name'), new Option('Nome completo do contato', 'full_name'), new Option('Texto fixo', 'text'));
+    const fixed = el('input'); fixed.placeholder = 'Texto fixo'; fixed.hidden = true; fixed.dataset.fixed = String(i);
+    sel.onchange = () => { fixed.hidden = sel.value !== 'text'; renderPreview(); };
+    fixed.oninput = renderPreview;
+    row.append(sel, fixed); box.append(row);
+  }
+  renderPreview();
+}
+function templateParams() {
+  const t = curTpl(), out = [];
+  for (let i = 1; i <= (t ? t.params_count || 0 : 0); i++) {
+    const sel = $('fTplVars').querySelector(`select[data-i="${i}"]`);
+    if (sel.value === 'text') {
+      const v = $('fTplVars').querySelector(`input[data-fixed="${i}"]`).value.trim();
+      if (!v) throw new Error(`escreva o texto fixo da variável ${i}`);
+      out.push('text:' + v);
+    } else out.push(sel.value);
+  }
+  return out;
+}
+$('fTpl').onchange = renderTplVars;
+
+// ---- preview do celular ----
+const sampleText = (t) => String(t || '').replace(/\{nome\}/gi, 'Maria').replace(/\{([^{}]*\|[^{}]*)\}/g, (m, g) => g.split('|')[0].trim());
+function previewText() {
+  if (!isMeta()) return sampleText($('fMsg').value);
+  const t = curTpl();
+  if (!t) return '';
+  const sample = { first_name: 'Maria', full_name: 'Maria Silva' };
+  return String(t.body_text || '').replace(/\{\{\s*(\d+)\s*\}\}/g, (m, n) => {
+    const sel = $('fTplVars').querySelector(`select[data-i="${n}"]`);
+    if (!sel) return m;
+    if (sel.value === 'text') return $('fTplVars').querySelector(`input[data-fixed="${n}"]`).value || '(texto fixo)';
+    return sample[sel.value];
+  });
+}
+function renderPreview() {
+  const tg = isTelegram();
+  $('ph').classList.toggle('tg', tg);
+  $('phSub').textContent = tg ? 'Telegram' : 'WhatsApp';
+  const body = $('phBody'); body.textContent = '';
+  const txt = previewText();
+  const file = isMeta() ? null : $('fFile').files[0];
+  const b = el('div', undefined, 'bub' + (!txt && !file ? ' empty' : ''));
+  if (file) { const a = el('div', undefined, 'att'); a.append(icon('paperclip'), document.createTextNode(file.name)); b.append(a); }
+  b.append(document.createTextNode(txt || (file ? '' : 'Escreva a mensagem para ver o preview.')));
+  if (txt || file) b.append(el('span', '09:41', 'tm'));
+  body.append(b);
+  if (isMeta() && txt) body.append(el('span', 'Modelo aprovado pela Meta', 'ph-tag'));
+}
+$('fMsg').oninput = renderPreview;
+$('fFile').onchange = () => {
+  if ($('fFile').files[0]) { if (Number($('fMin').value) < 20) $('fMin').value = 20; if (Number($('fMax').value) < 60) $('fMax').value = 60; }
+  renderPreview();
+};
+
+// ---- dias da semana ----
+function buildDays() {
+  const box = $('fDays'); box.textContent = '';
+  DAYS.forEach((d, i) => {
+    const l = el('label', undefined, 'cx-day');
+    const cb = el('input'); cb.type = 'checkbox'; cb.value = String(i); cb.checked = i >= 1 && i <= 5;
+    l.append(cb, el('span', d)); box.append(l);
+  });
+}
+$('fWhen').onchange = () => {
+  const sch = $('fWhen').value === 'schedule';
+  $('boxSched').hidden = !sch;
+  $('fGoT').textContent = sch ? 'Agendar disparo' : 'Criar e iniciar';
+};
+
+function showForm() {
+  show('form');
+  for (const id of ['fName', 'fMsg', 'fSched', 'fExp']) $(id).value = '';
+  $('fFile').value = ''; $('fBot').checked = false; $('fGuard').value = 'medium'; $('fWhen').value = 'now';
+  $('fMin').value = 15; $('fMax').value = 45; $('fDaily').value = 150; $('fWs').value = 8; $('fWe').value = 20;
+  $('fErr').textContent = ''; $('fOut').textContent = '';
+  S.aud = null; renderAudSum(); buildDays(); $('fWhen').onchange();
+  Promise.all([loadTeams(), loadChannels()]).then(renderPreview);
+  setTimeout(() => $('fName').focus(), 30);
+}
+$('fBack').onclick = $('fCancel').onclick = () => { location.hash = ''; };
+
+// ---- público (resumo na tela) ----
+function renderAudSum() {
+  $('audSumT').textContent = S.aud ? S.aud.title : 'Nenhum público definido';
+  $('audSumS').textContent = S.aud ? S.aud.sub : 'Escolha por etiqueta, lista de números, planilha ou todos os contatos.';
+}
+
+// ---- modal "Definir público" ----
+function setAudMode(m) {
+  S.audMode = m;
+  document.querySelectorAll('#audOpts .cx-opt').forEach((b) => { const on = b.dataset.m === m; b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); });
+  document.querySelectorAll('#modalAud .cx-pane').forEach((p) => { p.hidden = p.dataset.p !== m; });
+  const ext = m === 'list' || m === 'csv';
+  $('audOptBox').hidden = !ext; $('audOptHint').hidden = !ext; $('audErr').textContent = '';
+}
+$('audOpts').onclick = (e) => { const b = e.target.closest('.cx-opt'); if (b) setAudMode(b.dataset.m); };
+
+async function openAudience() {
+  S.audTmp = null;
+  $('audList').value = ''; $('audListOut').textContent = ''; $('audFile').value = ''; $('audCsvOut').textContent = ''; $('audOpt').checked = false;
+  setAudMode(S.aud ? S.aud.mode : '');
+  openModal('modalAud');
+  try {
+    const tags = (await api('/contacts/tags')).items || [];
+    const sel = $('audTag'); sel.textContent = '';
+    for (const t of tags) sel.append(new Option(`${t.tag} - ${fmtN(t.eligible)} elegíveis de ${fmtN(t.total)}`, t.tag));
+    if (!tags.length) sel.append(new Option('Nenhuma etiqueta cadastrada', ''));
+    sel._tags = tags;
+    if (S.aud && S.aud.mode === 'tag') sel.value = S.aud.payload.tag;
+    $('audTagInfo').textContent = tags.length ? 'Só entram contatos com opt-in. Quem se descadastrou fica de fora.' : 'Cadastre etiquetas na tela Contatos.';
+  } catch (e) { $('audTagInfo').textContent = 'Erro ao carregar etiquetas: ' + e.message; }
+  try {
+    S.summary = await api('/contacts/summary');
+    $('audAllInfo').textContent = `Toda a base com opt-in: ${fmtN(S.summary.opt_in)} contatos (de ${fmtN(S.summary.total)} cadastrados). Descadastrados ficam de fora.`;
+  } catch (_) { $('audAllInfo').textContent = 'Todos os contatos com opt-in.'; }
+}
+$('btnAud').onclick = openAudience;
+
+// lista de numeros: resolve nomes na base
+let listTimer, listSeq = 0;
+$('audList').oninput = () => { clearTimeout(listTimer); listTimer = setTimeout(resolveList, 500); };
+async function resolveList() {
+  const parsed = parseContacts($('audList').value, isTelegram());
+  const out = $('audListOut');
+  S.audTmp = null;
+  if (!parsed.length) { out.textContent = $('audList').value.trim() ? 'Nenhum número válido encontrado.' : ''; out.className = 'hint'; return; }
+  if (isTelegram()) {
+    S.audTmp = { items: parsed.map((x) => ({ name: x.name, chat_id: x.chat_id })), found: 0 };
+    out.textContent = `${parsed.length} Chat IDs do Telegram reconhecidos.`; out.className = 'hint'; return;
+  }
+  const seq = ++listSeq;
+  out.textContent = 'Conferindo na base de contatos...'; out.className = 'hint';
+  try {
+    const typed = new Map(parsed.map((x) => [String(x.phone).replace(/\D/g, ''), x.name]));
+    const r = await post('/contacts/resolve-phones', { phones: parsed.map((x) => x.phone), channel_id: $('fChannel').value || undefined });
+    if (seq !== listSeq) return;
+    const items = (r.items || []).filter((i) => !i.opted_out);
+    S.audTmp = {
+      items: items.map((i) => ({ phone: i.phone, name: i.name || typed.get(String(i.phone).replace(/\D/g, '')) || '' })),
+      found: r.found_count || 0,
+    };
+    const outCount = (r.items || []).filter((i) => i.opted_out).length;
+    const noOpt = items.filter((i) => i.found && !i.opt_in).length;
+    out.className = 'ok';
+    out.textContent = `${fmtN(r.total)} números válidos | ${fmtN(r.found_count)} nomes encontrados automaticamente na base` +
+      (r.invalid ? ` | ${fmtN(r.invalid)} inválidos` : '') + (outCount ? ` | ${outCount} descadastrados (removidos)` : '') + (noOpt ? ` | ${noOpt} sem opt-in na base` : '');
+  } catch (e) { if (seq === listSeq) { out.textContent = 'Erro: ' + e.message; out.className = 'err'; } }
+}
+$('audFile').onchange = async () => {
+  const f = $('audFile').files[0], out = $('audCsvOut');
+  S.audTmp = null;
+  if (!f) { out.textContent = ''; return; }
+  const parsed = parseContacts(await f.text(), isTelegram());
+  if (!parsed.length) { out.textContent = 'Nenhum contato válido encontrado no arquivo.'; out.className = 'err'; return; }
+  S.audTmp = { items: parsed, found: 0, file: f.name };
+  out.className = 'ok';
+  out.textContent = `${fmtN(parsed.length)} contatos lidos de ${f.name}` + (parsed.some((p) => p.name) ? ` (ex.: ${parsed.filter((p) => p.name).slice(0, 3).map((p) => p.name).join(', ')})` : '');
+};
+
+$('audOk').onclick = () => {
+  const m = S.audMode, err = $('audErr');
+  err.textContent = '';
+  if (!m) { err.textContent = 'Escolha uma das opções de público.'; return; }
+  if (m === 'tag') {
+    const sel = $('audTag'), tag = sel.value, info = (sel._tags || []).find((t) => t.tag === tag);
+    if (!tag) { err.textContent = 'Escolha uma etiqueta.'; return; }
+    S.aud = { mode: 'tag', payload: { mode: 'tag', tag, opt_in: true }, title: `Etiqueta "${tag}"`, sub: info ? `${fmtN(info.eligible)} contatos elegíveis (com opt-in) de ${fmtN(info.total)}` : 'Contatos com opt-in' };
+  } else if (m === 'all') {
+    S.aud = { mode: 'all', payload: { mode: 'all', opt_in: true }, title: 'Todos os contatos', sub: S.summary ? `${fmtN(S.summary.opt_in)} contatos com opt-in` : 'Toda a base com opt-in' };
+  } else {
+    if (!S.audTmp || !S.audTmp.items.length) { err.textContent = m === 'list' ? 'Cole ao menos um número válido.' : 'Carregue uma planilha com contatos válidos.'; return; }
+    const n = S.audTmp.items.length;
+    S.aud = { mode: m, payload: { mode: m, items: S.audTmp.items, opt_in: $('audOpt').checked },
+      title: m === 'list' ? `Lista de números (${fmtN(n)})` : `Planilha ${S.audTmp.file || 'CSV'} (${fmtN(n)})`,
+      sub: m === 'list' ? `${fmtN(S.audTmp.found)} nomes encontrados na base` + ($('audOpt').checked ? ' | opt-in confirmado' : ' | só recebem os que já têm opt-in') : ($('audOpt').checked ? 'Opt-in confirmado' : 'Só recebem os que já têm opt-in') };
+  }
+  $('modalAud').hidden = true;
+  renderAudSum();
+};
+
+// aceita: nome;telefone | nome;chat_id | 123456789@telegram | so o numero
 function parseContacts(text, telegram) {
-  const out = [];
+  const out = [], seen = new Set();
   for (const raw of text.split(/\r?\n/)) {
     const line = raw.trim();
     if (!line) continue;
@@ -340,541 +838,295 @@ function parseContacts(text, telegram) {
     const isChat = pi !== -1 || telegram;
     if (pi === -1) pi = cols.findIndex((c) => (telegram ? /^-?\d{5,}$/.test(c) : c.replace(/\D/g, '').length >= 8));
     if (pi === -1) continue;
+    const key = cols[pi].replace(/\D/g, '') || cols[pi];
+    if (seen.has(key)) continue;
+    seen.add(key);
     const name = cols.find((c, i) => i !== pi && c && !/^[\d\s()+-]+$/.test(c)) || '';
     out.push(isChat ? { name, chat_id: cols[pi] } : { name, phone: cols[pi] });
   }
   return out;
 }
 
-$('file').onchange = async (ev) => {
-  const f = ev.target.files[0];
-  if (f) $('paste').value = await f.text();
-};
-
-async function loadSummary() {
-  try {
-    const s = await api('/contacts/summary');
-    $('summary').textContent = `Contatos: ${s.total} | com opt-in: ${s.opt_in} | descadastrados: ${s.opted_out}`;
-    $('sTotal').textContent = String(s.total); $('sOpt').textContent = String(s.opt_in); $('sOut').textContent = String(s.opted_out);
-  } catch (e) {
-    $('summary').textContent = 'Erro: ' + e.message;
-  }
-}
-
-$('btnImport').onclick = async () => {
-  const channelId = $('impChannel').value;
-  const chan = S.channels.find((c) => c.id === channelId);
-  const list = parseContacts($('paste').value, !!chan && chan.driver === 'telegram');
-  if (!list.length) return say($('impOut'), 'Nenhum telefone ou chat_id válido encontrado no texto.', false);
-  say($('impOut'), `Importando ${list.length} linhas...`, true);
-  try {
-    const r = await api('/contacts/import', {
-      method: 'POST',
-      body: JSON.stringify({ contacts: list, opt_in: $('impOpt').checked, tag: $('impTag').value, channel_id: channelId || undefined }),
-    });
-    say($('impOut'),
-      `Novos: ${r.inserted} | atualizados: ${r.updated} | inválidos: ${r.invalid} | descadastrados ignorados: ${r.opted_out_ignored}`, true);
-    loadSummary();
-  } catch (e) {
-    say($('impOut'), 'Erro: ' + e.message, false);
-  }
-};
-
-// ---------- equipes (seletor da campanha) ----------
-async function loadTeams() {
-  try { S.teams = await api('/teams'); } catch (_) { S.teams = []; }
-  const sel = $('cTeam');
-  const cur = sel.value;
-  sel.textContent = '';
-  sel.append(new Option('Fila geral (sem equipe)', ''));
-  for (const t of S.teams) sel.append(new Option(t.name, t.id));
-  sel.value = [...sel.options].some((o) => o.value === cur) ? cur : '';
-}
-
-// ---------- numero (canal) e modelos ----------
-S.channels = [];
-S.templates = [];
-const isMeta = () => { const c = S.channels.find((x) => x.id === $('cChannel').value); return !!c && c.driver === 'meta_cloud'; };
-
-async function loadChannels() {
-  try { S.channels = (await api('/channels')).filter((c) => ['evolution_baileys', 'meta_cloud', 'telegram'].includes(c.driver)); } catch (_) { S.channels = []; }
-  const sel = $('cChannel');
-  const cur = sel.value;
-  sel.textContent = '';
-  for (const c of S.channels) {
-    const kind = c.driver === 'meta_cloud' ? 'API oficial' : c.driver === 'telegram' ? 'Telegram' : 'QR Code';
-    sel.append(new Option(`${c.name} (${kind})${c.status === 'connected' ? '' : ' - desconectado'}`, c.id));
-  }
-  if (!S.channels.length) sel.append(new Option('Nenhum número conectado (veja Conexões)', ''));
-  sel.value = [...sel.options].some((o) => o.value === cur) ? cur : (S.channels.find((c) => c.status === 'connected') || S.channels[0] || {}).id || '';
-  const imp = $('impChannel');
-  const impCur = imp.value;
-  imp.textContent = '';
-  imp.append(new Option('Automático', ''));
-  for (const c of S.channels) imp.append(new Option(`${c.name} (${c.driver === 'telegram' ? 'Telegram' : 'WhatsApp'})`, c.id));
-  imp.value = [...imp.options].some((o) => o.value === impCur) ? impCur : '';
-  await onChannelChange();
-}
-
-async function onChannelChange() {
-  const meta = isMeta();
-  $('boxFree').hidden = meta;
-  $('boxTpl').hidden = !meta;
-  const c = S.channels.find((x) => x.id === $('cChannel').value);
-  $('cChanHint').textContent = c && c.status !== 'connected' ? 'Este número está desconectado: reconecte em Conexões antes de iniciar.' : '';
-  if (!meta) return;
-  try { S.templates = await api(`/channels/${c.id}/templates`); } catch (_) { S.templates = []; }
-  const sel = $('cTpl');
-  sel.textContent = '';
-  for (const t of S.templates) sel.append(new Option(`${t.name} (${t.language})`, t.id));
-  if (!S.templates.length) sel.append(new Option('Nenhum modelo aprovado: sincronize em Conexões', ''));
-  renderTplVars();
-}
-$('cChannel').onchange = onChannelChange;
-
-const curTpl = () => S.templates.find((t) => t.id === $('cTpl').value);
-
-function renderTplVars() {
-  const t = curTpl();
-  const box = $('cTplVars');
-  box.textContent = '';
-  if (!t) { $('cTplPreview').textContent = ''; return; }
-  for (let i = 1; i <= t.params_count; i++) {
-    const row = el('div', undefined, 'row');
-    row.style.marginTop = '8px';
-    row.append(el('span', `Variável {{${i}}}:`));
-    const sel = el('select'); sel.dataset.i = String(i); sel.setAttribute('aria-label', `Variável ${i}`);
-    sel.append(new Option('Primeiro nome do contato', 'first_name'), new Option('Nome completo do contato', 'full_name'), new Option('Texto fixo', 'text'));
-    const fixed = el('input'); fixed.placeholder = 'Texto fixo'; fixed.hidden = true; fixed.dataset.fixed = String(i);
-    sel.onchange = () => { fixed.hidden = sel.value !== 'text'; updatePreview(); };
-    fixed.oninput = updatePreview;
-    row.append(sel, fixed);
-    box.append(row);
-  }
-  updatePreview();
-}
-
-function templateParams() {
-  const t = curTpl();
-  const out = [];
-  for (let i = 1; i <= (t ? t.params_count : 0); i++) {
-    const sel = $('cTplVars').querySelector(`select[data-i="${i}"]`);
-    if (sel.value === 'text') {
-      const v = $('cTplVars').querySelector(`input[data-fixed="${i}"]`).value.trim();
-      if (!v) throw new Error(`escreva o texto fixo da variável ${i}`);
-      out.push('text:' + v);
-    } else out.push(sel.value);
-  }
-  return out;
-}
-
-function updatePreview() {
-  const t = curTpl();
-  if (!t) return;
-  const sample = { first_name: 'Maria', full_name: 'Maria Silva' };
-  $('cTplPreview').textContent = String(t.body_text || '').replace(/\{\{\s*(\d+)\s*\}\}/g, (m, n) => {
-    const sel = $('cTplVars').querySelector(`select[data-i="${n}"]`);
-    if (!sel) return m;
-    if (sel.value === 'text') return $('cTplVars').querySelector(`input[data-fixed="${n}"]`).value || '(texto fixo)';
-    return sample[sel.value];
-  });
-}
-$('cTpl').onchange = renderTplVars;
-
-// o que a campanha leva a mais conforme o tipo de numero
-function channelPayload() {
-  const out = { channel_id: $('cChannel').value || undefined };
-  if (isMeta()) {
-    const t = curTpl();
-    if (!t) throw new Error('escolha um modelo aprovado');
-    Object.assign(out, { template_name: t.name, template_language: t.language, template_params: templateParams() });
-  }
-  return out;
-}
-
-// ---------- campanhas ----------
-const MAX_UPLOAD = 20 * 1024 * 1024;
-
-function fmtSize(n) {
-  if (!n) return '';
-  if (n < 1024) return n + ' B';
-  if (n < 1048576) return (n / 1024).toFixed(0) + ' KB';
-  return (n / 1048576).toFixed(1) + ' MB';
-}
-
+// ---- salvar ----
 async function uploadCampaignMedia(id, file) {
-  if (file.size > MAX_UPLOAD) throw new Error('arquivo acima de 20 MB');
+  if (file.size > 20 * 1024 * 1024) throw new Error('arquivo acima de 20 MB');
   const res = await authFetch('/api/campaigns/' + id + '/media', {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/octet-stream', // o tipo real vai em X-File-Type
-      'X-File-Type': file.type || 'application/octet-stream',
-      'X-File-Name': encodeURIComponent(file.name),
-    },
+    headers: { 'Content-Type': 'application/octet-stream', 'X-File-Type': file.type || 'application/octet-stream', 'X-File-Name': encodeURIComponent(file.name) },
     body: file,
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || 'erro ' + res.status);
   return data;
 }
+const localIso = (v) => { const d = new Date(v); return isNaN(d) ? null : d.toISOString(); };
 
-// Com anexo, sugere esperas maiores
-$('cFile').onchange = () => {
-  if (!$('cFile').files[0]) return;
-  if (Number($('cMin').value) < 20) $('cMin').value = 20;
-  if (Number($('cMax').value) < 60) $('cMax').value = 60;
-};
-
-// ---- etapas da criacao ----
-let step = 1;
-function goStep(n) {
-  step = n;
-  document.querySelectorAll('#modalCreate .step-pane').forEach((p) => { p.hidden = Number(p.dataset.pane) !== n; });
-  document.querySelectorAll('#stepper .st').forEach((s) => {
-    const i = Number(s.dataset.st);
-    s.classList.toggle('on', i === n); s.classList.toggle('done', i < n);
-    const num = s.querySelector('.n');
-    num.textContent = '';
-    if (i < n) num.append(icon('check')); else num.textContent = String(i);
-  });
-  $('stepBack').hidden = n === 1;
-  $('stepNext').hidden = n === 3;
-  $('btnCreate').hidden = n !== 3;
-  $('stepErr').textContent = '';
-  if (n === 3) fillReview();
-}
-function validateStep(n) {
-  if (n === 1) {
-    if (!$('cName').value.trim()) return 'Dê um nome para a campanha.';
-    if (!$('cChannel').value) return 'Nenhum número conectado: cadastre um em Conexões.';
-    if (isMeta()) { if (!curTpl()) return 'Escolha um modelo aprovado.'; try { templateParams(); } catch (e) { return e.message; } }
-    else if (!$('cMsg').value.trim()) return 'Escreva a mensagem da campanha.';
+function validateForm() {
+  if (!$('fName').value.trim()) return 'Dê um nome para a campanha.';
+  if (!$('fChannel').value) return 'Nenhuma conexão neste canal: cadastre uma em Conexões.';
+  if (isMeta()) { if (!curTpl()) return 'Escolha um modelo aprovado.'; try { templateParams(); } catch (e) { return e.message; } }
+  else if (!$('fMsg').value.trim()) return 'Escreva a mensagem da campanha.';
+  if (!S.aud) return 'Defina o público da campanha.';
+  const mn = Number($('fMin').value), mx = Number($('fMax').value);
+  if (!(mn >= 3) || !(mx >= 3)) return 'As esperas precisam ser de pelo menos 3 segundos.';
+  if (mx < mn) return 'A espera máxima não pode ser menor que a mínima.';
+  if (!(Number($('fDaily').value) >= 1)) return 'Informe o limite de envios por dia.';
+  if (!(Number($('fWe').value) > Number($('fWs').value))) return 'O horário final precisa ser depois do inicial.';
+  if (![...$('fDays').querySelectorAll('input:checked')].length) return 'Marque ao menos um dia da semana.';
+  if ($('fWhen').value === 'schedule') {
+    const iso = localIso($('fSched').value);
+    if (!iso) return 'Escolha a data e a hora do disparo.';
+    if (new Date(iso) <= new Date()) return 'A data do disparo precisa ser no futuro.';
   }
-  if (n === 2) {
-    const mn = Number($('cMin').value), mx = Number($('cMax').value);
-    if (!(mn >= 3) || !(mx >= 3)) return 'As esperas precisam ser de pelo menos 3 segundos.';
-    if (mx < mn) return 'A espera máxima não pode ser menor que a mínima.';
-    if (!(Number($('cDaily').value) >= 1)) return 'Informe o limite de envios por dia.';
-    if (!(Number($('cWe').value) > Number($('cWs').value))) return 'O horário final precisa ser depois do inicial.';
+  if ($('fExp').value) {
+    const e = localIso($('fExp').value), s = $('fWhen').value === 'schedule' ? localIso($('fSched').value) : new Date().toISOString();
+    if (!e) return 'Data limite inválida.';
+    if (new Date(e) <= new Date(s)) return 'A data limite precisa ser depois do início.';
   }
   return '';
 }
-function fillReview() {
-  const r = $('review');
-  r.textContent = '';
-  const chan = $('cChannel').selectedOptions[0];
-  const team = $('cTeam').selectedOptions[0];
-  const msg = isMeta() ? 'Modelo ' + ((curTpl() || {}).name || '-') : (($('cMsg').value.trim().replace(/\s+/g, ' ').slice(0, 90) || '-') + ($('cMsg').value.length > 90 ? '...' : ''));
+
+let saving = false;
+async function saveCampaign(startNow) {
+  if (saving) return;
+  const err = validateForm();
+  $('fErr').textContent = err;
+  if (err) return;
+  saving = true; $('fGo').disabled = $('fDraft').disabled = true;
+  say($('fOut'), 'Criando...', true);
+  try {
+    const meta = isMeta(), t = meta ? curTpl() : null, sch = $('fWhen').value === 'schedule';
+    const r = await post('/campaigns', {
+      name: $('fName').value.trim(),
+      channel_id: $('fChannel').value,
+      message_body: meta ? '' : $('fMsg').value,
+      template_name: t ? t.name : undefined,
+      template_language: t ? t.language : undefined,
+      template_params: meta ? templateParams() : undefined,
+      team_id: $('fTeam').value || null,
+      scheduled_at: sch ? localIso($('fSched').value) : null,
+      expires_at: $('fExp').value ? localIso($('fExp').value) : null,
+      allowed_days: [...$('fDays').querySelectorAll('input:checked')].map((c) => Number(c.value)),
+      min_delay_sec: Number($('fMin').value),
+      max_delay_sec: Number($('fMax').value),
+      daily_limit: Number($('fDaily').value),
+      window_start: Number($('fWs').value),
+      window_end: Number($('fWe').value),
+      enable_bot: $('fBot').checked,
+      quality_guard: meta ? $('fGuard').value : 'off',
+      audience: S.aud.payload,
+      start: !!startNow,
+    });
+    const id = (r.campaign && r.campaign.id) || r.id;
+    const file = meta ? null : $('fFile').files[0];
+    if (file && id) {
+      try { await uploadCampaignMedia(id, file); }
+      catch (e) { toast('Campanha criada, mas o anexo falhou: ' + e.message, 'error'); }
+    }
+    toast(startNow ? (sch ? 'Campanha agendada.' : 'Campanha criada e iniciada.') : 'Rascunho salvo.');
+    location.hash = id ? '#relatorio/' + id : '';
+  } catch (e) { say($('fOut'), 'Erro: ' + e.message, false); }
+  finally { saving = false; $('fGo').disabled = $('fDraft').disabled = false; }
+}
+$('fGo').onclick = () => saveCampaign(true);
+$('fDraft').onclick = () => saveCampaign(false);
+
+// ============================================================
+// VISÃO 3 - RELATÓRIO EM TEMPO REAL
+// ============================================================
+function showReport(id) {
+  show('report');
+  if (S.repId !== id) {
+    S.repId = id; S.rep = null; S.repQ = ''; S.repStatus = '';
+    $('rq').value = ''; $('rst').value = '';
+    $('rpName').textContent = 'Carregando...'; $('rpSub').textContent = ''; $('rpActions').textContent = '';
+    $('pauseBanner').hidden = true; $('live').hidden = true;
+    for (const x of ['rpDetails', 'rpAud', 'funnel', 'funMini', 'rrows']) $(x).textContent = '';
+  }
+  loadReport();
+}
+
+async function loadReport(silent) {
+  const id = S.repId;
+  if (!id) return;
+  const seq = ++S.repSeq;
+  const qs = new URLSearchParams();
+  if (S.repQ) qs.set('q', S.repQ);
+  if (S.repStatus) qs.set('status', S.repStatus);
+  try {
+    const r = await api(`/campaigns/${id}/report?${qs}`);
+    if (seq !== S.repSeq || id !== S.repId) return;
+    S.rep = r; S.lastUpd = Date.now();
+    renderReport();
+  } catch (e) {
+    if (!silent && id === S.repId) { $('rpName').textContent = 'Não foi possível carregar'; $('rpSub').textContent = 'Erro: ' + e.message; }
+  }
+}
+
+function renderReport() {
+  const r = S.rep, c = r.campaign || {}, f = r.funnel || {};
+
+  // alerta de pausa automatica
+  const why = c.pause_reason;
+  $('pauseBanner').hidden = !why;
+  $('pauseWhy').textContent = why ? String(why) : '';
+
+  // cabecalho
+  $('rpName').textContent = c.name || 'Campanha';
+  $('rpSub').textContent = `${kindLabel(c.channel_driver)}${c.channel_name ? ' - ' + c.channel_name : ''} | ${fmtN(f.total)} destinatários`;
+  const nm = $('rpName'); nm.querySelector('.pill')?.remove(); nm.append(document.createTextNode(' '), statusPill(c.status));
+  $('live').hidden = c.status !== 'running';
+  const act = $('rpActions'); act.textContent = '';
+  act.append(mkBtn('Duplicar', 'copy', null, duplicateCampaign));
+  if (c.status === 'running') act.append(mkBtn('Pausar', 'pause', null, () => campAction('pause')));
+  if (c.status === 'paused') act.append(mkBtn('Retomar', 'play', 'primary', () => campAction('resume')));
+  if (c.status === 'draft' || c.status === 'scheduled') act.append(mkBtn('Iniciar', 'play', 'primary', () => campAction('start', `Iniciar o disparo para ${fmtN(f.total)} contatos?`, 'Iniciar', false)));
+  if (['draft', 'scheduled', 'running', 'paused'].includes(c.status)) act.append(mkBtn('Cancelar disparo', 'ban', 'danger', () => campAction('cancel', 'Cancelar este disparo? Não dá para retomar depois.', 'Cancelar disparo', true)));
+  act.append(mkBtn('Voltar', 'arrow-left', 'ghost', () => { location.hash = ''; }));
+
+  // detalhes
+  const mn = pick(c, 'min_delay_sec', 'min_delay_s'), mx = pick(c, 'max_delay_sec', 'max_delay_s');
+  const days = Array.isArray(c.allowed_days) ? c.allowed_days.map((d) => DAYS[d]).filter(Boolean).join(', ') : '';
+  const msg = c.template_name ? `Modelo ${c.template_name}${c.template_language ? ' (' + c.template_language + ')' : ''}` : (c.message_body || '-');
   const rows = [
-    ['Campanha', $('cName').value.trim()],
-    ['Número', chan ? chan.textContent : '-'],
-    ['Mensagem', msg],
-    ['Cadência', `${$('cMin').value}-${$('cMax').value} s entre envios, até ${$('cDaily').value}/dia, das ${$('cWs').value}h às ${$('cWe').value}h`],
-    ['Respostas', team ? team.textContent : '-'],
+    ['Canal', `${kindLabel(c.channel_driver)}${c.channel_name ? ' - ' + c.channel_name : ''}`],
+    ['Disparo', fmtDate(c.scheduled_at || c.started_at || c.created_at)],
+    ['Data limite', c.expires_at ? fmtDate(c.expires_at) : 'Sem limite'],
+    ['Respostas vão para', c.team_name || 'Fila geral'],
+    ['Chatbot/IA', c.enable_bot ? 'Habilitado' : 'Desabilitado'],
+    ['Intervalo', mn !== undefined ? `${mn}-${mx} s entre envios` : '-'],
+    ['Limite diário', c.daily_limit ? fmtN(Number(c.daily_limit)) : '-'],
+    ['Janela', c.window_start !== undefined ? `${c.window_start}h às ${c.window_end}h${days ? ' | ' + days : ''}` : '-'],
   ];
-  if ($('cTag').value.trim()) rows.push(['Etiqueta', $('cTag').value.trim()]);
-  const f = $('cFile').files[0];
-  if (f && !isMeta()) rows.push(['Anexo', f.name]);
-  for (const [k, v] of rows) { r.append(el('dt', k), el('dd', v)); }
-}
-$('stepNext').onclick = () => {
-  const err = validateStep(step);
-  if (err) { $('stepErr').textContent = err; return; }
-  goStep(step + 1);
-};
-$('stepBack').onclick = () => goStep(step - 1);
-$('btnNewCamp').onclick = () => { $('cOut').textContent = ''; goStep(1); openModal('modalCreate'); setTimeout(() => $('cName').focus(), 30); };
-$('btnOpenImport').onclick = () => { loadSummary(); openModal('modalImport'); };
+  if (c.channel_driver === 'meta_cloud') rows.push(['Proteção Meta', GUARD[c.quality_guard] || GUARD.off]);
+  rows.push(['Mensagem', msg.length > 220 ? msg.slice(0, 220) + '...' : msg]);
+  const dl = $('rpDetails'); dl.textContent = '';
+  for (const [k, v] of rows) dl.append(el('dt', k), el('dd', String(v)));
 
-// Trava: evita criar a mesma campanha duas vezes com cliques repetidos
-let creatingCamp = false;
-$('btnCreate').onclick = async () => {
-  if (creatingCamp) return;
-  creatingCamp = true; $('btnCreate').disabled = true;
-  say($('cOut'), 'Criando...', true);
-  try {
-    const r = await api('/campaigns', {
-      method: 'POST',
-      body: JSON.stringify({
-        name: $('cName').value,
-        message_body: isMeta() ? '' : $('cMsg').value,
-        min_delay_s: $('cMin').value,
-        max_delay_s: $('cMax').value,
-        daily_limit: $('cDaily').value,
-        window_start: $('cWs').value,
-        window_end: $('cWe').value,
-        tag: $('cTag').value,
-        team_id: $('cTeam').value || null,
-        ...channelPayload(),
-      }),
-    });
-    const file = isMeta() ? null : $('cFile').files[0];
-    if (file) {
-      try {
-        await uploadCampaignMedia(r.campaign.id, file);
-        $('cFile').value = '';
-      } catch (e) {
-        say($('cOut'), `Campanha criada com ${r.recipients} destinatários, mas o anexo falhou: ${e.message}. Use "Anexar arquivo" no cartão da campanha.`, false);
-        toast('Campanha criada, mas o anexo falhou. Use "Anexar arquivo" no cartão da campanha.', 'error');
-        $('modalCreate').hidden = true; $('cName').value = '';
-        loadCamps();
-        return;
-      }
-    }
-    say($('cOut'), `Campanha criada com ${r.recipients} destinatários${file ? ' e o anexo ' + file.name : ''}. Clique em Iniciar no cartão da campanha.`, true);
-    toast(`Campanha criada com ${r.recipients} destinatários. Clique em Iniciar no cartão dela.`);
-    $('modalCreate').hidden = true; $('cName').value = ''; $('cMsg').value = '';
-    loadCamps();
-  } catch (e) {
-    say($('cOut'), 'Erro: ' + e.message, false);
-  } finally {
-    creatingCamp = false; $('btnCreate').disabled = false;
+  // publico
+  let ap = r.audience_preview;
+  if (ap && !Array.isArray(ap)) ap = ap.items || [];
+  ap = ap || [];
+  const box = $('rpAud'); box.textContent = '';
+  const label = (x) => (typeof x === 'string' ? x : (x && (x.name || x.phone || x.chat_id || (x.contact && (x.contact.name || x.contact.phone)))) || '?');
+  ap.slice(0, 40).forEach((x) => box.append(el('span', label(x))));
+  if (!ap.length) box.append(el('small', 'Sem pré-visualização do público.', 'cx-mute'));
+  $('rpAudMore').textContent = f.total > Math.min(ap.length, 40) && ap.length ? `Mostrando ${Math.min(ap.length, 40)} de ${fmtN(f.total)} destinatários.` : '';
+
+  // funil
+  const total = f.total || 0;
+  const steps = [['Total', f.total, 'color-mix(in srgb,currentColor 38%,transparent)'], ['Envio', f.sent, '#0ea5e9'], ['Entregue', f.delivered, '#14b8a6'], ['Lido', f.read, '#059669'], ['Interagido', f.replied, '#f59e0b']];
+  const fn = $('funnel'); fn.textContent = '';
+  for (const [label2, n, color] of steps) {
+    const val = Number(n) || 0, pct = total ? Math.min(100, (val / total) * 100) : 0;
+    const row = el('div', undefined, 'fn-row');
+    const bar = el('div', undefined, 'fn-bar'); bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-label', label2);
+    bar.setAttribute('aria-valuenow', String(Math.round(pct))); bar.setAttribute('aria-valuemin', '0'); bar.setAttribute('aria-valuemax', '100');
+    const fill = el('i'); fill.style.width = pct + '%'; fill.style.background = color; bar.append(fill);
+    const v = el('span', undefined, 'fn-val'); v.append(el('b', fmtN(val)), document.createTextNode(' '), el('small', `(${pct.toFixed(pct % 1 ? 1 : 0)}%)`));
+    row.append(el('span', label2), bar, v); fn.append(row);
   }
-};
+  const mini = $('funMini'); mini.textContent = '';
+  mini.append(el('span', `Na fila: ${fmtN(f.queued || 0)}`, 'pill'), el('span', `Falhas: ${fmtN(f.failed || 0)}`, 'pill bad'), el('span', `Ignorados: ${fmtN(f.skipped || 0)}`, 'pill warn'));
+  const eng = Math.max(0, Math.min(100, Number(f.engagement_pct) || 0));
+  $('ring').style.setProperty('--p', String(eng));
+  $('ringN').textContent = (eng % 1 ? eng.toFixed(1) : String(eng)) + '%';
 
-const LABEL = { draft: 'Rascunho', running: 'Rodando', paused: 'Pausada', done: 'Concluída', canceled: 'Cancelada' };
-const PILL = { draft: '', running: 'ok', paused: 'warn', done: 'info', canceled: 'bad' };
-const STICON = { draft: 'file-text', running: 'send', paused: 'pause', done: 'check-circle', canceled: 'ban' };
-
-async function act(c, action, question, okLabel) {
-  if (question && !(await askConfirm(action === 'start' ? 'Iniciar campanha' : action === 'cancel' ? 'Cancelar campanha' : 'Remover arquivo', question, okLabel, action !== 'start'))) return;
-  try {
-    await api(`/campaigns/${c.id}/${action}`, { method: 'POST' });
-  } catch (e) {
-    toast('Erro: ' + e.message, 'error');
-  }
-  loadCamps();
+  renderRecipients();
 }
 
-async function changeTeam(c, teamId) {
-  try {
-    await api(`/campaigns/${c.id}/team`, { method: 'POST', body: JSON.stringify({ team_id: teamId || null }) });
-  } catch (e) {
-    toast('Erro: ' + e.message, 'error');
-  }
-  loadCamps();
+function recView(x) {
+  const ct = x.contact || {};
+  return { name: x.name || ct.name || '', id: x.phone || ct.phone || x.chat_id || ct.chat_id || x.jid || '', status: x.status || '', at: x.updated_at || x.read_at || x.delivered_at || x.sent_at || '', err: x.error || x.detail || '' };
 }
-
-async function toggleRecipients(c, box) {
-  if (box.childNodes.length) { box.textContent = ''; return; }
-  try {
-    const rows = [
-      ...(await api(`/campaigns/${c.id}/recipients?status=failed`)),
-      ...(await api(`/campaigns/${c.id}/recipients?status=skipped`)),
-    ];
-    if (!rows.length) box.append(el('div', 'Nenhuma falha ou ignorado.', 'hint'));
-    box.className = 'rec-box';
-    for (const r of rows) {
-      const who = (r.contact && (r.contact.name || r.contact.phone)) || '?';
-      box.append(el('div', `${who} - ${r.status}: ${r.error || ''}`, 'rec'));
-    }
-  } catch (e) {
-    box.append(el('div', 'Erro: ' + e.message, 'err'));
-  }
-}
-
-function chipWith(iconName, text, cls) {
-  const c = el('span', undefined, 'chip ' + (cls || ''));
-  c.append(icon(iconName), document.createTextNode(text));
-  return c;
-}
-function legendItem(cls, label, value) {
-  const s = el('span', undefined, cls);
-  s.append(el('i'), document.createTextNode(label + ' '), el('b', String(value)));
-  return s;
-}
-function miniStat(label, value) {
-  const d = el('div');
-  d.append(el('b', String(value)), el('small', label));
-  return d;
-}
-
-function renderCamp(c) {
-  const s = c.stats;
-  const sentTotal = s.sent + s.delivered + s.read;
-  const pct = (n) => (s.total ? Math.min(100, (n / s.total) * 100) : 0);
-  const done = s.total ? Math.round(((s.total - s.pending) / s.total) * 100) : 0;
-
-  const box = el('article', undefined, 'ccard tm ' + c.status + (c.team_id ? '' : ' noteam'));
-  if (c.team_id) box.style.setProperty('--h', String(teamHue(c.team_id)));
-
-  // cabecalho: icone, nome, status e etiquetas
-  const head = el('div', undefined, 'ccard-head');
-  const tile = el('div', undefined, 'ccard-ic ' + c.status);
-  tile.append(icon(STICON[c.status] || 'megaphone', 'lg'));
-  const title = el('div', undefined, 'ccard-title');
-  title.append(el('h4', c.name));
-  const tags = el('div', undefined, 'ccard-tags');
-  tags.append(el('span', LABEL[c.status] || c.status, 'pill ' + (PILL[c.status] || '')));
-  if (c.team_id && c.team_name) tags.append(teamChip(c.team_id, 'Respostas: ' + c.team_name));
-  if (c.channel_driver === 'meta_cloud') tags.append(chipWith('shield-check', 'API oficial', 'info'));
-  else if (c.channel_driver === 'telegram') tags.append(chipWith('send', c.channel_name ? 'Telegram: ' + c.channel_name : 'Telegram', 'tg'));
-  else if (S.channels.length > 1 && c.channel_name) tags.append(chipWith('smartphone', c.channel_name));
-  if (c.channel_driver === 'meta_cloud' && c.template_name) tags.append(chipWith('file-text', `${c.template_name} (${c.template_language})`));
-  if (c.media_name) tags.append(chipWith('paperclip', `${c.media_name} (${fmtSize(c.media_size)})`));
-  title.append(tags);
-  head.append(tile, title);
-  box.append(head);
-
-  // resumo da cadencia
-  const cad = el('div', undefined, 'cadence');
-  const cs = (ic2, text) => { const x = el('span'); x.append(icon(ic2), document.createTextNode(text)); return x; };
-  cad.append(cs('timer', `Espera ${c.min_delay_s}-${c.max_delay_s} s`), cs('send', `até ${c.daily_limit}/dia`), cs('clock', `das ${c.window_start}h às ${c.window_end}h`));
-  box.append(cad);
-
-  // progresso: enviados / falhas / ignorados / total
-  const prog = el('div', undefined, 'progress-wrap');
-  const top = el('div', undefined, 'p-top');
-  const left = el('span'); left.append(el('b', String(sentTotal)), document.createTextNode(` de ${s.total} enviados`));
-  top.append(left, el('b', done + '%'));
-  const bar = el('div', undefined, 'pbar');
-  bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-valuenow', String(done)); bar.setAttribute('aria-valuemin', '0'); bar.setAttribute('aria-valuemax', '100');
-  for (const [cls, n] of [['p-sent', sentTotal], ['p-fail', s.failed], ['p-skip', s.skipped]]) {
-    const seg = el('i', undefined, cls); seg.style.width = pct(n) + '%'; bar.append(seg);
-  }
-  const legend = el('div', undefined, 'legend');
-  legend.append(legendItem('l-sent', 'Enviados', sentTotal), legendItem('l-fail', 'Falhas', s.failed), legendItem('l-skip', 'Ignorados', s.skipped), legendItem('l-pend', 'Pendentes', s.pending));
-  prog.append(top, bar, legend);
-  box.append(prog);
-
-  const mini = el('div', undefined, 'mini-stats');
-  mini.append(miniStat('Total', s.total), miniStat('Pendentes', s.pending), miniStat('Entregues', s.delivered + s.read), miniStat('Lidas', s.read));
-  box.append(mini);
-
-  if (c.note) box.append(el('div', c.note, 'note'));
-
-  // acoes
-  const btns = el('div', undefined, 'actions');
-  const add = (text, iconName, fn, cls) => {
-    const b = el('button', undefined, cls); b.type = 'button';
-    if (iconName) b.append(icon(iconName));
-    b.append(document.createTextNode(text));
-    b.onclick = fn; btns.append(b); return b;
-  };
-  const details = el('div');
-  const editable = c.status === 'draft' || c.status === 'paused';
-  if (editable) add('Iniciar', 'play', () => act(c, 'start', `Iniciar o disparo para ${s.total} contatos?`, 'Iniciar'), 'primary');
-  if (c.status === 'running') add('Pausar', 'pause', () => act(c, 'pause'));
-  if (['draft', 'running', 'paused'].includes(c.status)) add('Cancelar', 'ban', () => act(c, 'cancel', 'Cancelar esta campanha? Não dá para retomar.', 'Cancelar campanha'), 'danger');
-  if (editable && c.channel_driver !== 'meta_cloud') {
-    add(c.media_name ? 'Trocar arquivo' : 'Anexar arquivo', 'paperclip', () => {
-      const input = document.createElement('input');
-      input.type = 'file';
-      input.accept = 'image/*,video/*,application/pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx';
-      input.onchange = async () => {
-        const f = input.files[0];
-        if (!f) return;
-        try { await uploadCampaignMedia(c.id, f); } catch (e) { toast('Erro: ' + e.message, 'error'); }
-        loadCamps();
-      };
-      input.click();
-    });
-    if (c.media_name) add('Remover arquivo', 'trash', () => act(c, 'media/remove', 'Remover o arquivo anexado desta campanha?', 'Remover'));
-  }
-  if (!['done', 'canceled'].includes(c.status) && S.teams.length) {
-    const sel = el('select');
-    sel.setAttribute('aria-label', 'Equipe que recebe as respostas');
-    sel.append(new Option('Respostas: fila geral', ''));
-    for (const t of S.teams) sel.append(new Option('Respostas: ' + t.name, t.id));
-    sel.value = c.team_id || '';
-    sel.onchange = () => changeTeam(c, sel.value);
-    btns.append(sel);
-  }
-  btns.append(el('span', undefined, 'grow'));
-  add('Falhas e ignorados', 'list', () => toggleRecipients(c, details), 'ghost');
-  box.append(btns, details);
-  return box;
-}
-
-S.camps = [];
-S.campFilter = 'all';
-
-function renderCamps() {
-  const root = $('camps');
-  const list = S.camps;
-  const n = (st) => list.filter((c) => c.status === st).length;
-  const setK = (id, v) => { $(id).textContent = v ? String(v) : ''; };
-  setK('kAll', list.length); setK('kRun', n('running')); setK('kPau', n('paused')); setK('kDone', n('done'));
-  $('sRun').textContent = String(n('running'));
-  const shown = S.campFilter === 'all' ? list : list.filter((c) => c.status === S.campFilter);
-  root.textContent = '';
-  if (!shown.length) {
+function renderRecipients() {
+  const list = (S.rep.recipients || []).map(recView);
+  const body = $('rrows'); body.textContent = '';
+  const empty = $('rempty'); empty.textContent = ''; empty.hidden = list.length > 0;
+  const ft = S.rep.filtered_total;
+  $('rcCount').textContent = typeof ft === 'number' ? `${fmtN(list.length)} exibidos de ${fmtN(ft)}` : `${fmtN(list.length)} disparos`;
+  if (!list.length) {
     const box = el('div', undefined, 'empty-state');
-    box.style.gridColumn = '1 / -1';
-    const tile = el('div', undefined, 'es-ic'); tile.append(icon('megaphone'));
-    box.append(tile);
-    if (!list.length) {
-      box.append(el('h3', 'Nenhuma campanha ainda'), el('p', 'Importe seus contatos e crie a primeira campanha. Dica: teste primeiro com o seu próprio número.'));
-      const r = el('div', undefined, 'row');
-      const b1 = el('button'); b1.type = 'button'; b1.append(icon('upload'), document.createTextNode('Importar contatos')); b1.onclick = () => $('btnOpenImport').click();
-      const b2 = el('button', undefined, 'primary'); b2.type = 'button'; b2.append(icon('plus'), document.createTextNode('Nova campanha')); b2.onclick = () => $('btnNewCamp').click();
-      r.append(b1, b2); box.append(r);
-    } else {
-      box.append(el('h3', 'Nada nesta aba'), el('p', 'Nenhuma campanha com este status no momento.'));
-    }
-    root.append(box);
+    const tile = el('div', undefined, 'es-ic'); tile.append(icon('send'));
+    box.append(tile, el('h3', 'Nenhum disparo encontrado'), el('p', S.repQ || S.repStatus ? 'Ajuste a busca ou o filtro.' : 'Os envios aparecem aqui assim que a campanha iniciar.'));
+    empty.append(box);
     return;
   }
-  for (const c of shown) root.append(renderCamp(c));
-}
-$('campFilter').onclick = (ev) => {
-  const b = ev.target.closest('button[data-s]');
-  if (!b) return;
-  S.campFilter = b.dataset.s;
-  $('campFilter').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
-  renderCamps();
-};
-
-async function loadCamps() {
-  if (!S.me) return;
-  const root = $('camps');
-  try {
-    S.camps = await api('/campaigns');
-    renderCamps();
-  } catch (e) {
-    root.textContent = '';
-    const box = el('div', undefined, 'empty-state');
-    box.style.gridColumn = '1 / -1';
-    const tile = el('div', undefined, 'es-ic'); tile.append(icon('alert'));
-    box.append(tile, el('h3', 'Não foi possível carregar'), el('p', 'Erro: ' + e.message));
-    root.append(box);
+  for (const x of list) {
+    const tr = el('tr'), st = RSTAT[x.status] || [x.status || '-', ''];
+    const tdS = el('td'); tdS.append(el('span', st[0], 'pill ' + st[1]));
+    tr.append(el('td', x.name || 'Sem nome'), el('td', x.id || '-', 'cx-num'), tdS, el('td', fmtDate(x.at), 'cx-num'), el('td', x.err || '-', x.err ? '' : 'cx-mute'));
+    body.append(tr);
   }
 }
+let rTimer;
+$('rq').oninput = () => { clearTimeout(rTimer); rTimer = setTimeout(() => { S.repQ = $('rq').value.trim(); loadReport(); }, 300); };
+$('rst').onchange = () => { S.repStatus = $('rst').value; loadReport(); };
 
-$('btnReload').onclick = () => { loadSummary(); loadTeams().then(loadChannels).then(loadCamps); };
+async function campAction(action, question, okLabel, danger) {
+  if (question && !(await askConfirm(action === 'start' ? 'Iniciar campanha' : 'Cancelar disparo', question, okLabel, danger))) return;
+  try { await post(`/campaigns/${S.repId}/${action}`, {}); toast(action === 'pause' ? 'Campanha pausada.' : action === 'resume' ? 'Campanha retomada.' : action === 'cancel' ? 'Disparo cancelado.' : 'Campanha iniciada.'); }
+  catch (e) { toast('Erro: ' + e.message, 'error'); }
+  loadReport();
+}
+async function duplicateCampaign() {
+  try {
+    const r = await post(`/campaigns/${S.repId}/duplicate`, {});
+    const id = (r.campaign && r.campaign.id) || r.id;
+    toast('Campanha duplicada como rascunho.');
+    location.hash = id ? '#relatorio/' + id : '';
+  } catch (e) { toast('Erro: ' + e.message, 'error'); }
+}
+
+// exportar CSV (respeita busca e filtro atuais)
+function csvCell(v) {
+  let s = String(v ?? '');
+  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; // evita formula no Excel
+  return '"' + s.replace(/"/g, '""') + '"';
+}
+$('btnCsv').onclick = () => {
+  const list = (S.rep && S.rep.recipients || []).map(recView);
+  if (!list.length) return toast('Nada para exportar.', 'error');
+  const lines = [['Nome', 'Telefone/Chat ID', 'Status', 'Atualizado em', 'Detalhe'].map(csvCell).join(';')];
+  for (const x of list) lines.push([x.name, x.id, (RSTAT[x.status] || [x.status])[0], fmtDate(x.at), x.err].map(csvCell).join(';'));
+  const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  const nm = String((S.rep.campaign || {}).name || 'campanha').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w-]+/g, '-').toLowerCase();
+  a.href = URL.createObjectURL(blob); a.download = `disparos-${nm}.csv`;
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  const ft = S.rep.filtered_total;
+  if (typeof ft === 'number' && ft > list.length) toast(`Exportados ${fmtN(list.length)} de ${fmtN(ft)} disparos (os exibidos).`);
+};
+
+// ---------- atualizacao automatica ----------
+setInterval(() => {
+  if (document.visibilityState !== 'visible' || !S.me) return;
+  if (S.view === 'report' && S.rep && S.rep.campaign && S.rep.campaign.status === 'running') loadReport(true);
+}, 5000);
+setInterval(() => { if (document.visibilityState === 'visible' && S.me && S.view === 'list') loadCamps(); }, 10000);
 
 // ---------- inicio ----------
 async function start(agent) {
-  if (agent.role !== 'admin') {
-    showLogin('Esta tela é só para administradores. Entre com uma conta de administrador.');
-    return;
-  }
+  if (agent.role !== 'admin') { showLogin('Esta tela é só para administradores. Entre com uma conta de administrador.'); return; }
   S.me = agent;
   $('login').hidden = true; $('loginForm').hidden = true;
   $('app').hidden = false; $('panel').hidden = false;
   R.setUser(agent);
-  loadSummary();
-  await loadTeams();
-  await loadChannels();
-  loadCamps();
+  route();
+  loadTeams().then(loadChannels);
 }
-
 $('loginForm').onsubmit = async (ev) => {
   ev.preventDefault();
   $('loginErr').textContent = '';
   try {
-    const res = await fetch('/auth/login', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: $('email').value, password: $('password').value }),
-    });
+    const res = await fetch('/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: $('email').value, password: $('password').value }) });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || 'erro ao entrar');
     saveTokens(data.session);
     $('password').value = '';
     start(data.agent);
-  } catch (e) {
-    $('loginErr').textContent = e.message;
-  }
+  } catch (e) { $('loginErr').textContent = e.message; }
 };
 $('logout').onclick = () => logout();
 
@@ -884,13 +1136,9 @@ async function boot() {
     const res = await authFetch('/api/me');
     if (!res.ok) return showLogin();
     start((await res.json()).agent);
-  } catch (_) {
-    if (!S.me) showLogin();
-  }
+  } catch (_) { if (!S.me) showLogin(); }
 }
-
 fetch('/brand').then((r) => r.json()).then((b) => { $('brandCompany').textContent = b.company || ''; }).catch(() => {});
-setInterval(() => { if (document.visibilityState === 'visible') loadCamps(); }, 10000);
 boot();
 </script>
 </body>
