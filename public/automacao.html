@@ -1,0 +1,725 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>WConecta - Automação & IA</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='4' y1='2' x2='28' y2='30' gradientUnits='userSpaceOnUse'%3E%3Cstop stop-color='%2334d399'/%3E%3Cstop offset='1' stop-color='%23059669'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='9' fill='url(%23g)'/%3E%3Cpath d='M7 10l4.5 12L16 14l4.5 8L25 10' fill='none' stroke='%23fff' stroke-width='2.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<script>try{var t=localStorage.getItem('finly_theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<link rel="stylesheet" href="/assets/app.css">
+<style>
+  /* Complementos desta tela (usam apenas cores neutras herdadas, para funcionar nos temas claro e escuro) */
+  [hidden] { display: none !important; }
+  .bot-badge { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; border: 1px solid transparent; white-space: nowrap; }
+  .bot-badge.on { color: #059669; background: rgba(16,185,129,.14); border-color: rgba(16,185,129,.30); }
+  .bot-badge.off { opacity: .78; background: color-mix(in srgb, currentColor 8%, transparent); border-color: color-mix(in srgb, currentColor 16%, transparent); }
+  :root[data-theme="dark"] .bot-badge.on { color: #34d399; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .bot-badge.on { color: #34d399; } }
+  .bot-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; }
+  .bot-card.off { opacity: .85; }
+  .bot-top { display: flex; align-items: center; gap: 10px; justify-content: space-between; flex-wrap: wrap; margin: 12px 0 2px; }
+  .bot-meta { display: grid; grid-template-columns: 112px 1fr; gap: 7px 12px; font-size: 13.5px; margin: 12px 0 4px; }
+  .bot-meta dt { opacity: .62; margin: 0; }
+  .bot-meta dd { margin: 0; word-break: break-word; }
+  .modal-box.wide { max-width: 760px; width: calc(100vw - 32px); max-height: 92vh; overflow-y: auto; }
+  .form-sec { border-top: 1px solid color-mix(in srgb, currentColor 14%, transparent); margin-top: 18px; padding-top: 14px; }
+  .form-sec > h3 { font-size: 15px; margin: 0 0 4px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 640px) { .grid2 { grid-template-columns: 1fr; } .bot-grid { grid-template-columns: 1fr; } }
+  .opt-list { display: grid; gap: 10px; margin: 10px 0; }
+  .opt-row { border: 1px solid color-mix(in srgb, currentColor 16%, transparent); border-radius: 12px; padding: 10px; display: grid; gap: 8px; background: color-mix(in srgb, currentColor 3%, transparent); }
+  .opt-line { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .opt-line > .k { width: 74px; flex: 0 0 74px; }
+  .opt-line > .l { flex: 1 1 160px; min-width: 0; }
+  .opt-line > .a { flex: 0 1 210px; }
+  .opt-line > .t { flex: 1 1 190px; min-width: 0; }
+  .opt-row input, .opt-row select, .opt-row textarea { width: 100%; box-sizing: border-box; }
+  .row-tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 4px 0 8px; }
+  .tips { font-size: 12.5px; opacity: .75; margin: 6px 0 0; padding-left: 18px; line-height: 1.5; }
+  textarea.big { min-height: 170px; resize: vertical; width: 100%; box-sizing: border-box; }
+  .field textarea, .field select, .field input { width: 100%; box-sizing: border-box; }
+  .warn-box { border: 1px solid rgba(245,158,11,.45); background: rgba(245,158,11,.13); border-radius: 10px; padding: 9px 12px; font-size: 13px; margin: 10px 0; line-height: 1.45; }
+  .chat-box { height: 330px; overflow-y: auto; border: 1px solid color-mix(in srgb, currentColor 16%, transparent); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px; margin: 12px 0 8px; }
+  .msg { max-width: 82%; padding: 8px 12px; border-radius: 14px; white-space: pre-wrap; word-break: break-word; font-size: 14px; line-height: 1.45; }
+  .msg.user { align-self: flex-end; background: #059669; color: #fff; border-bottom-right-radius: 4px; }
+  .msg.bot { align-self: flex-start; background: color-mix(in srgb, currentColor 9%, transparent); border-bottom-left-radius: 4px; }
+  .msg.typing { opacity: .6; font-style: italic; }
+  .msg.err { align-self: stretch; max-width: 100%; background: rgba(239,68,68,.13); border: 1px solid rgba(239,68,68,.4); }
+  .msg.sys { align-self: center; max-width: 100%; text-align: center; font-size: 12.5px; opacity: .65; background: none; }
+  .send-row { display: flex; gap: 8px; }
+  .send-row input { flex: 1; min-width: 0; }
+</style>
+</head>
+<body>
+
+<!-- Entrada (sessão expirada ou conta sem permissão) -->
+<div id="login" class="login" hidden>
+  <section class="login-art">
+    <div class="brand" data-logo><span>WConecta</span></div>
+    <div>
+      <span class="login-badge"><b>ADMIN</b> Automação &amp; IA</span>
+      <h2 class="login-headline">Robôs que triam e <em>agentes de IA que atendem.</em></h2>
+      <small id="brandCompany" style="display:block;margin-top:14px"></small>
+    </div>
+    <div class="login-feats">
+      <span><span data-ic="sparkles"></span>Agente de IA</span>
+      <span><span data-ic="list"></span>Menu de triagem</span>
+    </div>
+  </section>
+  <main class="login-main">
+    <form class="login-form" id="loginForm">
+      <div class="brand-mini" data-logo><span>WConecta</span></div>
+      <h1>Entrar</h1>
+      <p class="lead">Use a conta de administrador.</p>
+      <label class="field">E-mail <input id="email" type="email" autocomplete="username" required></label>
+      <label class="field">Senha <input id="password" type="password" autocomplete="current-password" required></label>
+      <button class="primary lg" type="submit">Entrar</button>
+      <div class="err" id="loginErr"></div>
+    </form>
+  </main>
+</div>
+
+<div id="app" hidden>
+  <aside id="rail"></aside>
+
+  <div id="views">
+    <main class="page" id="panel" hidden>
+      <div class="page-inner">
+
+        <div class="page-head">
+          <div class="titles">
+            <span class="crumb" data-ic-wrap="sparkles">Administração</span>
+            <h1>Automação &amp; IA</h1>
+            <p>Robôs de triagem por menu e agentes de IA que atendem o cliente antes de passar a conversa para uma equipe.</p>
+          </div>
+          <div class="head-actions">
+            <button class="primary" id="btnNewBot" type="button"><span data-ic="plus"></span>Nova automação</button>
+          </div>
+        </div>
+
+        <div class="stat-row" id="stats" hidden>
+          <div class="stat-card"><span class="si" data-ic-wrap="layers"></span><div><b id="stBots">0</b><span>Automações</span></div></div>
+          <div class="stat-card"><span class="si" data-ic-wrap="power"></span><div><b id="stActive">0</b><span>Ativas</span></div></div>
+          <div class="stat-card"><span class="si" data-ic-wrap="sparkles"></span><div><b id="stAi">0</b><span>Usam IA</span></div></div>
+        </div>
+
+        <section>
+          <div class="panel-head" style="margin-bottom:14px"><h2 style="font-size:17px">Robôs e agentes</h2><span class="hint" id="botCount"></span></div>
+          <div class="err" id="botErr"></div>
+          <div id="bots" class="bot-grid"></div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+</div>
+
+<div id="toast" hidden role="status"></div>
+<div id="modal" class="modal" hidden><div class="modal-box" id="modalBox"></div></div>
+
+<script src="/assets/rail.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const R = window.WConectaRail || window.FinlyRail;
+const S = { access: localStorage.getItem('finly_a'), refresh: localStorage.getItem('finly_r'), me: null, bots: [], channels: [], teams: [], modalCleanup: null };
+
+const PROVIDERS = {
+  openai: { label: 'OpenAI', model: 'gpt-4o-mini', env: 'OPENAI_API_KEY' },
+  gemini: { label: 'Google Gemini', model: 'gemini-2.0-flash', env: 'GEMINI_API_KEY' },
+  groq: { label: 'Groq', model: 'llama-3.3-70b-versatile', env: 'GROQ_API_KEY' }
+};
+const MODES = { ai: 'Agente de IA', menu: 'Menu de Triagem', hybrid: 'Híbrido (Menu + IA)' };
+
+function el(tag, text, cls) {
+  const e = document.createElement(tag);
+  if (text !== undefined && text !== null) e.textContent = text;
+  if (cls) e.className = cls;
+  return e;
+}
+const ic = (name, cls) => R.icon(name, cls);
+function btn(text, icon, cls, fn) {
+  const b = el('button', undefined, cls);
+  b.type = 'button';
+  if (icon) b.append(ic(icon));
+  if (text) b.append(document.createTextNode(text));
+  if (fn) b.onclick = fn;
+  return b;
+}
+document.querySelectorAll('[data-ic]').forEach((n) => { n.outerHTML = R.iconSvg(n.getAttribute('data-ic')); });
+document.querySelectorAll('[data-ic-wrap]').forEach((n) => n.insertAdjacentHTML('afterbegin', R.iconSvg(n.getAttribute('data-ic-wrap'))));
+document.querySelectorAll('[data-logo]').forEach((n) => n.insertAdjacentHTML('afterbegin', R.logo(30)));
+
+let toastTimer;
+function toast(msg, kind) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.className = kind === 'error' ? 'error' : '';
+  t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.hidden = true; }, 4500);
+}
+
+const HUES = [190, 28, 268, 340, 142, 216, 48, 8];
+const hueOf = (id) => HUES[R.hash(id) % HUES.length];
+
+// ---------- sessão (a mesma do /inbox) ----------
+function saveTokens(t) {
+  S.access = t.access_token; S.refresh = t.refresh_token;
+  localStorage.setItem('finly_a', S.access);
+  localStorage.setItem('finly_r', S.refresh);
+}
+function showLogin(msg) {
+  closeModal();
+  S.me = null;
+  $('app').hidden = true; $('panel').hidden = true;
+  $('login').hidden = false; $('loginForm').hidden = false;
+  $('loginErr').textContent = msg || '';
+}
+function logout(msg) {
+  S.access = S.refresh = null;
+  localStorage.removeItem('finly_a'); localStorage.removeItem('finly_r');
+  showLogin(msg);
+}
+let refreshing = null;
+function doRefresh() {
+  if (!S.refresh) return Promise.resolve(false);
+  if (!refreshing) {
+    refreshing = fetch('/auth/refresh', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: S.refresh }) })
+      .then(async (r) => { if (!r.ok) return false; saveTokens((await r.json()).session); return true; })
+      .catch(() => false)
+      .finally(() => { refreshing = null; });
+  }
+  return refreshing;
+}
+async function authFetch(url, options = {}, retry = true) {
+  const res = await fetch(url, { ...options, headers: { ...(options.headers || {}), ...(S.access ? { Authorization: 'Bearer ' + S.access } : {}) } });
+  if (res.status === 401 && retry && (await doRefresh())) return authFetch(url, options, false);
+  if (res.status === 401) { logout('Sessão expirada. Entre novamente.'); throw new Error('sessao expirada'); }
+  return res;
+}
+async function api(path, options = {}) {
+  const res = await authFetch(path, { ...options, headers: { 'Content-Type': 'application/json' } });
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 403) throw new Error('apenas administradores podem usar esta tela');
+  if (!res.ok) throw new Error(data.error || 'erro ' + res.status);
+  return data;
+}
+const post = (path, body) => api(path, { method: 'POST', body: JSON.stringify(body || {}) });
+
+// ---------- janela (modal) ----------
+function showModal(node, cleanup, wide) {
+  closeModal();
+  const box = $('modalBox');
+  box.textContent = '';
+  box.classList.toggle('wide', !!wide);
+  const x = el('button', undefined, 'modal-x');
+  x.type = 'button'; x.title = 'Fechar'; x.setAttribute('aria-label', 'Fechar');
+  x.append(ic('x')); x.onclick = () => closeModal();
+  box.append(x, node);
+  S.modalCleanup = cleanup || null;
+  $('modal').hidden = false;
+  const first = box.querySelector('input:not([type=hidden]):not([type=checkbox]), textarea, select');
+  if (first) setTimeout(() => first.focus(), 30);
+}
+function closeModal() {
+  if (S.modalCleanup) { try { S.modalCleanup(); } catch (_) { /* ignora */ } S.modalCleanup = null; }
+  $('modal').hidden = true;
+  $('modalBox').textContent = '';
+  $('modalBox').classList.remove('wide');
+}
+$('modal').addEventListener('mousedown', (e) => { if (e.target === $('modal')) closeModal(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('modal').hidden) closeModal(); });
+
+function modalHead(icon, title, sub, danger) {
+  const f = document.createDocumentFragment();
+  const tile = el('div', undefined, 'modal-ic' + (danger ? ' danger' : ''));
+  tile.append(ic(icon));
+  f.append(tile, el('h2', title));
+  if (sub) f.append(el('p', sub, 'hint'));
+  return f;
+}
+function modalButtons(...btns) { const r = el('div', undefined, 'row end'); r.append(...btns); return r; }
+function askConfirm(title, text, okLabel, danger) {
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = (v) => { if (done) return; done = true; resolve(v); };
+    const box = el('div');
+    box.append(modalHead(danger ? 'alert' : 'check-circle', title, text, danger));
+    const ok = btn(okLabel || 'Confirmar', null, 'primary' + (danger ? ' danger' : ''), () => { finish(true); closeModal(); });
+    box.append(modalButtons(btn('Cancelar', null, null, () => closeModal()), ok));
+    showModal(box, () => finish(false));
+  });
+}
+
+// monta <label class="field"> com um controle e uma dica opcional
+function fieldEl(label, control, hintText) {
+  const l = el('label', undefined, 'field');
+  l.append(document.createTextNode(label), control);
+  if (hintText) l.append(el('small', hintText, 'hint'));
+  return l;
+}
+function inputEl(opts = {}) {
+  const i = el('input');
+  i.type = opts.type || 'text';
+  if (opts.placeholder) i.placeholder = opts.placeholder;
+  if (opts.value !== undefined && opts.value !== null) i.value = opts.value;
+  if (opts.max) i.maxLength = opts.max;
+  if (opts.autocomplete) i.autocomplete = opts.autocomplete;
+  if (opts.label) i.setAttribute('aria-label', opts.label);
+  return i;
+}
+function selectEl(options, value, label) {
+  const s = el('select');
+  for (const [v, t] of options) s.append(new Option(t, v));
+  s.value = value == null ? '' : String(value);
+  if (label) s.setAttribute('aria-label', label);
+  return s;
+}
+
+// ---------- dados ----------
+const arr = (v) => (Array.isArray(v) ? v : []);
+const teamName = (id) => { const t = S.teams.find((x) => x.id === id); return t ? t.name : null; };
+function channelName(id) {
+  if (!id) return 'Todos os canais (Global)';
+  const c = S.channels.find((x) => x.id === id);
+  return c ? (c.name || c.display_name || c.instance || c.type || 'Canal') : 'Canal removido';
+}
+const usesAi = (b) => b.mode === 'ai' || b.mode === 'hybrid';
+
+async function loadAll() {
+  try {
+    const [bots, channels, teams] = await Promise.all([
+      api('/api/automations'),
+      api('/api/channels').catch(() => []),
+      api('/api/teams').catch(() => [])
+    ]);
+    S.bots = arr(bots);
+    S.channels = arr(channels);
+    S.teams = arr(teams);
+    $('botErr').textContent = '';
+    renderStats();
+    renderBots();
+  } catch (e) {
+    $('bots').textContent = '';
+    $('bots').append(errorState(e.message));
+  }
+}
+function errorState(msg) {
+  const box = el('div', undefined, 'empty-state');
+  box.style.gridColumn = '1 / -1';
+  const tile = el('div', undefined, 'es-ic'); tile.append(ic('alert'));
+  box.append(tile, el('h3', 'Não foi possível carregar'), el('p', 'Erro: ' + msg));
+  return box;
+}
+function renderStats() {
+  $('stats').hidden = false;
+  $('stBots').textContent = String(S.bots.length);
+  $('stActive').textContent = String(S.bots.filter((b) => b.active).length);
+  $('stAi').textContent = String(S.bots.filter(usesAi).length);
+  $('botCount').textContent = S.bots.length ? S.bots.length + (S.bots.length === 1 ? ' automação' : ' automações') : '';
+}
+
+// ---------- cards ----------
+function metaRow(dl, label, value) {
+  dl.append(el('dt', label), el('dd', value));
+}
+function renderBots() {
+  const root = $('bots');
+  root.textContent = '';
+  if (!S.bots.length) {
+    const box = el('div', undefined, 'empty-state');
+    box.style.gridColumn = '1 / -1';
+    const tile = el('div', undefined, 'es-ic'); tile.append(ic('sparkles'));
+    box.append(tile, el('h3', 'Nenhuma automação ainda'), el('p', 'Crie um menu de triagem ou um agente de IA para atender os clientes antes de passar para uma equipe.'));
+    const r = el('div', undefined, 'row'); r.append(btn('Criar automação', 'plus', 'primary', () => openBotModal(null))); box.append(r);
+    root.append(box);
+    return;
+  }
+  for (const b of S.bots) {
+    const card = el('article', undefined, 'tcard tm bot-card' + (b.active ? '' : ' off'));
+    card.style.setProperty('--h', String(hueOf(b.id)));
+
+    const head = el('div', undefined, 'tcard-head');
+    const tile = el('div', undefined, 'tcard-ic'); tile.append(ic('sparkles'));
+    const title = el('div', undefined, 'tcard-title');
+    title.append(el('h3', b.name), el('span', MODES[b.mode] || b.mode || ''));
+    head.append(tile, title);
+    card.append(head);
+
+    const top = el('div', undefined, 'bot-top');
+    const badge = el('span', undefined, 'bot-badge ' + (b.active ? 'on' : 'off'));
+    badge.append(ic(b.active ? 'check-circle' : 'pause'), document.createTextNode(b.active ? 'Ativo' : 'Pausado'));
+    top.append(badge, btn(b.active ? 'Pausar' : 'Ativar', b.active ? 'pause' : 'play', 'ghost sm', () => toggleBot(b)));
+    card.append(top);
+
+    const dl = el('dl', undefined, 'bot-meta');
+    metaRow(dl, 'Canal', channelName(b.channel_id));
+    metaRow(dl, 'Modo', MODES[b.mode] || b.mode || '—');
+    if (usesAi(b)) {
+      const p = PROVIDERS[b.ai_provider];
+      metaRow(dl, 'IA', (p ? p.label : b.ai_provider || '—') + (b.ai_model ? ' · ' + b.ai_model : ''));
+    } else {
+      metaRow(dl, 'IA', 'Não usa IA');
+    }
+    if (b.mode === 'menu' || b.mode === 'hybrid') {
+      const n = arr(b.menu_options).length;
+      metaRow(dl, 'Menu', n === 1 ? '1 opção' : n + ' opções');
+    }
+    metaRow(dl, 'Transbordo', teamName(b.handoff_team_id) || 'Sem equipe definida');
+    card.append(dl);
+
+    const foot = el('div', undefined, 'tcard-foot');
+    const test = btn('Testar IA', 'sparkles', 'ghost sm', () => openTest(b));
+    if (!usesAi(b)) { test.disabled = true; test.title = 'Este robô é só de menu: não usa IA'; }
+    foot.append(test, btn('Editar', 'pencil', 'ghost sm', () => openBotModal(b)), el('span', undefined, 'grow'), btn('Excluir', 'trash', 'ghost sm danger', () => deleteBot(b)));
+    card.append(foot);
+    root.append(card);
+  }
+}
+
+async function toggleBot(b) {
+  $('botErr').textContent = '';
+  try {
+    await post(`/api/automations/${b.id}/update`, { active: !b.active });
+    toast(b.active ? 'Automação pausada.' : 'Automação ativada.');
+  } catch (e) { $('botErr').textContent = e.message; }
+  loadAll();
+}
+async function deleteBot(b) {
+  if (!(await askConfirm('Excluir automação', `Excluir "${b.name}"? As conversas em andamento deixam de ser atendidas por ela.`, 'Excluir', true))) return;
+  $('botErr').textContent = '';
+  try { await post(`/api/automations/${b.id}/delete`, {}); toast('Automação excluída.'); }
+  catch (e) { $('botErr').textContent = e.message; }
+  loadAll();
+}
+
+// ---------- criar / editar ----------
+function openBotModal(bot) {
+  const isEdit = !!bot;
+  const b = bot || {
+    name: '', active: true, channel_id: null, mode: 'ai', welcome_message: '', menu_options: [],
+    ai_provider: 'openai', ai_model: PROVIDERS.openai.model, api_key_set: false, system_prompt: '',
+    handoff_keywords: [], handoff_team_id: null, max_turns: 8
+  };
+  const box = el('div');
+  box.append(modalHead('sparkles', isEdit ? 'Editar automação' : 'Nova automação', 'Defina como o robô recebe o cliente e quando passa a conversa para uma equipe.'));
+
+  // --- geral ---
+  const fName = inputEl({ value: b.name, placeholder: 'Ex.: Triagem comercial', max: 60, label: 'Nome' });
+  box.append(fieldEl('Nome', fName));
+
+  const sw = el('label', undefined, 'switch');
+  const cbActive = el('input'); cbActive.type = 'checkbox'; cbActive.checked = !!b.active;
+  sw.append(cbActive, document.createTextNode('Ativo (o robô responde as conversas novas)'));
+  const swWrap = el('div'); swWrap.style.margin = '6px 0 10px'; swWrap.append(sw);
+  box.append(swWrap);
+
+  const g = el('div', undefined, 'grid2');
+  const selChannel = selectEl([['', 'Todos os canais (Global)'], ...S.channels.map((c) => [c.id, (c.name || c.display_name || c.instance || 'Canal') + (c.type ? ' · ' + c.type : '')])], b.channel_id || '', 'Canal');
+  const selMode = selectEl([['ai', MODES.ai], ['menu', MODES.menu], ['hybrid', MODES.hybrid]], b.mode || 'ai', 'Modo');
+  g.append(
+    fieldEl('Canal', selChannel, 'Um robô de canal específico tem prioridade sobre o global.'),
+    fieldEl('Modo', selMode)
+  );
+  box.append(g);
+
+  // --- menu de triagem ---
+  const secMenu = el('div', undefined, 'form-sec');
+  secMenu.append(el('h3', 'Menu de Triagem'));
+  secMenu.append(el('p', 'O robô envia a mensagem abaixo e interpreta a resposta do cliente pelas opções. Escreva as opções no próprio texto (ex.: 1 - Vendas).', 'hint'));
+  const taWelcome = el('textarea'); taWelcome.rows = 5; taWelcome.value = b.welcome_message || '';
+  taWelcome.placeholder = 'Olá! Como podemos ajudar?\n1 - Vendas\n2 - Suporte';
+  taWelcome.setAttribute('aria-label', 'Mensagem de boas-vindas');
+  secMenu.append(fieldEl('Mensagem de boas-vindas', taWelcome));
+
+  const optList = el('div', undefined, 'opt-list');
+  const optRows = [];
+  function nextKey() {
+    const used = new Set(optRows.map((r) => r.keyInput.value.trim()));
+    let n = 1; while (used.has(String(n))) n++;
+    return String(n);
+  }
+  function addOption(o) {
+    o = o || { key: nextKey(), label: '', use_ai: false, team_id: null, reply: '' };
+    const row = el('div', undefined, 'opt-row');
+    const line = el('div', undefined, 'opt-line');
+    const keyInput = inputEl({ value: o.key, placeholder: 'Tecla', max: 10, label: 'Tecla' }); keyInput.className = 'k';
+    const labelInput = inputEl({ value: o.label, placeholder: 'Rótulo (ex.: Vendas)', max: 60, label: 'Rótulo' }); labelInput.className = 'l';
+    const action = selectEl([['team', 'Transferir para equipe'], ['ai', 'Ativar Agente de IA']], o.use_ai === true ? 'ai' : 'team', 'Ação'); action.className = 'a';
+    const team = selectEl([['', 'Equipe padrão do robô'], ...S.teams.map((t) => [t.id, t.name])], o.team_id || '', 'Equipe'); team.className = 't';
+    const rm = btn(null, 'trash', 'icon-btn ghost danger', () => {
+      row.remove();
+      optRows.splice(optRows.indexOf(item), 1);
+    });
+    rm.title = 'Remover opção'; rm.setAttribute('aria-label', 'Remover opção');
+    line.append(keyInput, labelInput, action, team, rm);
+    const reply = el('textarea'); reply.rows = 2; reply.value = o.reply || '';
+    reply.placeholder = 'Resposta opcional (enviada ao cliente ao escolher esta opção)';
+    reply.setAttribute('aria-label', 'Resposta opcional');
+    row.append(line, reply);
+    const syncAction = () => { team.hidden = action.value !== 'team'; };
+    action.onchange = syncAction; syncAction();
+    const item = {
+      keyInput,
+      get: () => {
+        const out = { key: keyInput.value.trim(), label: labelInput.value.trim(), use_ai: action.value === 'ai', team_id: action.value === 'team' ? (team.value || null) : null };
+        const r = reply.value.trim();
+        if (r) out.reply = r;
+        return out;
+      }
+    };
+    optRows.push(item);
+    optList.append(row);
+  }
+  arr(b.menu_options).forEach(addOption);
+  if (!optRows.length) addOption();
+
+  const tools = el('div', undefined, 'row-tools');
+  tools.append(
+    btn('Adicionar opção', 'plus', 'ghost sm', () => addOption()),
+    btn('Inserir opções no texto', 'list', 'ghost sm', () => {
+      const lines = optRows.map((r) => r.get()).filter((o) => o.key && o.label).map((o) => `${o.key} - ${o.label}`);
+      if (!lines.length) { toast('Preencha tecla e rótulo das opções primeiro.', 'error'); return; }
+      const cur = taWelcome.value.replace(/\s+$/, '');
+      taWelcome.value = (cur ? cur + '\n' : '') + lines.join('\n');
+    })
+  );
+  secMenu.append(el('div', 'Opções do menu', 'hint'), optList, tools);
+  box.append(secMenu);
+
+  // --- agente de IA ---
+  const secAi = el('div', undefined, 'form-sec');
+  secAi.append(el('h3', 'Agente de IA'));
+  const selProv = selectEl(Object.entries(PROVIDERS).map(([k, v]) => [k, v.label]), PROVIDERS[b.ai_provider] ? b.ai_provider : 'openai', 'Provedor');
+  const inModel = inputEl({ value: b.ai_model || PROVIDERS[selProv.value].model, placeholder: PROVIDERS[selProv.value].model, label: 'Modelo' });
+  const g2 = el('div', undefined, 'grid2');
+  g2.append(fieldEl('Provedor', selProv), fieldEl('Modelo', inModel));
+  secAi.append(g2);
+
+  const inKey = inputEl({ type: 'password', autocomplete: 'new-password', placeholder: b.api_key_set ? '•••••••• (mantida)' : 'Cole a chave de API', label: 'Chave de API' });
+  const keyField = fieldEl('Chave de API', inKey);
+  const keyHint = el('small', '', 'hint');
+  keyField.append(keyHint);
+  secAi.append(keyField);
+
+  const clearWrap = el('label', undefined, 'switch');
+  const cbClear = el('input'); cbClear.type = 'checkbox';
+  clearWrap.append(cbClear, document.createTextNode('Remover a chave salva (volta a usar a variável do servidor)'));
+  const clearBox = el('div'); clearBox.style.margin = '4px 0 10px'; clearBox.append(clearWrap);
+  clearBox.hidden = !b.api_key_set;
+  secAi.append(clearBox);
+  const keyWarn = el('div', 'Você trocou o provedor: informe a chave do novo provedor ou remova a chave salva, senão ela será enviada ao provedor errado.', 'warn-box');
+  keyWarn.hidden = true;
+  secAi.append(keyWarn);
+
+  function syncKeyHint() {
+    const p = PROVIDERS[selProv.value];
+    if (b.api_key_set && !cbClear.checked) keyHint.textContent = 'Já existe uma chave salva (criptografada). Deixe em branco para mantê-la.';
+    else keyHint.textContent = `Nenhuma chave salva: o servidor usa a variável ${p.env}, se estiver configurada.`;
+    keyWarn.hidden = !(b.api_key_set && !cbClear.checked && isEdit && selProv.value !== b.ai_provider && !inKey.value);
+  }
+  let lastDefault = PROVIDERS[selProv.value].model;
+  selProv.onchange = () => {
+    const p = PROVIDERS[selProv.value];
+    if (!inModel.value.trim() || inModel.value.trim() === lastDefault) inModel.value = p.model;
+    inModel.placeholder = p.model;
+    lastDefault = p.model;
+    syncKeyHint();
+  };
+  inKey.oninput = syncKeyHint;
+  cbClear.onchange = syncKeyHint;
+  syncKeyHint();
+
+  const taPrompt = el('textarea', undefined, 'big'); taPrompt.value = b.system_prompt || '';
+  taPrompt.placeholder = 'Você é a assistente virtual da Empresa X. Atende dúvidas sobre planos, horários e entrega...';
+  taPrompt.setAttribute('aria-label', 'Instruções do Agente');
+  const promptField = fieldEl('Instruções do Agente', taPrompt);
+  const tips = el('ul', undefined, 'tips');
+  for (const t of [
+    'Diga quem o agente é, o que a empresa vende e o tom de voz.',
+    'Coloque aqui preços, prazos, horários e regras: a IA só usa o que estiver escrito.',
+    'Diga quando passar para um humano (ex.: reclamação, pedido de reembolso). Ao precisar, ela aciona a transferência sozinha.',
+    'Respostas curtas funcionam melhor no WhatsApp: peça frases objetivas.'
+  ]) tips.append(el('li', t));
+  promptField.append(tips);
+  secAi.append(promptField);
+
+  const g3 = el('div', undefined, 'grid2');
+  const inTurns = inputEl({ type: 'number', value: b.max_turns != null ? b.max_turns : 8, label: 'Limite de turnos' });
+  inTurns.min = '1'; inTurns.max = '100';
+  const selTeam = selectEl([['', 'Nenhuma'], ...S.teams.map((t) => [t.id, t.name])], b.handoff_team_id || '', 'Equipe de transbordo');
+  g3.append(
+    fieldEl('Limite de turnos', inTurns, 'Respostas da IA por conversa; ao atingir, passa para a equipe.'),
+    fieldEl('Equipe padrão de transbordo', selTeam, 'Recebe a conversa quando o robô transfere.')
+  );
+  secAi.append(g3);
+
+  const inKw = inputEl({ value: arr(b.handoff_keywords).join(', '), placeholder: 'atendente, humano, falar com alguém', label: 'Palavras-chave de transbordo' });
+  secAi.append(fieldEl('Palavras-chave de transbordo (separadas por vírgula)', inKw, 'Se o cliente escrever uma delas, o robô transfere na hora.'));
+  box.append(secAi);
+
+  function syncMode() {
+    const m = selMode.value;
+    secMenu.hidden = !(m === 'menu' || m === 'hybrid');
+    secAi.hidden = !(m === 'ai' || m === 'hybrid');
+  }
+  selMode.onchange = syncMode; syncMode();
+
+  // --- salvar ---
+  const err = el('div', undefined, 'err');
+  const ok = btn(isEdit ? 'Salvar alterações' : 'Criar automação', null, 'primary');
+  ok.onclick = async () => {
+    if (ok.disabled) return;
+    err.textContent = '';
+    const mode = selMode.value;
+    const name = fName.value.trim();
+    if (!name) { err.textContent = 'Informe o nome da automação.'; fName.focus(); return; }
+
+    const payload = {
+      name,
+      active: cbActive.checked,
+      channel_id: selChannel.value || null,
+      mode,
+      handoff_team_id: selTeam.value || null,
+      handoff_keywords: inKw.value.split(',').map((s) => s.trim()).filter(Boolean),
+      max_turns: Math.max(1, Math.min(100, parseInt(inTurns.value, 10) || 8)),
+      ai_provider: selProv.value,
+      ai_model: inModel.value.trim() || PROVIDERS[selProv.value].model,
+      system_prompt: taPrompt.value.trim(),
+      welcome_message: taWelcome.value.trim(),
+      menu_options: optRows.map((r) => r.get())
+    };
+
+    if (mode === 'menu' || mode === 'hybrid') {
+      if (!payload.welcome_message) { err.textContent = 'Escreva a mensagem de boas-vindas do menu.'; taWelcome.focus(); return; }
+      const opts = payload.menu_options;
+      if (!opts.length) { err.textContent = 'Adicione ao menos uma opção ao menu.'; return; }
+      if (opts.some((o) => !o.key || !o.label)) { err.textContent = 'Toda opção precisa de tecla e rótulo.'; return; }
+      const keys = opts.map((o) => o.key.toLowerCase());
+      if (new Set(keys).size !== keys.length) { err.textContent = 'Há teclas repetidas no menu.'; return; }
+    } else {
+      payload.menu_options = [];
+    }
+    if (mode === 'ai' && !payload.system_prompt) { err.textContent = 'Escreva as instruções do agente de IA.'; taPrompt.focus(); return; }
+
+    const key = inKey.value.trim();
+    if (key) payload.api_key = key;
+    if (cbClear.checked && !key) payload.clear_api_key = true;
+
+    ok.disabled = true;
+    try {
+      if (isEdit) await post(`/api/automations/${b.id}/update`, payload);
+      else await post('/api/automations', payload);
+      closeModal();
+      toast(isEdit ? 'Automação atualizada.' : 'Automação criada.');
+      loadAll();
+    } catch (e) { err.textContent = e.message; ok.disabled = false; }
+  };
+  box.append(err, modalButtons(btn('Cancelar', null, null, () => closeModal()), ok));
+  showModal(box, null, true);
+}
+$('btnNewBot').onclick = () => openBotModal(null);
+
+// ---------- simulador "Testar IA" ----------
+function openTest(bot) {
+  const T = { history: [], busy: false };
+  const box = el('div');
+  box.append(modalHead('sparkles', 'Testar: ' + bot.name, 'Converse como se fosse o cliente. O teste usa a última versão salva do robô (salve as alterações antes de testar).'));
+
+  const chat = el('div', undefined, 'chat-box');
+  chat.setAttribute('aria-live', 'polite');
+  const notice = el('div', undefined, 'warn-box'); notice.hidden = true;
+
+  function addMsg(kind, text) {
+    const m = el('div', text, 'msg ' + kind);
+    chat.append(m);
+    chat.scrollTop = chat.scrollHeight;
+    return m;
+  }
+  function intro() { addMsg('sys', 'Escreva uma mensagem abaixo para começar.'); }
+  intro();
+
+  const inp = inputEl({ placeholder: 'Mensagem do cliente…', label: 'Mensagem do cliente', autocomplete: 'off' });
+  const sendBtn = btn('Enviar', 'send', 'primary');
+  const sendRow = el('div', undefined, 'send-row');
+  sendRow.append(inp, sendBtn);
+
+  async function send() {
+    const text = inp.value.trim();
+    if (!text || T.busy) return;
+    T.busy = true; sendBtn.disabled = true; notice.hidden = true;
+    inp.value = '';
+    chat.querySelectorAll('.msg.sys').forEach((n) => n.remove());
+    addMsg('user', text);
+    const typing = addMsg('bot typing', 'Digitando…');
+    try {
+      const r = await post(`/api/automations/${bot.id}/test`, { message: text, history: T.history.slice() });
+      typing.remove();
+      const reply = String(r.reply || '');
+      T.history.push({ role: 'user', content: text });
+      if (reply) T.history.push({ role: 'assistant', content: reply });
+      addMsg('bot', reply || '(resposta vazia)');
+      if (r.transfer) {
+        const team = teamName(bot.handoff_team_id);
+        notice.textContent = 'A IA acionou [TRANSFERIR]. No atendimento real, o robô enviaria a mensagem acima, pausaria e passaria a conversa para ' + (team ? 'a equipe ' + team : 'a fila (nenhuma equipe de transbordo definida)') + '.';
+        notice.hidden = false;
+      }
+    } catch (e) {
+      typing.remove();
+      addMsg('err', e.message);
+    } finally {
+      T.busy = false; sendBtn.disabled = false; inp.focus();
+    }
+  }
+  sendBtn.onclick = send;
+  inp.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); send(); } });
+
+  const clear = btn('Limpar conversa', 'undo', 'ghost', () => {
+    T.history = []; chat.textContent = ''; notice.hidden = true; intro(); inp.focus();
+  });
+  box.append(chat, notice, sendRow, modalButtons(clear, btn('Fechar', null, null, () => closeModal())));
+  showModal(box, null, true);
+  setTimeout(() => inp.focus(), 40);
+}
+
+// ---------- início ----------
+function start(agent) {
+  if (agent.role !== 'admin') { showLogin('Esta tela é só para administradores. Entre com uma conta de administrador.'); return; }
+  S.me = agent;
+  $('login').hidden = true; $('loginForm').hidden = true;
+  $('app').hidden = false; $('panel').hidden = false;
+  R.setUser(agent);
+  loadAll();
+}
+
+$('loginForm').onsubmit = async (ev) => {
+  ev.preventDefault();
+  $('loginErr').textContent = '';
+  try {
+    const res = await fetch('/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: $('email').value, password: $('password').value }) });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'erro ao entrar');
+    saveTokens(data.session);
+    $('password').value = '';
+    start(data.agent);
+  } catch (e) { $('loginErr').textContent = e.message; }
+};
+$('logout').onclick = () => logout();
+
+async function boot() {
+  if (!S.access) return showLogin();
+  try {
+    const res = await authFetch('/api/me');
+    if (!res.ok) return showLogin();
+    start((await res.json()).agent);
+  } catch (_) { if (!S.me) showLogin(); }
+}
+fetch('/brand').then((r) => r.json()).then((b) => { $('brandCompany').textContent = b.company || ''; }).catch(() => {});
+boot();
+</script>
+</body>
+</html>
