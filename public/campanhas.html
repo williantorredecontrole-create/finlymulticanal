@@ -916,13 +916,15 @@ async function saveCampaign(startNow) {
       enable_bot: $('fBot').checked,
       quality_guard: meta ? $('fGuard').value : 'off',
       audience: S.aud.payload,
-      start: !!startNow,
+      start: !!(startNow && (meta || !$('fFile').files[0])),
     });
     const id = (r.campaign && r.campaign.id) || r.id;
     const file = meta ? null : $('fFile').files[0];
     if (file && id) {
-      try { await uploadCampaignMedia(id, file); }
-      catch (e) { toast('Campanha criada, mas o anexo falhou: ' + e.message, 'error'); }
+      await uploadCampaignMedia(id, file);
+      if (startNow && !sch) {
+        await post(`/api/campaigns/${id}/start`);
+      }
     }
     toast(startNow ? (sch ? 'Campanha agendada.' : 'Campanha criada e iniciada.') : 'Rascunho salvo.');
     location.hash = id ? '#relatorio/' + id : '';
