@@ -2,6 +2,7 @@ import { supabase } from '../db.js';
 import { getOrCreateContact, getOrCreateConversation, isOptOut, saveMessage, sendTextMessage } from './messaging.js';
 import { fetchInboundMedia } from './media.js';
 import { routeCampaignReply } from './routing.js';
+import { runAutomation } from './automation.js';
 import { prettyName } from './names.js';
 
 // Recebe uma mensagem JA TRADUZIDA por qualquer tipo de canal (QR Code ou API oficial) e faz o resto:
@@ -75,6 +76,13 @@ export async function ingestMessage(channel, m) {
   // Cliente respondeu a uma campanha: direciona para a equipe da campanha
   if (!m.fromMe && !optOut) {
     routeCampaignReply(conversation.id).catch((e) => console.error('Direcionamento:', e.message));
+  }
+
+  // Chatbot de triagem / agente de IA: em segundo plano, sem travar o webhook.
+  // So texto do cliente (midia sem legenda nao aciona o robo).
+  const text = m.media ? '' : String(m.caption || m.body || '').trim();
+  if (!m.fromMe && !optOut && text) {
+    runAutomation({ channel, conversation, contact, text }).catch((e) => console.error('Automation:', e.message));
   }
 
   // Descadastro automatico: o contato responde SAIR / PARAR
