@@ -157,7 +157,7 @@ router.get('/contacts', async (req, res) => {
         query = query.or(parts.join(','));
       }
       if (tag) query = query.contains('tags', [tag]);
-      if (isTrue(req.query.opt_in)) query = query.eq('opt_in', true).eq('opted_out', false);
+      if (isTrue(req.query.opt_in)) query = query.eq('opted_out', false); // so exclui quem pediu para sair
       return query;
     };
 
@@ -187,7 +187,7 @@ router.get('/contacts/tags', async (req, res) => {
       for (const tag of r.tags || []) {
         const t = tags.get(tag) || { tag, eligible: 0, total: 0 };
         t.total++;
-        if (r.opt_in && !r.opted_out) t.eligible++;
+        if (!r.opted_out) t.eligible++;
         tags.set(tag, t);
       }
     }
@@ -319,7 +319,8 @@ router.get('/contacts/summary', async (req, res) => {
     // Contatos do Instagram nao tem telefone nem chat_id do Telegram e ficam fora das campanhas
     const total = await count((q) => q.or('phone.not.is.null,jid.like.%@telegram'));
     const telegram = await count((q) => q.like('jid', '%@telegram'));
-    const optIn = await count((q) => q.eq('opt_in', true).eq('opted_out', false));
+    // Publico elegivel = todos que nao pediram para sair (opt-in nao e mais exigido)
+    const optIn = await count((q) => q.eq('opted_out', false));
     const optedOut = await count((q) => q.eq('opted_out', true));
     res.json({ total, telegram, opt_in: optIn, opted_out: optedOut });
   } catch (e) {
@@ -327,12 +328,13 @@ router.get('/contacts/summary', async (req, res) => {
   }
 });
 
-// { contacts: [{name, phone | chat_id}], opt_in: true/false, tag: "texto", channel_id?: "uuid" }
+// { contacts: [{name, phone | chat_id}], tag: "texto", channel_id?: "uuid" }  (opt_in e sempre gravado como true)
 // Com canal Telegram (ou valor terminado em "@telegram") o identificador e o chat_id.
 router.post('/contacts/import', async (req, res) => {
   try {
     const tenantId = req.agent.tenant_id;
-    const { contacts = [], opt_in = true, tag = '', channel_id = null } = req.body || {};
+    const { contacts = [], tag = '', channel_id = null } = req.body || {};
+    const opt_in = true; // opt-in nao e mais exigido: grava true por padrao para nao barrar envios
     if (!Array.isArray(contacts) || !contacts.length) return bad(res, 'envie a lista "contacts"');
     if (contacts.length > 5000) return bad(res, 'maximo de 5000 contatos por importacao');
 
@@ -524,15 +526,15 @@ async function upsertAudienceList(items, { telegram, optIn }, tenantId) {
   return { ids: [...new Set(ordered)], excluded };
 }
 
-// { mode: 'all' } | { mode: 'tag', tag } | { mode: 'list' | 'csv', items, opt_in? }
+// { mode: 'all' } | { mode: 'tag', tag } | { mode: 'list' | 'csv', items }
 async function resolveAudience(audience, channel, tenantId) {
   const telegram = channel.driver === 'telegram';
   if (['list', 'csv'].includes(audience.mode)) {
-    return upsertAudienceList(audience.items, { telegram, optIn: isTrue(audience.opt_in) }, tenantId);
+    return upsertAudienceList(audience.items, { telegram, optIn: true }, tenantId);
   }
   const tag = audience.mode === 'tag' ? String(audience.tag || '').trim().toLowerCase() : '';
   const rows = await fetchAll(() => {
-    let q = supabase.from('contacts').select('id').eq('tenant_id', tenantId).eq('opt_in', true).eq('opted_out', false).order('id');
+    let q = supabase.from('contacts').select('id').eq('tenant_id', tenantId).eq('opted_out', false).order('id');
     q = telegram ? q.like('jid', '%@telegram') : q.not('phone', 'is', null);
     if (tag) q = q.contains('tags', [tag]);
     return q;
@@ -694,7 +696,7 @@ router.post('/campaigns', async (req, res) => {
       .single();
     if (error) throw error;
 
-    // Destinatarios: so contatos com opt-in que nao pediram para sair
+    // Destinatarios: todos os contatos que nao pediram para sair (opted_out = false)
     let recipients;
     let excluded;
     try {
@@ -710,9 +712,9 @@ router.post('/campaigns', async (req, res) => {
     if (!recipients) {
       await supabase.from('campaigns').delete().eq('id', camp.id).eq('tenant_id', tenantId);
       const detail = excluded
-        ? ` (sem opt-in: ${excluded.no_opt_in}, descadastrados: ${excluded.opted_out}, invalidos: ${excluded.invalid})`
+        ? ` (descadastrados: ${excluded.opted_out}, invalidos: ${excluded.invalid})`
         : audience.mode === 'tag' ? ` para a etiqueta "${audience.tag}"` : '';
-      return bad(res, 'nenhum contato com opt-in encontrado' + detail);
+      return bad(res, 'nenhum contato encontrado' + detail);
     }
 
     // API oficial inicia sozinha. QR Code e Telegram ficam em rascunho (para anexar arquivo), salvo start: true.
