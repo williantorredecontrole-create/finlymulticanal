@@ -2,7 +2,7 @@ import { supabase } from '../db.js';
 import { isOptOut, sendTextMessage } from './messaging.js';
 import { routeToTeam } from './routing.js';
 // ATENCAO: ajuste o caminho se encryptSecret/decryptSecret estiverem em outro arquivo do projeto.
-import { decryptSecret } from './crypto.js';
+import { decryptSecret } from './secrets.js';
 
 const HISTORY_LIMIT = 12;
 const AI_TIMEOUT_MS = 25_000;
