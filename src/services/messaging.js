@@ -166,6 +166,18 @@ async function touchConversation(conversationId, preview, inbound, at = new Date
     .eq('id', conversationId);
 }
 
+// Atendente humano respondeu pelo painel: o robo/IA para imediatamente nesta conversa.
+// Dispara sem esperar, para nao atrasar a resposta de quem atende.
+function pauseBotForHuman(conversationId) {
+  supabase
+    .from('conversations')
+    .update({ bot_paused: true })
+    .eq('id', conversationId)
+    .then(({ error }) => {
+      if (error) console.error('Nao foi possivel pausar o bot:', error.message);
+    });
+}
+
 // ---------- mensagens recebidas (via webhook) ----------
 
 // Salva uma mensagem vinda do webhook. Retorna null se ja existia (duplicada).
@@ -316,6 +328,7 @@ async function sendAndRecord({ channel, conversation, base, preview, send, after
 //  delay: tempo de "digitando..." no WhatsApp por QR Code (use 0 em respostas de atendentes).
 export async function sendTextMessage({ channel, conversation, text, campaignId = null, sentBy = null, delay, afterSend = null, deferBookkeeping = false }) {
   assertFreeTextAllowed(channel, conversation);
+  if (sentBy) pauseBotForHuman(conversation.id);
   return sendAndRecord({
     channel,
     conversation,
@@ -380,6 +393,7 @@ export async function sendMediaMessage({
   afterSend = null,
 }) {
   assertFreeTextAllowed(channel, conversation);
+  if (sentBy) pauseBotForHuman(conversation.id);
   const t0 = Date.now();
   const kind = kindFromMime(mime);
   const name = fileName || defaultName(kind, mime);
