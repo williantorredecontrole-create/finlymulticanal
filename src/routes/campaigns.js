@@ -21,6 +21,12 @@ const clamp = (v, min, max, def) => {
   return Number.isFinite(n) ? Math.min(max, Math.max(min, Math.round(n))) : def;
 };
 
+// Canais que aceitam campanha (Instagram nao permite disparo em massa)
+const CAMPAIGN_DRIVERS = ['evolution_baileys', 'meta_cloud', 'telegram'];
+
+// "123456789" ou "123456789@telegram" (grupos tem id negativo). Retorna null se invalido.
+const telegramChatId = (v) => /^(-?\d{5,20})(@telegram)?$/i.exec(String(v ?? '').trim())?.[1] || null;
+
 // ---------- contatos ----------
 
 router.get('/contacts/summary', async (_req, res) => {
@@ -30,42 +36,76 @@ router.get('/contacts/summary', async (_req, res) => {
       if (error) throw error;
       return n || 0;
     };
-    const total = await count((q) => q.not('phone', 'is', null)); // contatos do Instagram nao tem telefone e ficam fora das campanhas
+    // Contatos do Instagram nao tem telefone nem chat_id do Telegram e ficam fora das campanhas
+    const total = await count((q) => q.or('phone.not.is.null,jid.like.%@telegram'));
+    const telegram = await count((q) => q.like('jid', '%@telegram'));
     const optIn = await count((q) => q.eq('opt_in', true).eq('opted_out', false));
     const optedOut = await count((q) => q.eq('opted_out', true));
-    res.json({ total, opt_in: optIn, opted_out: optedOut });
+    res.json({ total, telegram, opt_in: optIn, opted_out: optedOut });
   } catch (e) {
     fail(res, e);
   }
 });
 
-// { contacts: [{name, phone}], opt_in: true/false, tag: "texto" }
+// { contacts: [{name, phone | chat_id}], opt_in: true/false, tag: "texto", channel_id?: "uuid" }
+// Com canal Telegram (ou valor terminado em "@telegram") o identificador e o chat_id.
 router.post('/contacts/import', async (req, res) => {
   try {
-    const { contacts = [], opt_in = false, tag = '' } = req.body || {};
+    const { contacts = [], opt_in = false, tag = '', channel_id = null } = req.body || {};
     if (!Array.isArray(contacts) || !contacts.length) return bad(res, 'envie a lista "contacts"');
     if (contacts.length > 5000) return bad(res, 'maximo de 5000 contatos por importacao');
 
+    let telegramImport = false;
+    if (channel_id) {
+      const { data: ch, error } = await supabase.from('channels').select('driver').eq('id', channel_id).maybeSingle();
+      if (error) throw error;
+      if (!ch) return bad(res, 'canal nao encontrado');
+      telegramImport = ch.driver === 'telegram';
+    }
+
+    // chave: telefone (WhatsApp) ou "chatId@telegram"
     const map = new Map();
     let invalid = 0;
     for (const c of contacts) {
-      const phone = normalizePhone(c?.phone);
-      if (phone.length < 12 || phone.length > 15) {
-        invalid++;
-        continue;
+      const raw = String(c?.chat_id ?? c?.phone ?? '').trim();
+      const isTelegram = telegramImport || /@telegram$/i.test(raw);
+      let key;
+      let ids;
+      if (isTelegram) {
+        const chatId = telegramChatId(raw);
+        if (!chatId) {
+          invalid++;
+          continue;
+        }
+        key = `${chatId}@telegram`;
+        ids = { jid: key, phone: null };
+      } else {
+        const phone = normalizePhone(c?.phone);
+        if (phone.length < 12 || phone.length > 15) {
+          invalid++;
+          continue;
+        }
+        key = phone;
+        ids = { phone };
       }
-      if (!map.has(phone)) map.set(phone, { phone, name: prettyName(c?.name).slice(0, 100) || null });
+      if (!map.has(key)) map.set(key, { ...ids, name: prettyName(c?.name).slice(0, 100) || null });
     }
 
-    const phones = [...map.keys()];
+    const keys = [...map.keys()];
     const existing = new Map();
-    for (const part of chunk(phones, 200)) {
-      const { data, error } = await supabase
-        .from('contacts')
-        .select('id,phone,name,tags,opt_in,opted_out')
-        .in('phone', part);
-      if (error) throw error;
-      for (const r of data) existing.set(r.phone, r);
+    const lookups = [
+      ['phone', keys.filter((k) => !k.endsWith('@telegram'))],
+      ['jid', keys.filter((k) => k.endsWith('@telegram'))],
+    ];
+    for (const [column, values] of lookups) {
+      for (const part of chunk(values, 200)) {
+        const { data, error } = await supabase
+          .from('contacts')
+          .select('id,phone,jid,name,tags,opt_in,opted_out')
+          .in(column, part);
+        if (error) throw error;
+        for (const r of data) existing.set(r[column], r);
+      }
     }
 
     const now = new Date().toISOString();
@@ -73,12 +113,11 @@ router.post('/contacts/import', async (req, res) => {
     const toInsert = [];
     let updated = 0;
 
-    for (const [phone, c] of map) {
-      const ex = existing.get(phone);
+    for (const [key, c] of map) {
+      const ex = existing.get(key);
       if (!ex) {
         toInsert.push({
-          phone,
-          name: c.name,
+          ...c,
           opt_in: !!opt_in,
           opt_in_at: opt_in ? now : null,
           tags: cleanTag ? [cleanTag] : [],
@@ -100,15 +139,18 @@ router.post('/contacts/import', async (req, res) => {
       }
     }
 
-    for (const part of chunk(toInsert, 500)) {
-      const { error } = await supabase.from('contacts').insert(part);
-      if (error) throw error;
+    // Lotes separados: linhas de WhatsApp e de Telegram tem colunas diferentes
+    for (const group of [toInsert.filter((r) => !r.jid), toInsert.filter((r) => r.jid)]) {
+      for (const part of chunk(group, 500)) {
+        const { error } = await supabase.from('contacts').insert(part);
+        if (error) throw error;
+      }
     }
 
     const optedOutIgnored = [...existing.values()].filter((e) => e.opted_out).length;
     res.json({
       ok: true,
-      total: phones.length,
+      total: keys.length,
       inserted: toInsert.length,
       updated,
       invalid,
@@ -182,7 +224,9 @@ router.post('/campaigns', async (req, res) => {
     const { data: channel, error: eCh } = await chQuery.order('created_at').limit(1).maybeSingle();
     if (eCh) throw eCh;
     if (!channel) return bad(res, 'nenhum canal encontrado');
-    if (channel.driver === 'instagram') return bad(res, 'campanhas so funcionam no WhatsApp (o Instagram nao permite disparo em massa)');
+    if (!CAMPAIGN_DRIVERS.includes(channel.driver)) {
+      return bad(res, 'campanhas funcionam no WhatsApp e no Telegram (o Instagram nao permite disparo em massa)');
+    }
 
     // WhatsApp oficial: a campanha usa um MODELO aprovado pela Meta (texto livre so vale na janela de 24 h)
     let template = null;
@@ -240,9 +284,9 @@ router.post('/campaigns', async (req, res) => {
         .select('id')
         .eq('opt_in', true)
         .eq('opted_out', false)
-        .not('phone', 'is', null)
         .order('id')
         .range(from, from + 999);
+      q = channel.driver === 'telegram' ? q.like('jid', '%@telegram') : q.not('phone', 'is', null);
       if (tag) q = q.contains('tags', [tag]);
       const { data, error: eC } = await q;
       if (eC) throw eC;
@@ -272,7 +316,7 @@ router.get('/campaigns/:id/recipients', async (req, res) => {
   try {
     let q = supabase
       .from('campaign_recipients')
-      .select('id,status,error,sent_at,contact:contacts(name,phone)')
+      .select('id,status,error,sent_at,contact:contacts(name,phone,jid)')
       .eq('campaign_id', req.params.id)
       .order('seq')
       .limit(200);
