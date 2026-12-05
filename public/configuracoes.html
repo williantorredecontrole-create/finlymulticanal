@@ -49,7 +49,6 @@
   .tbl tbody tr:last-child td{border-bottom:0}
   .tbl tfoot td{font-weight:700;border-top:2px solid var(--wc-ln);border-bottom:0;background:var(--wc-soft)}
   .tbl .empty td{text-align:center;opacity:.65;padding:26px}
-  .frame{display:block;width:100%;height:calc(100vh - 190px);height:calc(100dvh - 190px);min-height:560px;border:0;background:transparent}
   @media (max-width:820px){
     .hub{grid-template-columns:minmax(0,1fr);gap:14px}
     .hub-nav{flex-direction:row;overflow-x:auto;position:static;padding-bottom:4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
@@ -59,7 +58,6 @@
     .form-grid{grid-template-columns:minmax(0,1fr)}
     .day{grid-template-columns:repeat(2,minmax(0,1fr))}
     .day .switch{grid-column:1 / -1}
-    .frame{height:calc(100vh - 270px);height:calc(100dvh - 270px)}
   }
   /* ===== Aba Canais (nativa) ===== */
   .ch-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px 16px;flex-wrap:wrap;margin-bottom:18px}
@@ -115,6 +113,45 @@
     .ch-meta,.ch-actions{grid-column:1 / -1}
     .ch-actions{justify-content:flex-start}
   }
+  /* ===== Abas Equipes e Modelos (nativas) ===== */
+  :where(.eq-pane,.tp-pane) .ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+  .eq-sec+.eq-sec{margin-top:28px}
+  .eq-sec .panel-head h3{font-size:15px;margin:0}
+  .eq-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:12px}
+  .eq-grid>.ch-empty,.eq-grid>.skeleton{grid-column:1 / -1}
+  .eq-card{display:flex;flex-direction:column;gap:12px;min-width:0;padding:14px;border:1px solid var(--wc-ln);border-radius:14px}
+  .eq-card.team{border-left:4px solid hsl(var(--h) 70% 45%)}
+  .eq-card.off{opacity:.65}
+  .eq-top{display:flex;align-items:center;gap:12px;min-width:0}
+  .eq-dot{flex:none;width:38px;height:38px;border-radius:11px;display:grid;place-items:center;color:hsl(var(--h) 70% 42%);background:hsl(var(--h) 70% 45% / .14)}
+  .eq-info{min-width:0;flex:1}
+  .eq-info b{display:block;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .eq-info small{display:block;font-size:12.5px;opacity:.65;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .eq-tags{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .eq-foot{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:auto}
+  .eq-danger{color:#dc2626}
+  .eq-checks{display:flex;flex-direction:column;gap:8px;max-height:220px;overflow-y:auto;margin:6px 0 14px;padding:10px 12px;border:1px solid color-mix(in srgb,currentColor 16%,transparent);border-radius:10px}
+  .tp-filters{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;margin-bottom:14px}
+  .tp-filters select{min-width:min(240px,100%)}
+  .tp-filters .tp-search{flex:1 1 220px}
+  .tp-filters .seg{margin:0}
+  .seg small{margin-left:6px;opacity:.7}
+  .tpl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:12px}
+  .tpl-card{display:flex;flex-direction:column;gap:10px;min-width:0;padding:14px;border:1px solid var(--wc-ln);border-radius:14px}
+  .tpl-card-head{display:flex;align-items:flex-start;gap:10px}
+  .tpl-card-head h4{margin:0;font-size:14.5px;word-break:break-all;flex:1 1 auto}
+  .tpl-meta{display:flex;flex-wrap:wrap;gap:6px}
+  .tpl-body{margin:0;white-space:pre-wrap;word-break:break-word;font:inherit;font-size:13.5px;line-height:1.5;padding:10px 12px;border-radius:10px;background:var(--wc-soft,color-mix(in srgb,currentColor 6%,transparent))}
+  .tpl-actions{display:flex;justify-content:flex-end;margin-top:auto}
+  .tpl-warn{display:flex;align-items:center;gap:6px;font-size:12.5px;color:#b45309}
+  [data-theme="dark"] .tpl-warn{color:#fbbf24}
+  .tpl-bubble-wrap{padding:14px;border-radius:12px;background:color-mix(in srgb,#10b981 9%,transparent);margin:6px 0 4px}
+  .tpl-bubble{max-width:100%;padding:9px 11px;border-radius:10px 10px 10px 2px;background:color-mix(in srgb,currentColor 6%,Canvas);box-shadow:0 1px 2px rgba(0,0,0,.12);white-space:pre-wrap;word-break:break-word;font-size:13.5px;line-height:1.45}
+  .tpl-bubble .v{background:color-mix(in srgb,#10b981 24%,transparent);border-radius:4px;padding:0 3px;font-weight:600}
+  .tpl-bubble .ft{display:block;margin-top:6px;font-size:11.5px;opacity:.6}
+  .tpl-bubble .empty{opacity:.5}
+  .tpl-examples{display:grid;gap:8px}
+  .tpl-modal-wide{width:min(560px,100%)}
 </style>
 </head>
 <body>
@@ -242,7 +279,7 @@
               <p class="hint" id="c_note" style="margin-top:10px"></p>
             </section>
 
-            <!-- Abas que reaproveitam telas existentes -->
+            <!-- Canais (nativa) -->
             <section class="pane card" id="pane-canais" role="tabpanel" hidden>
               <div class="ch-head">
                 <div class="ch-titles">
@@ -256,8 +293,51 @@
               </div>
               <div id="chList" class="ch-list" aria-live="polite"></div>
             </section>
-            <section class="pane" id="pane-equipes" role="tabpanel" hidden></section>
-            <section class="pane" id="pane-modelos" role="tabpanel" hidden></section>
+
+            <!-- Equipes (nativa) -->
+            <section class="pane card eq-pane" id="pane-equipes" role="tabpanel" hidden>
+              <div class="ch-head">
+                <div class="ch-titles">
+                  <h2>Equipes e atendentes</h2>
+                  <p>Organize times de atendimento e gerencie acessos.</p>
+                </div>
+                <div class="ch-tools">
+                  <button type="button" class="ghost" id="eqNewAgent">+ Novo atendente</button>
+                  <button type="button" class="primary" id="eqNewTeam">+ Nova equipe</button>
+                </div>
+              </div>
+              <div class="err" id="eqErr" role="alert"></div>
+              <div class="eq-sec">
+                <div class="panel-head"><h3>Equipes</h3><span class="hint" id="eqTeamCount"></span></div>
+                <div class="eq-grid" id="eqTeams" aria-live="polite"></div>
+              </div>
+              <div class="eq-sec">
+                <div class="panel-head"><h3>Atendentes</h3><span class="hint" id="eqAgentCount"></span></div>
+                <div class="eq-grid" id="eqAgents" aria-live="polite"></div>
+              </div>
+            </section>
+
+            <!-- Modelos (nativa) -->
+            <section class="pane card tp-pane" id="pane-modelos" role="tabpanel" hidden>
+              <div class="ch-head">
+                <div class="ch-titles">
+                  <h2>Modelos de mensagem (Templates)</h2>
+                  <p>Crie e sincronize modelos aprovados da API Oficial do WhatsApp.</p>
+                </div>
+                <div class="ch-tools">
+                  <button type="button" class="ghost" id="tpSync" disabled><span data-ic="refresh"></span>Sincronizar com a Meta</button>
+                  <button type="button" class="primary" id="tpNew" disabled>+ Novo modelo</button>
+                </div>
+              </div>
+              <div id="tpToolbar" hidden>
+                <div class="tp-filters">
+                  <label class="field">Canal WhatsApp Oficial <select id="tpChannel"></select></label>
+                  <label class="field tp-search">Buscar <input id="tpSearch" type="search" placeholder="Nome ou texto do modelo" autocomplete="off"></label>
+                </div>
+                <div class="seg" id="tpTabs" role="group" aria-label="Filtrar por status"></div>
+              </div>
+              <div id="tpList" aria-live="polite"></div>
+            </section>
 
           </div>
         </div>
@@ -345,8 +425,8 @@ const TABS = [
   { id: 'conta', label: 'Conta', icon: 'building' },
   { id: 'horario', label: 'Horário de atendimento', icon: 'clock' },
   { id: 'canais', label: 'Canais', icon: 'plug' },
-  { id: 'equipes', label: 'Equipes', icon: 'users', frame: '/equipes?embed=1' },
-  { id: 'modelos', label: 'Modelos', icon: 'file-text', frame: '/modelos?embed=1' },
+  { id: 'equipes', label: 'Equipes', icon: 'users' },
+  { id: 'modelos', label: 'Modelos', icon: 'file-text' },
   { id: 'consumo', label: 'Consumo de mensagens', icon: 'list' }
 ];
 function tabFromUrl() {
@@ -388,16 +468,10 @@ function setTab(id, push) {
   if (push) { if (location.search !== '?tab=' + id) history.pushState({ tab: id }, '', url); }
   else history.replaceState({ tab: id }, '', url);
 
-  const def = TABS.find((t) => t.id === id);
-  if (def.frame && !S.loaded[id]) {           // carrega o iframe so na primeira visita e o mantem vivo
-    S.loaded[id] = true;
-    const f = el('iframe', undefined, 'frame');
-    f.title = def.label; f.loading = 'lazy'; f.setAttribute('frameborder', '0');
-    f.src = def.frame;
-    $('pane-' + id).append(f);
-  }
   if (id === 'canais') enterCanais();
   else { stopChTimer(); closeMenus(); if (!$('modal').hidden) closeModal(); }
+  if (id === 'equipes') eqLoad();
+  if (id === 'modelos') tpEnter();
   if (id === 'consumo' && !S.loaded.consumo) { S.loaded.consumo = true; loadConsumo(); }
 }
 window.addEventListener('popstate', () => { if (S.me) setTab(tabFromUrl(), false); });
@@ -1451,6 +1525,577 @@ function enterCanais() {
 $('chNew').onclick = openNewChannel;
 $('chRefresh').onclick = () => { toast('Atualizando...'); loadChannels(true); };
 // ================= fim Canais =================
+
+// ================= Equipes (nativo, sem iframe) =================
+// Mesmas rotas do equipes.html.
+const EQ = { agents: [], teams: [], seq: 0 };
+const EQ_HUES = [190, 28, 268, 340, 142, 216, 48, 8];
+const eqHue = (id) => EQ_HUES[R.hash(id) % EQ_HUES.length];
+function eqAvatar(name, cls) {
+  const a = el('div', undefined, 'avatar' + (cls ? ' ' + cls : ''));
+  R.paintAvatar(a, name);
+  return a;
+}
+// Estado vazio / erro usado nas abas Equipes e Modelos
+function emptyBox(icon, title, text, action) {
+  const box = el('div', undefined, 'ch-empty');
+  const tile = el('div', undefined, 'ch-ic'); tile.append(ic(icon));
+  box.append(tile, el('h3', title), el('p', text));
+  if (action) { action.style.marginTop = '12px'; box.append(action); }
+  return box;
+}
+const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
+
+async function eqLoad() {
+  const seq = ++EQ.seq;
+  if (!EQ.teams.length && !EQ.agents.length) {
+    $('eqTeams').replaceChildren(el('div', undefined, 'skeleton'));
+    $('eqAgents').replaceChildren(el('div', undefined, 'skeleton'));
+  }
+  try {
+    const [agents, teams] = await Promise.all([api('/api/agents'), api('/api/teams')]);
+    if (seq !== EQ.seq) return;
+    EQ.agents = agents; EQ.teams = teams;
+    $('eqErr').textContent = '';
+    $('eqNewTeam').disabled = false; $('eqNewAgent').disabled = false;
+    eqRenderTeams();
+    eqRenderAgents();
+  } catch (e) {
+    if (seq !== EQ.seq) return;
+    EQ.agents = []; EQ.teams = [];
+    $('eqTeamCount').textContent = ''; $('eqAgentCount').textContent = '';
+    $('eqTeams').replaceChildren(emptyBox('alert', 'Não foi possível carregar', 'Erro: ' + e.message, btn('Tentar de novo', 'refresh', 'ghost', eqLoad)));
+    $('eqAgents').replaceChildren();
+  }
+}
+
+function eqRenderTeams() {
+  const root = $('eqTeams');
+  root.textContent = '';
+  $('eqTeamCount').textContent = EQ.teams.length ? plural(EQ.teams.length, 'equipe', 'equipes') : '';
+  if (!EQ.teams.length) {
+    root.append(emptyBox('users', 'Nenhuma equipe ainda', 'Ex.: as respostas de uma campanha de cobrança podem ir para a equipe Financeiro.', btn('Criar equipe', 'plus', 'primary', eqNewTeam)));
+    return;
+  }
+  for (const t of EQ.teams) {
+    const card = el('article', undefined, 'eq-card team');
+    card.style.setProperty('--h', String(eqHue(t.id)));
+
+    const top = el('div', undefined, 'eq-top');
+    const dot = el('div', undefined, 'eq-dot'); dot.append(ic('users'));
+    const info = el('div', undefined, 'eq-info');
+    info.append(el('b', t.name), el('small', plural(t.members.length, 'atendente', 'atendentes') + (t.auto_distribute ? ' · distribuição automática' : '')));
+    top.append(dot, info);
+
+    const members = el('div', undefined, 'eq-tags');
+    for (const m of t.members) {
+      const chip = el('span', undefined, 'chip');
+      const av = eqAvatar(m.name, 'sm'); av.style.width = '20px'; av.style.height = '20px'; av.style.fontSize = '9px';
+      chip.append(av, document.createTextNode(m.name));
+      members.append(chip);
+    }
+    if (!t.members.length) members.append(el('span', 'Nenhum atendente nesta equipe.', 'hint'));
+
+    const foot = el('div', undefined, 'eq-foot');
+    const edit = btn('Editar', 'pencil', 'ghost sm', () => eqEditTeam(t));
+    edit.setAttribute('aria-label', 'Editar equipe ' + t.name);
+    const del = btn('Excluir', 'trash', 'ghost sm eq-danger', () => eqDeleteTeam(t));
+    del.setAttribute('aria-label', 'Excluir equipe ' + t.name);
+    foot.append(edit, del);
+
+    card.append(top, members, foot);
+    root.append(card);
+  }
+}
+
+function eqRenderAgents() {
+  const root = $('eqAgents');
+  root.textContent = '';
+  $('eqAgentCount').textContent = EQ.agents.length ? plural(EQ.agents.length, 'pessoa', 'pessoas') : '';
+  if (!EQ.agents.length) {
+    root.append(emptyBox('user-plus', 'Nenhum atendente', 'Cadastre quem vai responder as conversas.'));
+    return;
+  }
+  for (const a of EQ.agents) {
+    const isMe = S.me && a.id === S.me.id;
+    const admin = a.role === 'admin';
+    const card = el('article', undefined, 'eq-card' + (a.active ? '' : ' off'));
+
+    const top = el('div', undefined, 'eq-top');
+    const info = el('div', undefined, 'eq-info');
+    const name = el('b', a.name + (isMe ? ' (você)' : '')); name.title = a.name;
+    const mail = el('small', a.email || ''); mail.title = a.email || '';
+    info.append(name, mail);
+    top.append(eqAvatar(a.name, 'lg'), info);
+
+    const tags = el('div', undefined, 'eq-tags');
+    const role = el('span', undefined, 'role-badge' + (admin ? ' admin' : ''));
+    role.append(ic(admin ? 'crown' : 'user'), document.createTextNode(admin ? 'Administrador' : 'Atendente'));
+    tags.append(role, el('span', a.active ? 'Ativo' : 'Inativo', 'ch-st ' + (a.active ? 'ok' : 'off')));
+    for (const t of EQ.teams.filter((t) => t.members.some((m) => m.id === a.id))) {
+      const c = el('span', t.name, 'chip team tm'); c.style.setProperty('--h', String(eqHue(t.id)));
+      tags.append(c);
+    }
+
+    const foot = el('div', undefined, 'eq-foot');
+    const edit = btn('Editar', 'pencil', 'ghost sm', () => eqEditAgent(a));
+    edit.setAttribute('aria-label', 'Editar ' + a.name);
+    const toggle = btn(a.active ? 'Desativar' : 'Ativar', 'power', 'ghost sm' + (a.active ? ' eq-danger' : ''), async () => {
+      toggle.disabled = true;
+      $('eqErr').textContent = '';
+      try { await post(`/api/agents/${a.id}/update`, { active: !a.active }); }
+      catch (e) { toast(e.message, 'error'); toggle.disabled = false; }
+      eqLoad();
+    });
+    toggle.setAttribute('aria-label', (a.active ? 'Desativar ' : 'Ativar ') + a.name);
+    foot.append(edit, toggle);
+
+    card.append(top, tags, foot);
+    root.append(card);
+  }
+}
+
+async function eqDeleteTeam(t) {
+  if (!(await askConfirm('Excluir equipe', `Excluir a equipe ${t.name}? As conversas e campanhas dela ficam sem equipe.`, 'Excluir', true))) return;
+  try { await post(`/api/teams/${t.id}/delete`); toast('Equipe excluída.'); }
+  catch (e) { toast(e.message, 'error'); }
+  eqLoad();
+}
+
+function eqSelectField(label, id, options, value) {
+  const l = el('label', undefined, 'field');
+  l.append(document.createTextNode(label));
+  const s = el('select'); s.id = id;
+  for (const [v, text] of options) s.append(new Option(text, v));
+  if (value !== undefined) s.value = value;
+  l.append(s);
+  return l;
+}
+function eqCheck(label, checked) {
+  const l = el('label', undefined, 'switch');
+  const cb = el('input'); cb.type = 'checkbox'; cb.checked = !!checked;
+  l.append(cb, document.createTextNode(label));
+  return { label: l, input: cb };
+}
+
+// Editar equipe: nome, membros e distribuicao automatica numa janela so.
+function eqEditTeam(t) {
+  const box = el('div');
+  box.append(modalHead('pencil', 'Editar equipe'));
+  const nameField = field('Nome da equipe', 'eqTeamName');
+  const nameInput = nameField.querySelector('input');
+  nameInput.maxLength = 40; nameInput.value = t.name;
+  box.append(nameField, el('div', 'Membros', 'hint'));
+
+  const current = new Set(t.members.map((m) => m.id));
+  const people = EQ.agents.filter((a) => a.active || current.has(a.id));
+  const list = el('div', undefined, 'eq-checks');
+  const checks = people.map((a) => {
+    const c = eqCheck(a.name + (a.active ? '' : ' (inativo)'), current.has(a.id));
+    list.append(c.label);
+    return { id: a.id, input: c.input };
+  });
+  if (!people.length) list.append(el('span', 'Nenhum atendente ativo.', 'hint'));
+  const auto = eqCheck('Distribuir respostas entre os atendentes', t.auto_distribute);
+  const err = el('div', undefined, 'err');
+  const cancel = btn('Cancelar', null, null, () => closeModal());
+  const ok = btn('Salvar', null, 'primary');
+
+  // O que ja esta salvo no servidor (atualizado a cada chamada que der certo).
+  let savedName = t.name, savedAuto = !!t.auto_distribute;
+  ok.onclick = async () => {
+    if (ok.disabled) return;
+    err.textContent = '';
+    const name = nameInput.value.trim();
+    if (!name) { err.textContent = 'Informe o nome da equipe.'; return; }
+    ok.disabled = true;
+    try {
+      if (name !== savedName) { await post(`/api/teams/${t.id}/update`, { name }); savedName = name; }
+      if (auto.input.checked !== savedAuto) { await post(`/api/teams/${t.id}/update`, { auto_distribute: auto.input.checked }); savedAuto = auto.input.checked; }
+      for (const c of checks) {
+        if (c.input.checked === current.has(c.id)) continue;
+        await post(`/api/teams/${t.id}/members`, { agent_id: c.id, action: c.input.checked ? 'add' : 'remove' });
+        if (c.input.checked) current.add(c.id); else current.delete(c.id);
+      }
+      if (box.isConnected) closeModal();
+      toast('Equipe atualizada.');
+    } catch (e) { err.textContent = e.message; ok.disabled = false; }
+    eqLoad();
+  };
+  box.append(list, auto.label, err, modalButtons(cancel, ok));
+  showModal(box);
+  nameInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); ok.click(); } });
+}
+
+// Editar atendente: perfil e senha (os campos que o equipes.html ja altera).
+function eqEditAgent(a) {
+  const box = el('div');
+  box.append(modalHead('pencil', 'Editar atendente', a.name + (a.email ? ' · ' + a.email : '')));
+  const roleField = eqSelectField('Perfil', 'eqRole', [['agent', 'Atendente'], ['admin', 'Administrador']], a.role === 'admin' ? 'admin' : 'agent');
+  const passField = field('Nova senha (opcional, mínimo 8 caracteres)', 'eqPass', { type: 'password', autocomplete: 'new-password', placeholder: 'Deixe em branco para manter' });
+  const err = el('div', undefined, 'err');
+  const cancel = btn('Cancelar', null, null, () => closeModal());
+  const ok = btn('Salvar', null, 'primary');
+  ok.onclick = async () => {
+    if (ok.disabled) return;
+    err.textContent = '';
+    const role = roleField.querySelector('select').value;
+    const password = passField.querySelector('input').value;
+    if (password && password.length < 8) { err.textContent = 'A senha precisa ter pelo menos 8 caracteres.'; return; }
+    const roleChanged = role !== (a.role === 'admin' ? 'admin' : 'agent');
+    if (!password && !roleChanged) { closeModal(); return; }
+    ok.disabled = true;
+    try {
+      // senha primeiro: se a pessoa tirar o proprio perfil de admin, a chamada seguinte seria recusada
+      if (password) await post(`/api/agents/${a.id}/update`, { password });
+      if (roleChanged) await post(`/api/agents/${a.id}/update`, { role });
+      if (box.isConnected) closeModal();
+      toast('Atendente atualizado.');
+    } catch (e) { err.textContent = e.message; ok.disabled = false; }
+    eqLoad();
+  };
+  box.append(roleField, passField, err, modalButtons(cancel, ok));
+  showModal(box);
+}
+
+function eqNewTeam() {
+  const box = el('div');
+  box.append(modalHead('users', 'Nova equipe', 'Ex.: as respostas de uma campanha de cobrança podem ir para a equipe Financeiro.'));
+  const f = field('Nome da equipe', 'tmName', { placeholder: 'Ex.: Financeiro' });
+  f.querySelector('input').maxLength = 40;
+  const err = el('div', undefined, 'err');
+  const ok = btn('Criar equipe', null, 'primary');
+  ok.onclick = async () => {
+    if (ok.disabled) return;
+    err.textContent = ''; ok.disabled = true;
+    try {
+      await post('/api/teams', { name: $('tmName').value });
+      closeModal(); toast('Equipe criada.'); eqLoad();
+    } catch (e) { err.textContent = e.message; ok.disabled = false; }
+  };
+  box.append(f, err, modalButtons(btn('Cancelar', null, null, () => closeModal()), ok));
+  showModal(box);
+  $('tmName').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); ok.click(); } });
+}
+
+function eqNewAgent() {
+  const box = el('div');
+  box.append(modalHead('user-plus', 'Novo atendente', 'Crie o acesso de quem vai responder as conversas. A pessoa entra com o e-mail e a senha definidos aqui.'));
+  box.append(
+    field('Nome', 'nName', { placeholder: 'Nome completo' }),
+    field('E-mail', 'nEmail', { type: 'email', placeholder: 'nome@empresa.com', autocomplete: 'off' }),
+    field('Senha (mínimo 8 caracteres)', 'nPass', { type: 'password', placeholder: 'Defina uma senha', autocomplete: 'new-password' }),
+    eqSelectField('Perfil', 'nRole', [['agent', 'Atendente'], ['admin', 'Administrador']])
+  );
+  const err = el('div', undefined, 'err');
+  const ok = btn('Criar atendente', 'user-plus', 'primary');
+  ok.onclick = async () => {
+    if (ok.disabled) return;
+    err.textContent = ''; ok.disabled = true;
+    try {
+      await post('/api/agents', { name: $('nName').value, email: $('nEmail').value, password: $('nPass').value, role: $('nRole').value });
+      closeModal(); toast('Atendente criado.'); eqLoad();
+    } catch (e) { err.textContent = e.message; ok.disabled = false; }
+  };
+  box.append(err, modalButtons(btn('Cancelar', null, null, () => closeModal()), ok));
+  showModal(box);
+}
+$('eqNewTeam').onclick = eqNewTeam;
+$('eqNewAgent').onclick = eqNewAgent;
+// ================= fim Equipes =================
+
+// ================= Modelos (nativo, sem iframe) =================
+// Mesmas rotas do modelos.html: os modelos sao sempre de um canal oficial.
+const TP = { channels: [], channelId: null, templates: [], filter: 'all', query: '', seq: 0, syncing: false };
+const TP_STATUS = { APPROVED: ['Aprovado', 'ok'], PENDING: ['Em análise', 'warn'], REJECTED: ['Rejeitado', 'bad'], PAUSED: ['Pausado', 'bad'], DISABLED: ['Desativado', 'bad'] };
+const TP_CATEGORY = { UTILITY: 'Utilidade', MARKETING: 'Marketing', AUTHENTICATION: 'Autenticação' };
+const TP_FILTERS = [['all', 'Todos'], ['approved', 'Aprovados'], ['pending', 'Em análise'], ['rejected', 'Rejeitados / outros']];
+const tpBucket = (t) => (t.status === 'APPROVED' ? 'approved' : t.status === 'PENDING' ? 'pending' : 'rejected');
+const tpNorm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+const tpChannel = () => TP.channels.find((c) => c.id === TP.channelId) || null;
+// Mesma regra do servidor: minusculas, sem acento, so a-z, 0-9 e _
+const tpSanitize = (v) => tpNorm(v).replace(/[^a-z0-9_]+/g, '_').replace(/_+/g, '_').replace(/^_+|_+$/g, '');
+function tpVars(text) {
+  const nums = [...String(text || '').matchAll(/\{\{\s*(\d+)\s*\}\}/g)].map((m) => Number(m[1]));
+  return [...new Set(nums)].sort((a, b) => a - b);
+}
+function tpSetActions() {
+  const has = !!tpChannel();
+  $('tpNew').disabled = !has;
+  $('tpSync').disabled = !has || TP.syncing;
+}
+function tpSkeleton() {
+  const g = el('div', undefined, 'tpl-grid');
+  g.append(el('div', undefined, 'skeleton'), el('div', undefined, 'skeleton'));
+  $('tpList').replaceChildren(g);
+}
+function tpError(e, retry) {
+  $('tpList').replaceChildren(emptyBox('alert', 'Não foi possível carregar', 'Erro: ' + e.message, btn('Tentar de novo', 'refresh', 'ghost', retry)));
+}
+
+// Entrada na aba: recarrega os canais (um numero pode ter sido criado ou removido em Canais).
+async function tpEnter() {
+  const seq = ++TP.seq;
+  if (!TP.templates.length) tpSkeleton();
+  try {
+    const list = await chApi('/channels');
+    if (seq !== TP.seq) return;
+    TP.channels = list.filter((c) => c.driver === 'meta_cloud');
+    if (!tpChannel()) { TP.channelId = TP.channels.length ? TP.channels[0].id : null; TP.templates = []; }
+    const sel = $('tpChannel');
+    sel.textContent = '';
+    for (const c of TP.channels) sel.append(new Option(c.name + (c.meta && c.meta.display_phone_number ? ' - ' + c.meta.display_phone_number : ''), c.id));
+    sel.value = TP.channelId || '';
+    tpSetActions();
+    if (!TP.channelId) {
+      $('tpToolbar').hidden = true;
+      $('tpList').replaceChildren(emptyBox('shield-check', 'Nenhum WhatsApp oficial cadastrado', 'Os modelos existem só na API oficial da Meta. Cadastre um número oficial para gerenciá-los aqui.', btn('Ir para Canais', 'plug', 'primary', () => setTab('canais', true))));
+      return;
+    }
+    await tpLoad();
+  } catch (e) {
+    if (seq !== TP.seq) return;
+    $('tpToolbar').hidden = true;
+    tpError(e, tpEnter);
+  }
+}
+
+async function tpLoad() {
+  const ch = tpChannel();
+  if (!ch) return;
+  const seq = ++TP.seq; // descarta respostas antigas (troca de canal no meio do caminho)
+  if (!TP.templates.length) tpSkeleton();
+  try {
+    const list = await chApi(`/channels/${ch.id}/templates?all=1`);
+    if (seq !== TP.seq) return;
+    TP.templates = list;
+    $('tpToolbar').hidden = false;
+    tpRenderFilters();
+    tpRenderList();
+  } catch (e) {
+    if (seq !== TP.seq) return;
+    TP.templates = [];
+    $('tpToolbar').hidden = false;
+    $('tpTabs').textContent = '';
+    tpError(e, tpLoad);
+  }
+}
+
+function tpRenderFilters() {
+  const count = { all: TP.templates.length, approved: 0, pending: 0, rejected: 0 };
+  for (const t of TP.templates) count[tpBucket(t)]++;
+  const root = $('tpTabs');
+  root.textContent = '';
+  for (const [key, label] of TP_FILTERS) {
+    const b = el('button', label);
+    b.type = 'button';
+    b.setAttribute('aria-pressed', TP.filter === key ? 'true' : 'false');
+    b.append(el('small', String(count[key])));
+    b.onclick = () => { TP.filter = key; tpRenderFilters(); tpRenderList(); };
+    root.append(b);
+  }
+}
+
+function tpCard(t) {
+  const [label, tone] = TP_STATUS[t.status] || [t.status || 'Desconhecido', 'off'];
+  const card = el('article', undefined, 'tpl-card');
+  const head = el('div', undefined, 'tpl-card-head');
+  head.append(el('h4', t.name), el('span', label, (tone === 'bad' ? 'ch-q ' : 'ch-st ') + tone));
+  const meta = el('div', undefined, 'tpl-meta');
+  meta.append(el('span', TP_CATEGORY[t.category] || t.category || 'Sem categoria', 'chip'), el('span', t.language || '-', 'chip'));
+  if (t.params_count) meta.append(el('span', plural(t.params_count, 'variável', 'variáveis'), 'chip'));
+  card.append(head, meta);
+  if (t.supported === false) {
+    const w = el('div', undefined, 'tpl-warn');
+    w.append(ic('alert'), document.createTextNode('Não suportado pelo WConecta'));
+    w.title = 'Este modelo usa um recurso que o WConecta ainda não sabe enviar (variável nomeada, mídia no cabeçalho, botão com variável, etc.).';
+    card.append(w);
+  }
+  card.append(el('pre', t.body_text || '(sem texto)', 'tpl-body'));
+  const actions = el('div', undefined, 'tpl-actions');
+  const del = btn('Excluir', 'trash', 'ghost sm eq-danger', () => tpDelete(t, del));
+  del.setAttribute('aria-label', 'Excluir modelo ' + t.name);
+  actions.append(del);
+  card.append(actions);
+  return card;
+}
+
+function tpRenderList() {
+  const root = $('tpList');
+  root.textContent = '';
+  if (!TP.templates.length) {
+    root.append(emptyBox('file-text', 'Nenhum modelo por aqui ainda', 'Clique em «Sincronizar com a Meta» para trazer os modelos que já existem na sua conta, ou crie um novo.'));
+    return;
+  }
+  const q = tpNorm(TP.query).trim();
+  const list = TP.templates.filter((t) => (TP.filter === 'all' || tpBucket(t) === TP.filter) && (!q || tpNorm(t.name).includes(q) || tpNorm(t.body_text).includes(q)));
+  if (!list.length) {
+    root.append(emptyBox('search', 'Nenhum modelo encontrado', 'Mude o filtro ou a busca para ver outros modelos.'));
+    return;
+  }
+  const grid = el('div', undefined, 'tpl-grid');
+  for (const t of list) grid.append(tpCard(t));
+  root.append(grid);
+}
+
+async function tpSync() {
+  const ch = tpChannel();
+  if (!ch || TP.syncing) return;
+  TP.syncing = true;
+  const b = $('tpSync');
+  const label = (text) => { b.textContent = ''; b.append(ic('refresh'), document.createTextNode(text)); };
+  tpSetActions(); label('Sincronizando...');
+  await syncTemplates(ch); // mesma funcao do menu da aba Canais
+  TP.syncing = false;
+  tpSetActions(); label('Sincronizar com a Meta');
+  await tpLoad();
+}
+
+async function tpDelete(t, button) {
+  const ch = tpChannel();
+  if (!ch) return;
+  const ok = await askConfirm('Excluir modelo', `Excluir «${t.name}»? Ele será apagado da Meta (todos os idiomas com este nome) e do WConecta. Campanhas que usam este modelo deixam de funcionar. Esta ação não pode ser desfeita.`, 'Excluir', true);
+  if (!ok) return;
+  button.disabled = true;
+  try {
+    await chPost(`/channels/${ch.id}/templates/${t.id}/delete`);
+    toast(`Modelo «${t.name}» excluído.`);
+    await tpLoad();
+  } catch (e) {
+    toast('Erro: ' + e.message, 'error');
+    button.disabled = false;
+  }
+}
+
+// Previa do texto com as variaveis destacadas (tudo via textContent)
+function tpFillBubble(bubble, bodyText, footerText, examples) {
+  bubble.textContent = '';
+  if (!String(bodyText || '').trim()) { bubble.append(el('span', 'A prévia do texto aparece aqui.', 'empty')); return; }
+  for (const p of String(bodyText).split(/(\{\{\s*\d+\s*\}\})/g)) {
+    const m = p.match(/^\{\{\s*(\d+)\s*\}\}$/);
+    if (m) bubble.append(el('span', (examples[Number(m[1])] || '').trim() || '{{' + Number(m[1]) + '}}', 'v'));
+    else if (p) bubble.append(document.createTextNode(p));
+  }
+  if (String(footerText || '').trim()) bubble.append(el('span', footerText.trim(), 'ft'));
+}
+
+function tpCreateModal() {
+  const c = tpChannel();
+  if (!c) return;
+  const box = el('div', undefined, 'tpl-modal-wide');
+  box.append(modalHead('file-plus', 'Novo modelo de mensagem', 'O modelo é enviado para análise da Meta e fica como “Em análise” até ser aprovado. Depois de aprovado, clique em Sincronizar com a Meta.'));
+
+  box.append(field('Nome do modelo', 'tName', { placeholder: 'Ex.: lembrete_parcela' }));
+  const preview = el('div', undefined, 'hint'); preview.id = 'tNamePreview';
+  box.append(preview);
+
+  box.append(eqSelectField('Categoria', 'tCat', [['UTILITY', 'Utilidade (avisos, lembretes, cobranças)'], ['MARKETING', 'Marketing (ofertas, novidades)']]));
+  box.append(eqSelectField('Idioma', 'tLang', [['pt_BR', 'Português (Brasil) - pt_BR']]));
+
+  const bodyField = field('Texto da mensagem', 'tBody', { area: true, placeholder: 'Ex.: Olá {{1}}, sua parcela de {{2}} vence amanhã.' });
+  const body = bodyField.querySelector('textarea');
+  body.rows = 5; body.maxLength = 1024;
+  box.append(bodyField);
+
+  const bodyTools = el('div', undefined, 'row between');
+  const addVar = btn('+ Adicionar variável {{1}}', null, 'ghost sm');
+  const counter = el('span', '0/1024', 'hint'); counter.id = 'tCount';
+  bodyTools.append(addVar, counter);
+  const exWrap = el('div', undefined, 'tpl-examples'); exWrap.id = 'tExamples';
+  const footerField = field('Rodapé (opcional)', 'tFooter', { placeholder: 'Ex.: Responda SAIR para não receber mais' });
+  const bubbleWrap = el('div', undefined, 'tpl-bubble-wrap');
+  const bubble = el('div', undefined, 'tpl-bubble');
+  bubbleWrap.append(bubble);
+  box.append(bodyTools, exWrap, footerField, el('div', 'Prévia', 'hint'), bubbleWrap);
+
+  const err = el('div', undefined, 'err'); err.id = 'tErr';
+  const ok = btn('Enviar para a Meta', 'send', 'primary');
+  const cancel = btn('Cancelar', null, null, () => closeModal());
+  box.append(err, modalButtons(cancel, ok));
+  showModal(box);
+
+  const exValues = {}; // numero da variavel -> exemplo digitado (preserva ao editar o texto)
+  $('tFooter').maxLength = 60;
+  $('tName').maxLength = 120;
+
+  const refreshPreview = () => tpFillBubble(bubble, body.value, $('tFooter').value, exValues);
+  const refreshName = () => {
+    const n = tpSanitize($('tName').value);
+    preview.textContent = n ? 'Nome na Meta: ' + n : 'O nome na Meta usa só letras minúsculas, números e _ (sem acentos).';
+  };
+  const nextVar = () => { const v = tpVars(body.value); return '{{' + (v.length ? Math.max(...v) + 1 : 1) + '}}'; };
+  const refreshVars = () => {
+    const vars = tpVars(body.value);
+    counter.textContent = body.value.length + '/1024';
+    addVar.textContent = '+ Adicionar variável ' + nextVar();
+    exWrap.textContent = '';
+    if (vars.length) {
+      exWrap.append(el('div', 'Exemplos (a Meta exige um valor de exemplo para cada variável)', 'hint'));
+      for (const n of vars) {
+        const l = el('label', undefined, 'field');
+        l.append(document.createTextNode('Exemplo para {{' + n + '}}'));
+        const i = el('input'); i.type = 'text'; i.className = 'tpl-ex'; i.dataset.n = String(n);
+        i.value = exValues[n] || ''; i.placeholder = n === 1 ? 'Ex.: Maria' : 'Ex.: R$ 150,00';
+        i.oninput = () => { exValues[n] = i.value; refreshPreview(); };
+        l.append(i);
+        exWrap.append(l);
+      }
+    }
+    refreshPreview();
+  };
+
+  // Nome sanitizado enquanto digita. O "_" do final fica para dar para continuar digitando.
+  $('tName').addEventListener('input', () => {
+    const inp = $('tName');
+    const clean = tpNorm(inp.value).replace(/[^a-z0-9_]+/g, '_').replace(/_+/g, '_').replace(/^_+/, '');
+    if (clean !== inp.value) inp.value = clean;
+    refreshName();
+  });
+  $('tName').addEventListener('blur', () => { $('tName').value = tpSanitize($('tName').value); refreshName(); });
+  body.addEventListener('input', refreshVars);
+  $('tFooter').addEventListener('input', refreshPreview);
+  addVar.onclick = () => {
+    const token = nextVar();
+    const a = body.selectionStart ?? body.value.length, b = body.selectionEnd ?? a;
+    body.value = body.value.slice(0, a) + token + body.value.slice(b);
+    body.focus();
+    body.setSelectionRange(a + token.length, a + token.length);
+    refreshVars();
+  };
+  refreshName(); refreshVars();
+
+  ok.onclick = async () => {
+    if (ok.disabled) return;
+    err.textContent = '';
+    const name = tpSanitize($('tName').value);
+    const vars = tpVars(body.value);
+    const examples = vars.map((n) => String(exValues[n] || '').trim());
+    if (name.length < 2) { err.textContent = 'Informe um nome para o modelo (letras minúsculas, números e _).'; return; }
+    if (!body.value.trim()) { err.textContent = 'Escreva o texto da mensagem.'; return; }
+    if (vars.some((n, i) => n !== i + 1)) { err.textContent = 'As variáveis precisam estar em sequência: {{1}}, {{2}}, {{3}}...'; return; }
+    if (examples.some((x) => !x)) { err.textContent = 'Preencha o exemplo de cada variável.'; return; }
+    const label = (text, icon) => { ok.textContent = ''; if (icon) ok.append(ic(icon)); ok.append(document.createTextNode(text)); };
+    ok.disabled = true; cancel.disabled = true; label('Enviando...');
+    try {
+      const r = await chPost(`/channels/${c.id}/templates`, {
+        name, category: $('tCat').value, language: $('tLang').value,
+        body_text: body.value, footer_text: $('tFooter').value, examples,
+      });
+      if (box.isConnected) closeModal();
+      toast(`Modelo «${r.template.name}» enviado. A Meta vai analisar (status: Em análise).`);
+      TP.filter = 'all';
+      await tpLoad();
+    } catch (e) {
+      err.textContent = e.message;
+      ok.disabled = false; cancel.disabled = false; label('Enviar para a Meta', 'send');
+    }
+  };
+}
+$('tpNew').onclick = tpCreateModal;
+$('tpSync').onclick = tpSync;
+$('tpSearch').addEventListener('input', () => { TP.query = $('tpSearch').value; tpRenderList(); });
+$('tpChannel').onchange = () => { TP.channelId = $('tpChannel').value; TP.templates = []; tpSetActions(); tpLoad(); };
+// ================= fim Modelos =================
 
 // ---------- inicio ----------
 async function loadSettings() {
