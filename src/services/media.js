@@ -1,9 +1,29 @@
 import crypto from 'node:crypto';
+import { S3Client, HeadBucketCommand, PutObjectCommand, GetObjectCommand } from '@aws-sdk/client-s3';
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { supabase } from '../db.js';
 
-export const BUCKET = 'media';
+export const BUCKET = 'media'; // bucket do Supabase Storage
 export const MAX_BYTES = 20 * 1024 * 1024; // envio pelo painel
 export const MAX_INBOUND_BYTES = 30 * 1024 * 1024; // recebimento
+
+// ---------- Cloudflare R2 ----------
+
+const { R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET_NAME } = process.env;
+
+// So ativa o R2 com as 4 variaveis definidas; senao, tudo segue no Supabase Storage
+const s3 =
+  R2_ACCOUNT_ID && R2_ACCESS_KEY_ID && R2_SECRET_ACCESS_KEY && R2_BUCKET_NAME
+    ? new S3Client({
+        region: 'auto',
+        endpoint: `https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
+        forcePathStyle: true,
+        credentials: { accessKeyId: R2_ACCESS_KEY_ID, secretAccessKey: R2_SECRET_ACCESS_KEY },
+        // Versoes recentes do SDK enviam checksums por padrao, o que pode falhar no R2
+        requestChecksumCalculation: 'WHEN_REQUIRED',
+        responseChecksumValidation: 'WHEN_REQUIRED',
+      })
+    : null;
 
 // Tipos de mensagem do WhatsApp que carregam arquivo
 export const MEDIA_TYPES = {
@@ -68,26 +88,62 @@ export function mediaPath(channelId, conversationId, name) {
 // ---------- Storage ----------
 
 export async function ensureMediaBucket() {
+  if (s3) {
+    // Apenas valida; uma falha aqui nao derruba o servidor
+    try {
+      await s3.send(new HeadBucketCommand({ Bucket: R2_BUCKET_NAME }));
+    } catch (e) {
+      console.error(
+        `[media] Bucket R2 "${R2_BUCKET_NAME}" inacessivel:`,
+        e.name,
+        e.$metadata?.httpStatusCode || e.message,
+      );
+    }
+    return;
+  }
   const { error } = await supabase.storage.createBucket(BUCKET, { public: false });
   if (error && !/exist|duplicate/i.test(error.message)) throw error;
 }
 
 export async function uploadMedia(path, buffer, mime) {
+  if (s3) {
+    await s3.send(new PutObjectCommand({ Bucket: R2_BUCKET_NAME, Key: path, Body: buffer, ContentType: mime }));
+    return;
+  }
   const { error } = await supabase.storage.from(BUCKET).upload(path, buffer, { contentType: mime, upsert: false });
   if (error) throw error;
 }
 
 // Link temporario (para canais que baixam a midia de um endereco, como o Instagram)
-export async function signedMediaUrl(path, seconds = 600) {
-  const { data, error } = await supabase.storage.from(BUCKET).createSignedUrl(path, seconds);
+export async function signedMediaUrl(path, expiresInSec = 600) {
+  if (s3) {
+    const command = new GetObjectCommand({ Bucket: R2_BUCKET_NAME, Key: path });
+    return getSignedUrl(s3, command, { expiresIn: expiresInSec });
+  }
+  const { data, error } = await supabase.storage.from(BUCKET).createSignedUrl(path, expiresInSec);
   if (error) throw error;
   return data.signedUrl;
 }
 
-export async function downloadMedia(path) {
+async function downloadFromSupabase(path) {
   const { data, error } = await supabase.storage.from(BUCKET).download(path);
   if (error) throw error;
   return Buffer.from(await data.arrayBuffer());
+}
+
+export async function downloadMedia(path) {
+  if (s3) {
+    try {
+      const res = await s3.send(new GetObjectCommand({ Bucket: R2_BUCKET_NAME, Key: path }));
+      return Buffer.from(await res.Body.transformToByteArray());
+    } catch (e) {
+      // Bucket errado tambem da 404, mas e erro de configuracao: nao deve cair no fallback
+      const notFound = e.name === 'NoSuchKey' || (e.$metadata?.httpStatusCode === 404 && e.name !== 'NoSuchBucket');
+      if (!notFound) throw e;
+      // midia antiga, ainda no Supabase Storage
+    }
+  }
+  return downloadFromSupabase(path);
 }
 
 // ---------- midia recebida ----------
