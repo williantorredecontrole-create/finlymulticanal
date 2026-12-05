@@ -85,42 +85,42 @@ function qrFrom(obj) {
 
 const STATE = { open: 'connected', connecting: 'connecting', close: 'disconnected' };
 
-async function getChannel(id) {
-  const { data, error } = await supabase.from('channels').select('*').eq('id', id).maybeSingle();
+async function getChannel(id, tenantId) {
+  const { data, error } = await supabase.from('channels').select('*').eq('id', id).eq('tenant_id', tenantId).maybeSingle();
   if (error) throw error;
   return data;
 }
 
-async function setStatus(channel, status, detail = null) {
+async function setStatus(tenantId, channel, status, detail = null) {
   if (channel.status === status && (channel.status_detail || null) === detail) return channel;
   const patch = { status, status_detail: detail, updated_at: new Date().toISOString() };
-  await supabase.from('channels').update(patch).eq('id', channel.id);
+  await supabase.from('channels').update(patch).eq('id', channel.id).eq('tenant_id', tenantId);
   return { ...channel, ...patch };
 }
 
 async function requireEvolution(req, res) {
-  const channel = await getChannel(req.params.id);
+  const channel = await getChannel(req.params.id, req.agent.tenant_id);
   if (!channel) { res.status(404).json({ error: 'canal nao encontrado' }); return null; }
   if (channel.driver !== 'evolution_baileys') { bad(res, 'esta acao vale so para numeros conectados por QR Code'); return null; }
   return channel;
 }
 
 async function requireInstagram(req, res) {
-  const channel = await getChannel(req.params.id);
+  const channel = await getChannel(req.params.id, req.agent.tenant_id);
   if (!channel) { res.status(404).json({ error: 'canal nao encontrado' }); return null; }
   if (channel.driver !== 'instagram') { bad(res, 'esta acao vale so para o Instagram'); return null; }
   return channel;
 }
 
 async function requireTelegram(req, res) {
-  const channel = await getChannel(req.params.id);
+  const channel = await getChannel(req.params.id, req.agent.tenant_id);
   if (!channel) { res.status(404).json({ error: 'canal nao encontrado' }); return null; }
   if (channel.driver !== 'telegram') { bad(res, 'esta acao vale so para o Telegram'); return null; }
   return channel;
 }
 
 async function requireMeta(req, res) {
-  const channel = await getChannel(req.params.id);
+  const channel = await getChannel(req.params.id, req.agent.tenant_id);
   if (!channel) { res.status(404).json({ error: 'canal nao encontrado' }); return null; }
   if (channel.driver !== 'meta_cloud') { bad(res, 'esta acao vale so para o WhatsApp oficial (Meta)'); return null; }
   return channel;
@@ -129,9 +129,10 @@ async function requireMeta(req, res) {
 // ---------- lista ----------
 
 // Qualquer atendente: so o necessario para avisar "numero desconectado"
-router.get('/channels/status', async (_req, res) => {
+router.get('/channels/status', async (req, res) => {
   try {
-    const { data, error } = await supabase.from('channels').select('id,name,instance_name,driver,status').order('created_at');
+    const tenantId = req.agent.tenant_id;
+    const { data, error } = await supabase.from('channels').select('id,name,instance_name,driver,status').eq('tenant_id', tenantId).order('created_at');
     if (error) throw error;
     res.json(data.map(({ instance_name, ...c }) => ({ ...c, name: c.name || instance_name || 'Número sem nome' })));
   } catch (e) {
@@ -142,7 +143,8 @@ router.get('/channels/status', async (_req, res) => {
 // Administrador. ?refresh=1 consulta a Evolution e atualiza o estado de cada numero.
 router.get('/channels', requireAdmin, async (req, res) => {
   try {
-    const { data, error } = await supabase.from('channels').select('*').order('created_at');
+    const tenantId = req.agent.tenant_id;
+    const { data, error } = await supabase.from('channels').select('*').eq('tenant_id', tenantId).order('created_at');
     if (error) throw error;
     let list = data;
     if (req.query.refresh) {
@@ -151,9 +153,9 @@ router.get('/channels', requireAdmin, async (req, res) => {
           if (c.driver !== 'evolution_baileys' || !c.instance_name) return c;
           try {
             const state = await evolution.instanceState(c.instance_name);
-            return await setStatus(c, STATE[state] || 'disconnected');
+            return await setStatus(tenantId, c, STATE[state] || 'disconnected');
           } catch (e) {
-            return await setStatus(c, 'disconnected', 'Evolution nao respondeu: ' + String(e.message).slice(0, 120));
+            return await setStatus(tenantId, c, 'disconnected', 'Evolution nao respondeu: ' + String(e.message).slice(0, 120));
           }
         })
       );
@@ -168,11 +170,11 @@ router.get('/channels', requireAdmin, async (req, res) => {
 
 // Cria OU atualiza o canal da instancia. Nunca gera duas linhas para a mesma instancia:
 // procura antes, atualiza se achar, e se outra requisicao/webhook criou no meio do caminho (erro 23505), atualiza essa.
-async function upsertQrChannel(instance, name) {
-  const patch = { name, status: 'connecting', status_detail: null, updated_at: new Date().toISOString() };
-  const find = () => supabase.from('channels').select('*').eq('instance_name', instance).eq('driver', 'evolution_baileys').limit(1).maybeSingle();
+async function upsertQrChannel(tenantId, instance, name) {
+  const patch = { tenant_id: tenantId, name, status: 'connecting', status_detail: null, updated_at: new Date().toISOString() };
+  const find = () => supabase.from('channels').select('*').eq('tenant_id', tenantId).eq('instance_name', instance).eq('driver', 'evolution_baileys').limit(1).maybeSingle();
   const update = async (id) => {
-    const { data, error } = await supabase.from('channels').update(patch).eq('id', id).select().single();
+    const { data, error } = await supabase.from('channels').update(patch).eq('id', id).eq('tenant_id', tenantId).select().single();
     if (error) throw error;
     return data;
   };
@@ -183,7 +185,7 @@ async function upsertQrChannel(instance, name) {
 
   const { data, error } = await supabase
     .from('channels')
-    .insert({ name, type: 'whatsapp', driver: 'evolution_baileys', instance_name: instance, status: 'connecting' })
+    .insert({ tenant_id: tenantId, name, type: 'whatsapp', driver: 'evolution_baileys', instance_name: instance, status: 'connecting' })
     .select()
     .single();
   if (!error) return { row: data, reused: false };
@@ -194,20 +196,45 @@ async function upsertQrChannel(instance, name) {
   throw error;
 }
 
+// Nome de instancia unico por empresa no servidor da Evolution. O prefixo vem de um hash do tenant_id inteiro
+// (os primeiros caracteres do id podem se repetir entre empresas, ex.: UUIDv7 ou ids sequenciais).
+const tenantPrefix = (tenantId) => `wconecta-${crypto.createHash('sha256').update(String(tenantId)).digest('hex').slice(0, 12)}-`;
+
+// Se a empresa ja tem um canal com o nome informado (inclusive numeros antigos, sem prefixo), reaproveita.
+async function resolveInstanceName(tenantId, base) {
+  const prefix = tenantPrefix(tenantId);
+  if (base.startsWith(prefix)) return base;
+  const { data, error } = await supabase
+    .from('channels')
+    .select('id')
+    .eq('tenant_id', tenantId)
+    .eq('instance_name', base)
+    .eq('driver', 'evolution_baileys')
+    .limit(1)
+    .maybeSingle();
+  if (error) throw error;
+  return data ? base : `${prefix}${base}`;
+}
+
 const creatingInstances = new Map(); // instancia -> Promise (cliques repetidos esperam a mesma criacao)
 
 router.post('/channels/evolution', requireAdmin, async (req, res) => {
   const name = String(req.body?.name || '').trim().slice(0, 60);
   if (name.length < 2) return bad(res, 'informe um nome para o numero (ex.: Atendimento)');
-  const instance = slug(req.body?.instance_name || name);
-  if (instance.length < 2) return bad(res, 'nome da instancia invalido (use letras e numeros)');
+  const rawInstance = String(req.body?.instance_name || name);
+  // um instance_name ja completo (com prefixo) pode passar dos 40 caracteres do slug
+  const base = /^wconecta-[a-z0-9_-]{1,53}$/.test(rawInstance) ? rawInstance : slug(rawInstance);
+  if (base.length < 2) return bad(res, 'nome da instancia invalido (use letras e numeros)');
 
   try {
+    const tenantId = req.agent.tenant_id;
+    const instance = await resolveInstanceName(tenantId, base);
     // Ja ha uma criacao desta instancia em andamento (clique duplo, tela recarregada)? Espera e devolve o mesmo resultado.
-    let job = creatingInstances.get(instance);
+    const jobKey = `${tenantId}:${instance}`;
+    let job = creatingInstances.get(jobKey);
     if (!job) {
-      job = createQrChannel(req, name, instance).finally(() => creatingInstances.delete(instance));
-      creatingInstances.set(instance, job);
+      job = createQrChannel(req, name, instance).finally(() => creatingInstances.delete(jobKey));
+      creatingInstances.set(jobKey, job);
     }
     const out = await job;
     res.json({ ok: true, reused: out.reused, channel: publicChannel(out.row, req), qr: out.qr });
@@ -218,8 +245,9 @@ router.post('/channels/evolution', requireAdmin, async (req, res) => {
 });
 
 async function createQrChannel(req, name, instance) {
+  const tenantId = req.agent.tenant_id;
   // Mesmo identificador de instancia em outro tipo de canal? Nao mistura.
-  const { data: other, error: eo } = await supabase.from('channels').select('id,driver').eq('instance_name', instance).limit(1).maybeSingle();
+  const { data: other, error: eo } = await supabase.from('channels').select('id,driver').eq('tenant_id', tenantId).eq('instance_name', instance).limit(1).maybeSingle();
   if (eo) throw eo;
   if (other && other.driver !== 'evolution_baileys') {
     throw Object.assign(new Error('ja existe um numero com este nome de instancia'), { userError: true });
@@ -253,9 +281,9 @@ async function createQrChannel(req, name, instance) {
     }
   }
 
-  const { row, reused } = await upsertQrChannel(instance, name);
+  const { row, reused } = await upsertQrChannel(tenantId, instance, name);
   if (state === 'open') {
-    const connected = await setStatus(row, 'connected');
+    const connected = await setStatus(tenantId, row, 'connected');
     return { row: connected, reused: true, qr: null };
   }
   return { row, reused, qr: qrFrom(created) };
@@ -264,15 +292,16 @@ async function createQrChannel(req, name, instance) {
 // QR Code novo (o da tela vence em ~1 minuto, entao a tela pede outro). Se ja estiver conectado, avisa.
 router.post('/channels/:id/qr', requireAdmin, async (req, res) => {
   try {
+    const tenantId = req.agent.tenant_id;
     const channel = await requireEvolution(req, res);
     if (!channel) return;
     const state = await evolution.instanceState(channel.instance_name);
     if (state === 'open') {
-      await setStatus(channel, 'connected');
+      await setStatus(tenantId, channel, 'connected');
       return res.json({ ok: true, connected: true });
     }
     const data = await evolution.connectInstance(channel.instance_name);
-    await setStatus(channel, 'connecting');
+    await setStatus(tenantId, channel, 'connecting');
     res.json({ ok: true, connected: false, qr: qrFrom(data) });
   } catch (e) {
     fail(res, e, 502);
@@ -282,11 +311,12 @@ router.post('/channels/:id/qr', requireAdmin, async (req, res) => {
 // Estado atual (a tela consulta enquanto mostra o QR Code)
 router.get('/channels/:id/state', requireAdmin, async (req, res) => {
   try {
-    const channel = await getChannel(req.params.id);
+    const tenantId = req.agent.tenant_id;
+    const channel = await getChannel(req.params.id, tenantId);
     if (!channel) return res.status(404).json({ error: 'canal nao encontrado' });
     if (channel.driver !== 'evolution_baileys') return res.json({ status: channel.status });
     const state = await evolution.instanceState(channel.instance_name);
-    const updated = await setStatus(channel, STATE[state] || 'disconnected');
+    const updated = await setStatus(tenantId, channel, STATE[state] || 'disconnected');
     res.json({ status: updated.status });
   } catch (e) {
     fail(res, e, 502);
@@ -295,10 +325,11 @@ router.get('/channels/:id/state', requireAdmin, async (req, res) => {
 
 router.post('/channels/:id/restart', requireAdmin, async (req, res) => {
   try {
+    const tenantId = req.agent.tenant_id;
     const channel = await requireEvolution(req, res);
     if (!channel) return;
     await evolution.restartInstance(channel.instance_name);
-    await setStatus(channel, 'connecting');
+    await setStatus(tenantId, channel, 'connecting');
     res.json({ ok: true });
   } catch (e) {
     fail(res, e, 502);
@@ -307,10 +338,11 @@ router.post('/channels/:id/restart', requireAdmin, async (req, res) => {
 
 router.post('/channels/:id/logout', requireAdmin, async (req, res) => {
   try {
+    const tenantId = req.agent.tenant_id;
     const channel = await requireEvolution(req, res);
     if (!channel) return;
     await evolution.logoutInstance(channel.instance_name);
-    await setStatus(channel, 'disconnected');
+    await setStatus(tenantId, channel, 'disconnected');
     res.json({ ok: true });
   } catch (e) {
     fail(res, e, 502);
@@ -373,15 +405,16 @@ async function exchangeCodeForToken(code, appId, appSecret) {
 }
 
 // Cria o canal ou, se a conta ja estava cadastrada, renova o token/dados dela (reconectar nao duplica)
-async function saveOauthChannel({ driver, type, name, config, idField }) {
-  const { data: dup, error: e0 } = await supabase.from('channels').select('*').eq('driver', driver).eq(`config->>${idField}`, config[idField]).maybeSingle();
+async function saveOauthChannel({ tenantId, driver, type, name, config, idField }) {
+  const { data: dup, error: e0 } = await supabase.from('channels').select('*').eq('tenant_id', tenantId).eq('driver', driver).eq(`config->>${idField}`, config[idField]).maybeSingle();
   if (e0) throw e0;
   if (dup) {
     const merged = { ...(dup.config || {}), ...config, verify_token: dup.config?.verify_token || config.verify_token };
     const { data, error } = await supabase
       .from('channels')
-      .update({ config: merged, status: 'connected', status_detail: null, updated_at: new Date().toISOString() })
+      .update({ tenant_id: tenantId, config: merged, status: 'connected', status_detail: null, updated_at: new Date().toISOString() })
       .eq('id', dup.id)
+      .eq('tenant_id', tenantId)
       .select()
       .single();
     if (error) throw error;
@@ -389,7 +422,7 @@ async function saveOauthChannel({ driver, type, name, config, idField }) {
   }
   const { data, error } = await supabase
     .from('channels')
-    .insert({ name, type, driver, instance_name: null, status: 'connected', config })
+    .insert({ tenant_id: tenantId, name, type, driver, instance_name: null, status: 'connected', config })
     .select()
     .single();
   if (error) throw error;
@@ -407,7 +440,7 @@ router.get('/channels/meta/oauth-config', requireAdmin, (req, res) => {
 });
 
 // Passo B: WhatsApp. Usa waba_id/phone_number_id do evento WA_EMBEDDED_SIGNUP ou descobre pelo token.
-async function connectWhatsappOauth({ token, appId, appSecret, body, typedName }) {
+async function connectWhatsappOauth({ tenantId, token, appId, appSecret, body, typedName }) {
   let wabaId = String(body.waba_id || '').replace(/\s/g, '');
   let phoneNumberId = String(body.phone_number_id || '').replace(/\s/g, '');
   if (!/^\d{5,25}$/.test(wabaId)) wabaId = '';
@@ -443,14 +476,14 @@ async function connectWhatsappOauth({ token, appId, appSecret, body, typedName }
   config.quality_rating = info.quality_rating || null;
 
   const name = (typedName.length >= 2 ? typedName : info.verified_name || info.display_phone_number || 'WhatsApp oficial').slice(0, 60);
-  let row = await saveOauthChannel({ driver: 'meta_cloud', type: 'whatsapp', name, config, idField: 'phone_number_id' });
+  let row = await saveOauthChannel({ tenantId, driver: 'meta_cloud', type: 'whatsapp', name, config, idField: 'phone_number_id' });
 
   // Assina o app nos eventos da conta (sem isso a Meta nao envia as mensagens). Se falhar, o botao "Ativar recebimento" continua disponivel.
   let subscribeError = null;
   try {
     await metaDriver.subscribeApp(row);
     row = { ...row, config: { ...row.config, subscribed: true } };
-    await supabase.from('channels').update({ config: row.config }).eq('id', row.id);
+    await supabase.from('channels').update({ config: row.config }).eq('id', row.id).eq('tenant_id', tenantId);
   } catch (e) {
     subscribeError = e.message;
   }
@@ -472,7 +505,7 @@ async function findInstagramPage(token) {
   return null;
 }
 
-async function connectInstagramOauth({ token, appSecret, typedName }) {
+async function connectInstagramOauth({ tenantId, token, appSecret, typedName }) {
   const page = await findInstagramPage(token);
   if (!page) {
     throw Object.assign(new Error('nao encontrei uma conta profissional do Instagram ligada a uma Pagina do Facebook nesta autorizacao: confira a ligacao e marque a Pagina na janela da Meta'), { status: 400 });
@@ -491,11 +524,12 @@ async function connectInstagramOauth({ token, appSecret, typedName }) {
   config.display_name = info.name || ig.name || null;
 
   const name = (typedName.length >= 2 ? typedName : config.username ? '@' + cleanHandle(config.username) : page.name || 'Instagram').slice(0, 60);
-  return saveOauthChannel({ driver: 'instagram', type: 'instagram', name, config, idField: 'ig_business_id' });
+  return saveOauthChannel({ tenantId, driver: 'instagram', type: 'instagram', name, config, idField: 'ig_business_id' });
 }
 
 router.post('/channels/meta/oauth-exchange', requireAdmin, async (req, res) => {
   try {
+    const tenantId = req.agent.tenant_id;
     const appId = process.env.META_APP_ID;
     const appSecret = process.env.META_APP_SECRET;
     if (!appId || !appSecret) {
@@ -511,12 +545,12 @@ router.post('/channels/meta/oauth-exchange', requireAdmin, async (req, res) => {
     const token = await exchangeCodeForToken(code, appId, appSecret);
 
     if (platform === 'whatsapp') {
-      const { row, subscribeError } = await connectWhatsappOauth({ token, appId, appSecret, body: b, typedName });
+      const { row, subscribeError } = await connectWhatsappOauth({ tenantId, token, appId, appSecret, body: b, typedName });
       forgetMetaChannelCache();
       return res.json({ ok: true, channel: publicChannel(row, req), ...(subscribeError ? { subscribe_error: subscribeError } : {}) });
     }
 
-    const row = await connectInstagramOauth({ token, appSecret, typedName });
+    const row = await connectInstagramOauth({ tenantId, token, appSecret, typedName });
     forgetMetaChannelCache();
     res.json({ ok: true, channel: publicChannel(row, req) });
   } catch (e) {
@@ -528,6 +562,7 @@ router.post('/channels/meta/oauth-exchange', requireAdmin, async (req, res) => {
 
 router.post('/channels/meta', requireAdmin, async (req, res) => {
   try {
+    const tenantId = req.agent.tenant_id;
     const b = req.body || {};
     const name = String(b.name || '').trim().slice(0, 60);
     const phoneNumberId = String(b.phone_number_id || '').replace(/\s/g, '');
@@ -541,7 +576,7 @@ router.post('/channels/meta', requireAdmin, async (req, res) => {
     if (token.length < 20) return bad(res, 'informe o token de acesso (access token)');
     if (appSecret.length < 16) return bad(res, 'informe o App Secret do aplicativo da Meta');
 
-    const { data: dup } = await supabase.from('channels').select('id').eq('driver', 'meta_cloud').eq('config->>phone_number_id', phoneNumberId).maybeSingle();
+    const { data: dup } = await supabase.from('channels').select('id').eq('tenant_id', tenantId).eq('driver', 'meta_cloud').eq('config->>phone_number_id', phoneNumberId).maybeSingle();
     if (dup) return bad(res, 'este numero (Phone Number ID) ja esta cadastrado');
 
     // confere com a Meta antes de guardar
@@ -558,7 +593,7 @@ router.post('/channels/meta', requireAdmin, async (req, res) => {
 
     const { data: row, error } = await supabase
       .from('channels')
-      .insert({ name, type: 'whatsapp', driver: 'meta_cloud', instance_name: null, status: 'connected', config })
+      .insert({ tenant_id: tenantId, name, type: 'whatsapp', driver: 'meta_cloud', instance_name: null, status: 'connected', config })
       .select()
       .single();
     if (error) throw error;
@@ -571,16 +606,17 @@ router.post('/channels/meta', requireAdmin, async (req, res) => {
 
 router.post('/channels/:id/meta/test', requireAdmin, async (req, res) => {
   try {
+    const tenantId = req.agent.tenant_id;
     const channel = await requireMeta(req, res);
     if (!channel) return;
     try {
       const info = await metaDriver.testConnection(channel);
       const config = { ...channel.config, display_phone_number: info.display_phone_number || null, verified_name: info.verified_name || null, quality_rating: info.quality_rating || null };
-      await supabase.from('channels').update({ config, status: 'connected', status_detail: null, updated_at: new Date().toISOString() }).eq('id', channel.id);
+      await supabase.from('channels').update({ config, status: 'connected', status_detail: null, updated_at: new Date().toISOString() }).eq('id', channel.id).eq('tenant_id', tenantId);
       forgetMetaChannelCache();
       res.json({ ok: true, info: { display_phone_number: config.display_phone_number, verified_name: config.verified_name, quality_rating: config.quality_rating } });
     } catch (e) {
-      await setStatus(channel, 'disconnected', e.message.slice(0, 200));
+      await setStatus(tenantId, channel, 'disconnected', e.message.slice(0, 200));
       bad(res, e.message);
     }
   } catch (e) {
@@ -591,10 +627,11 @@ router.post('/channels/:id/meta/test', requireAdmin, async (req, res) => {
 // Assina o aplicativo nos eventos da conta (sem isso a Meta nao envia as mensagens para o webhook)
 router.post('/channels/:id/meta/subscribe', requireAdmin, async (req, res) => {
   try {
+    const tenantId = req.agent.tenant_id;
     const channel = await requireMeta(req, res);
     if (!channel) return;
     await metaDriver.subscribeApp(channel);
-    await supabase.from('channels').update({ config: { ...channel.config, subscribed: true } }).eq('id', channel.id);
+    await supabase.from('channels').update({ config: { ...channel.config, subscribed: true } }).eq('id', channel.id).eq('tenant_id', tenantId);
     forgetMetaChannelCache();
     res.json({ ok: true });
   } catch (e) {
@@ -605,6 +642,7 @@ router.post('/channels/:id/meta/subscribe', requireAdmin, async (req, res) => {
 // Troca token / App Secret / WABA (o token da Meta pode expirar ou ser regenerado)
 router.post('/channels/:id/meta/credentials', requireAdmin, async (req, res) => {
   try {
+    const tenantId = req.agent.tenant_id;
     const channel = await requireMeta(req, res);
     if (!channel) return;
     const config = { ...channel.config };
@@ -621,7 +659,7 @@ router.post('/channels/:id/meta/credentials', requireAdmin, async (req, res) => 
       if (!/^\d{5,25}$/.test(String(waba).trim())) return bad(res, 'WABA invalido');
       config.waba_id = String(waba).trim();
     }
-    await supabase.from('channels').update({ config, updated_at: new Date().toISOString() }).eq('id', channel.id);
+    await supabase.from('channels').update({ config, updated_at: new Date().toISOString() }).eq('id', channel.id).eq('tenant_id', tenantId);
     forgetMetaChannelCache();
     res.json({ ok: true });
   } catch (e) {
@@ -635,6 +673,7 @@ const cleanHandle = (v) => String(v || '').trim().replace(/^@+/, '');
 
 router.post('/channels/instagram', requireAdmin, async (req, res) => {
   try {
+    const tenantId = req.agent.tenant_id;
     const b = req.body || {};
     const name = String(b.name || '').trim().slice(0, 60);
     const igId = String(b.ig_business_id || '').replace(/\s/g, '');
@@ -646,7 +685,7 @@ router.post('/channels/instagram', requireAdmin, async (req, res) => {
     if (token.length < 20) return bad(res, 'informe o token de acesso (access token)');
     if (appSecret.length < 16) return bad(res, 'informe o App Secret do aplicativo da Meta');
 
-    const { data: dup } = await supabase.from('channels').select('id').eq('driver', 'instagram').eq('config->>ig_business_id', igId).maybeSingle();
+    const { data: dup } = await supabase.from('channels').select('id').eq('tenant_id', tenantId).eq('driver', 'instagram').eq('config->>ig_business_id', igId).maybeSingle();
     if (dup) return bad(res, 'esta conta do Instagram ja esta cadastrada');
 
     // confere com a Meta antes de guardar (token criptografado desde ja)
@@ -662,7 +701,7 @@ router.post('/channels/instagram', requireAdmin, async (req, res) => {
 
     const { data: row, error } = await supabase
       .from('channels')
-      .insert({ name, type: 'instagram', driver: 'instagram', instance_name: null, status: 'connected', config })
+      .insert({ tenant_id: tenantId, name, type: 'instagram', driver: 'instagram', instance_name: null, status: 'connected', config })
       .select()
       .single();
     if (error) {
@@ -678,16 +717,17 @@ router.post('/channels/instagram', requireAdmin, async (req, res) => {
 
 router.post('/channels/:id/instagram/test', requireAdmin, async (req, res) => {
   try {
+    const tenantId = req.agent.tenant_id;
     const channel = await requireInstagram(req, res);
     if (!channel) return;
     try {
       const info = await instagramDriver.testConnection(channel);
       const config = { ...channel.config, username: info.username || channel.config.username || null, display_name: info.name || null };
-      await supabase.from('channels').update({ config, status: 'connected', status_detail: null, updated_at: new Date().toISOString() }).eq('id', channel.id);
+      await supabase.from('channels').update({ config, status: 'connected', status_detail: null, updated_at: new Date().toISOString() }).eq('id', channel.id).eq('tenant_id', tenantId);
       forgetMetaChannelCache();
       res.json({ ok: true, info: { username: config.username, name: config.display_name } });
     } catch (e) {
-      await setStatus(channel, 'disconnected', e.message.slice(0, 200));
+      await setStatus(tenantId, channel, 'disconnected', e.message.slice(0, 200));
       bad(res, e.message);
     }
   } catch (e) {
@@ -698,6 +738,7 @@ router.post('/channels/:id/instagram/test', requireAdmin, async (req, res) => {
 // Troca token / App Secret (o token da Meta pode expirar ou ser regenerado)
 router.post('/channels/:id/instagram/credentials', requireAdmin, async (req, res) => {
   try {
+    const tenantId = req.agent.tenant_id;
     const channel = await requireInstagram(req, res);
     if (!channel) return;
     const config = { ...channel.config };
@@ -710,7 +751,7 @@ router.post('/channels/:id/instagram/credentials', requireAdmin, async (req, res
       if (String(secret).trim().length < 16) return bad(res, 'App Secret invalido');
       config.app_secret_enc = encryptSecret(String(secret).trim());
     }
-    await supabase.from('channels').update({ config, updated_at: new Date().toISOString() }).eq('id', channel.id);
+    await supabase.from('channels').update({ config, updated_at: new Date().toISOString() }).eq('id', channel.id).eq('tenant_id', tenantId);
     forgetMetaChannelCache();
     res.json({ ok: true });
   } catch (e) {
@@ -725,6 +766,7 @@ const telegramWebhookUrl = (req, channel) => `${publicBase(req)}/webhook/telegra
 // Cria o bot: confere o token no Telegram, bloqueia duplicado, guarda o token criptografado e registra o webhook.
 router.post('/channels/telegram', requireAdmin, async (req, res) => {
   try {
+    const tenantId = req.agent.tenant_id;
     const b = req.body || {};
     const name = String(b.name || '').trim().slice(0, 60);
     const botToken = String(b.bot_token || '').trim();
@@ -741,7 +783,7 @@ router.post('/channels/telegram', requireAdmin, async (req, res) => {
       return bad(res, e.message);
     }
 
-    const { data: dup, error: e0 } = await supabase.from('channels').select('id').eq('driver', 'telegram').eq('config->>bot_id', info.bot_id).maybeSingle();
+    const { data: dup, error: e0 } = await supabase.from('channels').select('id').eq('tenant_id', tenantId).eq('driver', 'telegram').eq('config->>bot_id', info.bot_id).maybeSingle();
     if (e0) throw e0;
     if (dup) return bad(res, 'este bot do Telegram ja esta cadastrado');
 
@@ -752,7 +794,7 @@ router.post('/channels/telegram', requireAdmin, async (req, res) => {
 
     const { data: row, error } = await supabase
       .from('channels')
-      .insert({ name, type: 'telegram', driver: 'telegram', instance_name: null, status: 'connected', config })
+      .insert({ tenant_id: tenantId, name, type: 'telegram', driver: 'telegram', instance_name: null, status: 'connected', config })
       .select()
       .single();
     if (error) {
@@ -763,7 +805,7 @@ router.post('/channels/telegram', requireAdmin, async (req, res) => {
     try {
       await telegramDriver.setWebhook(row, telegramWebhookUrl(req, row), config.webhook_secret);
     } catch (e) {
-      await supabase.from('channels').delete().eq('id', row.id); // nao deixa um bot sem webhook pela metade
+      await supabase.from('channels').delete().eq('id', row.id).eq('tenant_id', tenantId); // nao deixa um bot sem webhook pela metade
       return bad(res, 'o bot e valido, mas nao consegui registrar o webhook: ' + e.message + ' (confira PUBLIC_URL: precisa ser HTTPS publico)');
     }
     res.json({ ok: true, channel: publicChannel(row, req) });
@@ -775,6 +817,7 @@ router.post('/channels/telegram', requireAdmin, async (req, res) => {
 // Testa o token (getMe) e reaponta o webhook para este servidor
 router.post('/channels/:id/telegram/test', requireAdmin, async (req, res) => {
   try {
+    const tenantId = req.agent.tenant_id;
     const channel = await requireTelegram(req, res);
     if (!channel) return;
     try {
@@ -787,10 +830,10 @@ router.post('/channels/:id/telegram/test', requireAdmin, async (req, res) => {
         webhook_secret: channel.config.webhook_secret || crypto.randomBytes(24).toString('hex'),
       };
       await telegramDriver.setWebhook({ ...channel, config }, telegramWebhookUrl(req, channel), config.webhook_secret);
-      await supabase.from('channels').update({ config, status: 'connected', status_detail: null, updated_at: new Date().toISOString() }).eq('id', channel.id);
+      await supabase.from('channels').update({ config, status: 'connected', status_detail: null, updated_at: new Date().toISOString() }).eq('id', channel.id).eq('tenant_id', tenantId);
       res.json({ ok: true, info: { bot_id: config.bot_id, username: config.username, first_name: config.first_name } });
     } catch (e) {
-      await setStatus(channel, 'disconnected', e.message.slice(0, 200));
+      await setStatus(tenantId, channel, 'disconnected', e.message.slice(0, 200));
       bad(res, e.message);
     }
   } catch (e) {
@@ -802,12 +845,13 @@ router.post('/channels/:id/telegram/test', requireAdmin, async (req, res) => {
 
 router.post('/channels/:id/templates/sync', requireAdmin, async (req, res) => {
   try {
+    const tenantId = req.agent.tenant_id;
     const channel = await requireMeta(req, res);
     if (!channel) return;
     const list = await metaDriver.listTemplates(channel);
-    const rows = list.map((t) => ({ ...parseTemplate(t), channel_id: channel.id, synced_at: new Date().toISOString() }));
+    const rows = list.map((t) => ({ ...parseTemplate(t), channel_id: channel.id, tenant_id: tenantId, synced_at: new Date().toISOString() }));
     for (let i = 0; i < rows.length; i += 200) {
-      const { error } = await supabase.from('message_templates').upsert(rows.slice(i, i + 200), { onConflict: 'channel_id,name,language' });
+      const { error } = await supabase.from('message_templates').upsert(rows.slice(i, i + 200), { onConflict: 'tenant_id,channel_id,name,language' });
       if (error) throw error;
     }
     res.json({
@@ -824,6 +868,7 @@ router.post('/channels/:id/templates/sync', requireAdmin, async (req, res) => {
 // Cria um modelo na Meta direto pelo Finly e ja guarda como PENDING (a Meta analisa; "Sincronizar" atualiza o status)
 router.post('/channels/:id/templates', requireAdmin, async (req, res) => {
   try {
+    const tenantId = req.agent.tenant_id;
     const channel = await requireMeta(req, res);
     if (!channel) return;
     const b = req.body || {};
@@ -849,7 +894,7 @@ router.post('/channels/:id/templates', requireAdmin, async (req, res) => {
     });
     const { data: row, error } = await supabase
       .from('message_templates')
-      .upsert({ ...parsed, status: 'PENDING', channel_id: channel.id, synced_at: new Date().toISOString() }, { onConflict: 'channel_id,name,language' })
+      .upsert({ ...parsed, status: 'PENDING', channel_id: channel.id, tenant_id: tenantId, synced_at: new Date().toISOString() }, { onConflict: 'tenant_id,channel_id,name,language' })
       .select('id,name,language,category,status,body_text,params_count,header_format,supported')
       .single();
     if (error) throw error;
@@ -862,6 +907,7 @@ router.post('/channels/:id/templates', requireAdmin, async (req, res) => {
 // Exclui o modelo na Meta e no banco. Se ele ja nao existir na Meta, so remove do banco.
 router.post('/channels/:id/templates/:templateId/delete', requireAdmin, async (req, res) => {
   try {
+    const tenantId = req.agent.tenant_id;
     const channel = await requireMeta(req, res);
     if (!channel) return;
     const { data: tpl, error: e1 } = await supabase
@@ -869,6 +915,7 @@ router.post('/channels/:id/templates/:templateId/delete', requireAdmin, async (r
       .select('id,name')
       .eq('id', req.params.templateId)
       .eq('channel_id', channel.id)
+      .eq('tenant_id', tenantId)
       .maybeSingle();
     if (e1) throw e1;
     if (!tpl) return res.status(404).json({ error: 'modelo nao encontrado' });
@@ -877,7 +924,7 @@ router.post('/channels/:id/templates/:templateId/delete', requireAdmin, async (r
     } catch (e) {
       return fail(res, e, e.status === 400 ? 400 : 502);
     }
-    const { error: e2 } = await supabase.from('message_templates').delete().eq('id', tpl.id);
+    const { error: e2 } = await supabase.from('message_templates').delete().eq('id', tpl.id).eq('tenant_id', tenantId);
     if (e2) throw e2;
     res.json({ ok: true });
   } catch (e) {
@@ -888,10 +935,12 @@ router.post('/channels/:id/templates/:templateId/delete', requireAdmin, async (r
 // Atendentes veem so os modelos aprovados que o Finly sabe enviar; administrador pode ver todos (?all=1)
 router.get('/channels/:id/templates', async (req, res) => {
   try {
+    const tenantId = req.agent.tenant_id;
     let q = supabase
       .from('message_templates')
       .select('id,name,language,category,status,body_text,params_count,header_format,supported')
       .eq('channel_id', req.params.id)
+      .eq('tenant_id', tenantId)
       .order('name');
     if (!(req.query.all && req.agent.role === 'admin')) q = q.eq('status', 'APPROVED').eq('supported', true);
     const { data, error } = await q;
@@ -906,11 +955,12 @@ router.get('/channels/:id/templates', async (req, res) => {
 
 router.post('/channels/:id/update', requireAdmin, async (req, res) => {
   try {
+    const tenantId = req.agent.tenant_id;
     const name = String(req.body?.name || '').trim().slice(0, 60);
     if (name.length < 2) return bad(res, 'nome muito curto');
-    const channel = await getChannel(req.params.id);
+    const channel = await getChannel(req.params.id, tenantId);
     if (!channel) return res.status(404).json({ error: 'canal nao encontrado' });
-    await supabase.from('channels').update({ name, updated_at: new Date().toISOString() }).eq('id', channel.id);
+    await supabase.from('channels').update({ name, updated_at: new Date().toISOString() }).eq('id', channel.id).eq('tenant_id', tenantId);
     res.json({ ok: true });
   } catch (e) {
     fail(res, e);
@@ -920,9 +970,10 @@ router.post('/channels/:id/update', requireAdmin, async (req, res) => {
 // Remover apaga o numero do Finly. Se ele ja tem conversas, nao remove (apagaria o historico): desconecte.
 router.post('/channels/:id/delete', requireAdmin, async (req, res) => {
   try {
-    const channel = await getChannel(req.params.id);
+    const tenantId = req.agent.tenant_id;
+    const channel = await getChannel(req.params.id, tenantId);
     if (!channel) return res.status(404).json({ error: 'canal nao encontrado' });
-    const { count } = await supabase.from('conversations').select('id', { count: 'exact', head: true }).eq('channel_id', channel.id);
+    const { count } = await supabase.from('conversations').select('id', { count: 'exact', head: true }).eq('channel_id', channel.id).eq('tenant_id', tenantId);
     if (count) return bad(res, `este numero tem ${count} conversa(s). Remover apagaria o historico: use "Desconectar" em vez de remover.`);
     if (channel.driver === 'telegram') {
       try { await telegramDriver.deleteWebhook(channel); } catch (e) { console.error('Telegram (remover webhook):', e.message); }
@@ -930,7 +981,7 @@ router.post('/channels/:id/delete', requireAdmin, async (req, res) => {
     if (channel.driver === 'evolution_baileys' && channel.instance_name) {
       try { await evolution.deleteInstance(channel.instance_name); } catch (e) { console.error('Evolution (remover instancia):', e.message); }
     }
-    const { error } = await supabase.from('channels').delete().eq('id', channel.id);
+    const { error } = await supabase.from('channels').delete().eq('id', channel.id).eq('tenant_id', tenantId);
     if (error) throw error;
     forgetMetaChannelCache();
     res.json({ ok: true });
