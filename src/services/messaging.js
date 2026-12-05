@@ -25,6 +25,10 @@ function assertFreeTextAllowed(channel, conversation) {
   }
 }
 
+// ---------- multi-tenant ----------
+
+const DEFAULT_TENANT_ID = '00000000-0000-0000-0000-000000000001';
+
 // ---------- categoria da Meta (relatorio de consumo) ----------
 
 const TEMPLATE_CATEGORIES = new Set(['MARKETING', 'UTILITY', 'AUTHENTICATION']);
@@ -37,24 +41,25 @@ function templateCategory(template) {
 
 // ---------- canais ----------
 
-const channelCache = new Map(); // instancia -> { channel, exp }
+const channelCache = new Map(); // tenant + instancia -> { channel, exp }
 
-export async function getChannelByInstance(instance) {
-  const hit = channelCache.get(instance);
+export async function getChannelByInstance(instanceName, tenantId = null) {
+  const cacheKey = `${tenantId || '*'}:${instanceName}`; // um tenant nunca reaproveita o cache de outro
+  const hit = channelCache.get(cacheKey);
   if (hit && hit.exp > Date.now()) return hit.channel;
-  const channel = await loadChannelByInstance(instance);
-  channelCache.set(instance, { channel, exp: Date.now() + 60_000 });
+  const channel = await loadChannelByInstance(instanceName, tenantId);
+  channelCache.set(cacheKey, { channel, exp: Date.now() + 60_000 });
   return channel;
 }
 
-async function loadChannelByInstance(instance) {
-  const { data, error } = await supabase
-    .from('channels')
-    .select('*')
-    .eq('driver', 'evolution_baileys')
-    .eq('instance_name', instance)
-    .limit(1)
-    .maybeSingle();
+async function loadChannelByInstance(instance, tenantId) {
+  const lookup = () => {
+    let query = supabase.from('channels').select('*').eq('driver', 'evolution_baileys').eq('instance_name', instance);
+    if (tenantId) query = query.eq('tenant_id', tenantId);
+    return query.limit(1).maybeSingle();
+  };
+
+  const { data, error } = await lookup();
   if (error) throw error;
   if (data) return data;
 
@@ -66,13 +71,14 @@ async function loadChannelByInstance(instance) {
       driver: 'evolution_baileys',
       instance_name: instance,
       status: 'connected',
+      tenant_id: tenantId || DEFAULT_TENANT_ID,
     })
     .select()
     .single();
   if (e2) {
     // 23505: a tela de Conexoes criou o mesmo canal ao mesmo tempo. Usa o que ja existe.
     if (e2.code === '23505') {
-      const { data: again } = await supabase.from('channels').select('*').eq('driver', 'evolution_baileys').eq('instance_name', instance).limit(1).maybeSingle();
+      const { data: again } = await lookup();
       if (again) return again;
     }
     throw e2;
@@ -83,13 +89,19 @@ async function loadChannelByInstance(instance) {
 // ---------- contatos e conversas ----------
 
 // Contato por telefone (WhatsApp) ou, sem telefone, pelo ID do Instagram (instagramId).
-export async function getOrCreateContact({ phone, name, instagramId = null }) {
+export async function getOrCreateContact({ jid, phone, name, instagramId = null, instagramUsername = null, tenant_id }) {
   if (!phone && !instagramId) return null;
+  const tenantId = tenant_id || DEFAULT_TENANT_ID;
   name = name ? prettyName(name) : name;
 
   const byPhone = !!phone;
   const lookup = () =>
-    supabase.from('contacts').select('*').eq(byPhone ? 'phone' : 'instagram_id', byPhone ? phone : String(instagramId)).maybeSingle();
+    supabase
+      .from('contacts')
+      .select('*')
+      .eq('tenant_id', tenantId)
+      .eq(byPhone ? 'phone' : 'instagram_id', byPhone ? phone : String(instagramId))
+      .maybeSingle();
 
   const { data: found, error } = await lookup();
   if (error) throw error;
@@ -104,7 +116,11 @@ export async function getOrCreateContact({ phone, name, instagramId = null }) {
 
   const { data, error: e2 } = await supabase
     .from('contacts')
-    .insert(byPhone ? { phone, name: name || null } : { instagram_id: String(instagramId), name: name || null })
+    .insert({
+      ...(byPhone ? { phone } : { instagram_id: String(instagramId) }),
+      name: name || null,
+      tenant_id: tenantId,
+    })
     .select()
     .single();
   if (e2) {
@@ -118,10 +134,18 @@ export async function getOrCreateContact({ phone, name, instagramId = null }) {
   return data;
 }
 
-export async function getOrCreateConversation(channelId, jid, contactId) {
+export async function getOrCreateConversation(channelId, jid, contactId, tenantId = null) {
+  let tid = tenantId;
+  if (!tid) {
+    const { data: ch, error: e0 } = await supabase.from('channels').select('tenant_id').eq('id', channelId).maybeSingle();
+    if (e0) throw e0;
+    tid = ch?.tenant_id || DEFAULT_TENANT_ID;
+  }
+
   const { data: found, error } = await supabase
     .from('conversations')
     .select('*')
+    .eq('tenant_id', tid)
     .eq('channel_id', channelId)
     .eq('external_chat_id', jid)
     .maybeSingle();
@@ -137,7 +161,7 @@ export async function getOrCreateConversation(channelId, jid, contactId) {
 
   const { data, error: e2 } = await supabase
     .from('conversations')
-    .insert({ channel_id: channelId, external_chat_id: jid, contact_id: contactId || null })
+    .insert({ channel_id: channelId, external_chat_id: jid, contact_id: contactId || null, tenant_id: tid })
     .select()
     .single();
   if (e2) throw e2;
@@ -196,6 +220,7 @@ export async function saveMessage({ channel, conversation, direction, type, body
     .from('messages')
     .upsert(
       {
+        tenant_id: channel.tenant_id || conversation.tenant_id || DEFAULT_TENANT_ID,
         conversation_id: conversation.id,
         channel_id: channel.id,
         direction,
@@ -344,6 +369,7 @@ export async function sendTextMessage({ channel, conversation, text, campaignId 
     channel,
     conversation,
     base: {
+      tenant_id: channel.tenant_id || conversation.tenant_id || DEFAULT_TENANT_ID,
       conversation_id: conversation.id,
       channel_id: channel.id,
       direction: 'out',
@@ -372,6 +398,7 @@ export async function sendTemplateMessage({ channel, conversation, template, par
     channel,
     conversation,
     base: {
+      tenant_id: channel.tenant_id || conversation.tenant_id || DEFAULT_TENANT_ID,
       conversation_id: conversation.id,
       channel_id: channel.id,
       direction: 'out',
@@ -417,6 +444,7 @@ export async function sendMediaMessage({
   const text = kind === 'audio' ? null : caption || null; // audio nao tem legenda
 
   const base = {
+    tenant_id: channel.tenant_id || conversation.tenant_id || DEFAULT_TENANT_ID,
     conversation_id: conversation.id,
     channel_id: channel.id,
     direction: 'out',
