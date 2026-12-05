@@ -27,7 +27,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 
 app.use('/assets', express.static(path.join(here, '..', 'public', 'assets'), { maxAge: '1h' }));
 
-// Telas: /inbox (atendimento) e /campanhas (administrador)
+// Telas: /inbox (atendimento), /contatos e /campanhas (administrador)
 // Roteamento por host: dominio comercial entrega o site; demais hosts (painel, localhost) vao para /inbox
 const SITE_HOSTS = new Set(['wconecta.app.br', 'www.wconecta.app.br']);
 const isSiteHost = (req) => SITE_HOSTS.has(String(req.hostname || '').toLowerCase());
@@ -44,6 +44,7 @@ app.get('/login', (_req, res) => res.sendFile(path.join(here, '..', 'public', 'l
 app.get('/conexoes', (_req, res) => res.sendFile(path.join(here, '..', 'public', 'conexoes.html')));
 app.get('/equipes', (_req, res) => res.sendFile(path.join(here, '..', 'public', 'equipes.html')));
 app.get('/campanhas', (_req, res) => res.sendFile(path.join(here, '..', 'public', 'campanhas.html')));
+app.get('/contatos', (_req, res) => res.sendFile(pub('contatos.html')));
 app.get('/modelos', (_req, res) => res.sendFile(pub('modelos.html')));
 app.get('/automacao', (_req, res) => res.sendFile(pub('automacao.html')));
 app.use('/webhook/meta', metaWebhook);
