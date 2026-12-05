@@ -3,134 +3,199 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>WConecta — Atendimento multicanal profissional: WhatsApp, Instagram e Campanhas</title>
-<meta name="description" content="Atenda clientes em equipe pelo WhatsApp (API Oficial e QR Code) e Instagram Direct, dispare campanhas com cadência e roteie conversas por equipe. Teste grátis por 7 dias.">
+<title>WConecta — Todas as conversas. Toda a equipe. Um só lugar.</title>
+<meta name="description" content="WhatsApp, Instagram e campanhas inteligentes em uma única plataforma. Organize seus atendimentos, conecte sua equipe e acompanhe seus resultados. Teste grátis por 7 dias.">
 <link rel="canonical" href="https://wconecta.app.br/">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='4' y1='2' x2='28' y2='30' gradientUnits='userSpaceOnUse'%3E%3Cstop stop-color='%2334d399'/%3E%3Cstop offset='1' stop-color='%23059669'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='9' fill='url(%23g)'/%3E%3Cpath d='M7 10l4.5 12L16 14l4.5 8L25 10' fill='none' stroke='%23fff' stroke-width='2.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='16' cy='8.6' r='2.1' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23356AE6'/%3E%3Cpath d='M7 10l4.5 12L16 14l4.5 8L25 10' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='7' cy='10' r='2' fill='%23fff'/%3E%3Ccircle cx='25' cy='10' r='2' fill='%23fff'/%3E%3Ccircle cx='11.5' cy='22' r='2' fill='%23fff'/%3E%3Ccircle cx='20.5' cy='22' r='2' fill='%23fff'/%3E%3Ccircle cx='16' cy='14' r='2.6' fill='%23E89543'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>
+:root{--blue:#356AE6;--blue-d:#2A57C4;--ink:#172033;--text:#1E293B;--mute:#5B6678;--bg:#F4F6FA;--org:#E89543;--line:#DFE5EF}
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth}
-body{font-family:Inter,system-ui,sans-serif;color:#0f172a;background:#fff;line-height:1.6;-webkit-font-smoothing:antialiased}
-h1,h2,h3,.brand{font-family:'Plus Jakarta Sans',Inter,sans-serif}
+body{font-family:Inter,system-ui,sans-serif;color:var(--text);background:#fff;line-height:1.6;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4,.brand{font-family:Manrope,Inter,sans-serif}
 a{color:inherit;text-decoration:none}
-.wrap{max-width:1120px;margin:0 auto;padding:0 22px}
-.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;color:#fff}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:14px 24px;border-radius:12px;font-weight:600;font-size:15px;border:1px solid transparent;cursor:pointer;transition:.18s}
-.btn.pri{background:#10b981;color:#06251a;box-shadow:0 8px 24px -8px rgba(16,185,129,.6)}
-.btn.pri:hover{background:#34d399;transform:translateY(-1px)}
-.btn.ghost{border-color:rgba(255,255,255,.22);color:#fff}
-.btn.ghost:hover{background:rgba(255,255,255,.08)}
-.btn.dark{background:#0f172a;color:#fff}.btn.dark:hover{background:#1e293b}
+:focus-visible{outline:3px solid var(--org);outline-offset:3px;border-radius:8px}
+.wrap{max-width:1160px;margin:0 auto;padding:0 22px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:21px;color:#fff;letter-spacing:-.01em}
+.brand svg{width:34px;height:34px;flex:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;padding:14px 26px;border-radius:12px;font-weight:600;font-size:15px;border:1px solid transparent;cursor:pointer;transition:background .18s,transform .18s,border-color .18s}
+.btn.pri{background:var(--blue);color:#fff;box-shadow:0 10px 24px -10px rgba(53,106,230,.8)}
+.btn.pri:hover{background:var(--blue-d);transform:translateY(-1px)}
+.btn.ghost{border-color:rgba(255,255,255,.28);color:#fff}
+.btn.ghost:hover{background:rgba(255,255,255,.09)}
+.btn.dark{background:var(--ink);color:#fff}.btn.dark:hover{background:#26324d}
 /* hero */
-.hero{background:radial-gradient(900px 420px at 80% -10%,rgba(16,185,129,.22),transparent 60%),#090d16;color:#e2e8f0;padding-bottom:88px}
+.hero{background:var(--ink);color:#e2e8f4;padding-bottom:96px;overflow:hidden}
 .nav{display:flex;align-items:center;justify-content:space-between;padding:22px 0}
-.nav nav{display:flex;align-items:center;gap:26px;font-size:14px;color:#94a3b8}
-.nav nav a:hover{color:#fff}
+.nav nav{display:flex;align-items:center;gap:26px;font-size:14px;color:#a5b0c6}
+.nav nav a:not(.btn):hover{color:#fff}
 .nav .btn{padding:9px 18px;font-size:14px}
-.hero-in{max-width:780px;padding-top:64px}
-.badge{display:inline-block;padding:6px 14px;border-radius:99px;background:rgba(16,185,129,.12);border:1px solid rgba(16,185,129,.35);color:#6ee7b7;font-size:13px;font-weight:600}
-h1{font-size:clamp(34px,5.4vw,58px);line-height:1.08;color:#fff;margin:20px 0;font-weight:800;letter-spacing:-.02em}
-h1 em{font-style:normal;color:#10b981}
-.hero p.lead{font-size:18px;color:#94a3b8;max-width:640px}
-.cta{display:flex;flex-wrap:wrap;gap:12px;margin:32px 0 28px}
-.chips{display:flex;flex-wrap:wrap;gap:10px}
-.chips span{padding:7px 14px;border-radius:99px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);font-size:13px;color:#cbd5e1}
-.note{margin-top:14px;font-size:13px;color:#64748b}
+.hero-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:48px;align-items:center;padding-top:56px}
+h1{font-size:clamp(36px,5vw,56px);line-height:1.06;color:#fff;font-weight:800;letter-spacing:-.025em}
+.lead{font-size:18px;color:#aab4c8;margin-top:22px;max-width:520px}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin:32px 0 22px}
+.note{font-size:13px;color:#8693ab}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px}
+.chips span{padding:6px 13px;border-radius:99px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);font-size:13px;color:#cbd5e6}
+/* preview */
+.app{position:relative;background:#fff;color:var(--text);border-radius:18px;box-shadow:0 40px 80px -30px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.08);display:grid;grid-template-columns:minmax(190px,.9fr) 1.25fr;height:420px;animation:rise .8s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+.list{border-right:1px solid var(--line);background:var(--bg);border-radius:18px 0 0 18px;display:flex;flex-direction:column;min-width:0}
+.list h4{font-size:14px;padding:16px 16px 10px}
+.conv{display:block;width:100%;text-align:left;background:none;border:0;border-left:3px solid transparent;padding:11px 14px;cursor:pointer;font:inherit;transition:background .15s}
+.conv:hover{background:#fff}
+.conv[aria-selected=true]{background:#fff;border-left-color:var(--blue)}
+.conv b{display:block;font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.conv p{font-size:12.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta{display:flex;gap:6px;margin-top:5px;flex-wrap:wrap}
+.b{font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;line-height:1.5}
+.b.wa{background:#E3F6EA;color:#17703A}.b.ig{background:#FBE6F0;color:#B3225F}.b.tg{background:#E1F1FB;color:#17699C}
+.b.team{background:#E6EDFC;color:#2A57C4}.b.team.s{background:#FCEBDA;color:#9A5410}
+.chat{display:flex;flex-direction:column;min-width:0}
+.chat-h{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line)}
+.av{width:34px;height:34px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;font:700 13px Manrope,sans-serif;flex:none}
+.chat-h b{font-size:14px;display:block;line-height:1.2}.chat-h small{font-size:12px;color:var(--mute)}
+.msgs{flex:1;padding:16px 18px;display:flex;flex-direction:column;gap:10px;overflow:hidden}
+.m{max-width:82%;padding:9px 13px;border-radius:14px;font-size:13.5px;line-height:1.45;animation:pop .35s ease both}
+.m.in{background:var(--bg);border-bottom-left-radius:4px}
+.m.out{background:var(--blue);color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
+.m.ai{background:#FCEBDA;color:#6B3A08;align-self:flex-end;border-bottom-right-radius:4px}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.compose{margin:0 14px 14px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;font-size:13px;color:#8693ab}
+.float{position:absolute;right:-18px;bottom:-34px;width:228px;background:var(--ink);color:#fff;border-radius:16px;padding:16px;box-shadow:0 24px 48px -16px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.1);animation:rise 1s .25s ease both}
+.float h4{font-size:12px;color:#a5b0c6;font-weight:600;margin-bottom:10px}
+.kpi{display:flex;justify-content:space-between;align-items:center;font-size:13px;padding:7px 0;border-top:1px solid rgba(255,255,255,.08)}
+.kpi:first-of-type{border-top:0}
+.kpi strong{font-family:Manrope,sans-serif;font-size:15px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#4ADE80;margin-right:6px}
+.kpi .o{color:var(--org)}
 /* secoes */
-section{padding:88px 0}
-.alt{background:#f8fafc}
-.eyebrow{color:#059669;font-weight:700;font-size:13px;letter-spacing:.08em;text-transform:uppercase}
-h2{font-size:clamp(28px,3.6vw,40px);line-height:1.15;margin:10px 0 14px;letter-spacing:-.015em}
-.sub{color:#475569;max-width:620px;font-size:17px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px;margin-top:44px}
-.card{background:#fff;border:1px solid #e2e8f0;border-radius:18px;padding:26px}
-.alt .card{box-shadow:0 1px 2px rgba(15,23,42,.04)}
-.ico{width:44px;height:44px;border-radius:12px;background:#ecfdf5;color:#059669;display:grid;place-items:center;margin-bottom:16px}
-.ico svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
-.card h3{font-size:18px;margin-bottom:8px}
-.card p{color:#475569;font-size:15px}
+section{padding:96px 0}
+.alt{background:var(--bg)}
+h2{font-size:clamp(28px,3.6vw,40px);line-height:1.15;letter-spacing:-.02em;color:var(--ink);max-width:680px}
+.sub{color:var(--mute);max-width:620px;font-size:17px;margin-top:14px}
+.center{text-align:center}.center h2,.center .sub{margin-left:auto;margin-right:auto}
+.pillars{display:grid;grid-template-columns:repeat(2,1fr);gap:20px;margin-top:48px}
+.p{background:var(--bg);border-radius:20px;padding:32px;display:flex;flex-direction:column;gap:10px}
+.p.hl{background:var(--ink);color:#cbd5e6}.p.hl h3{color:#fff}
+.ico{width:46px;height:46px;border-radius:13px;background:var(--blue);color:#fff;display:grid;place-items:center}
+.p.hl .ico{background:var(--org);color:var(--ink)}
+.ico svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.p h3{font-size:21px;color:var(--ink);margin-top:6px}
+.p p{font-size:15.5px;color:var(--mute)}.p.hl p{color:#aab4c8}
+.tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.tags span{font-size:12.5px;font-weight:600;padding:4px 11px;border-radius:99px;background:#fff;border:1px solid var(--line);color:var(--text)}
+.p.hl .tags span{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.14);color:#e2e8f4}
+.p.org .tags span{background:#FCEBDA;border-color:#F4D3AE;color:#8A4C0E}
 /* planos */
-.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:22px;margin-top:48px;align-items:stretch}
-.plan{display:flex;flex-direction:column;position:relative;background:#fff;border:1px solid #e2e8f0;border-radius:20px;padding:32px 28px}
-.plan.hot{border:2px solid #10b981;box-shadow:0 24px 48px -24px rgba(16,185,129,.45)}
-.tag{position:absolute;top:-13px;left:28px;background:#10b981;color:#06251a;font-size:12px;font-weight:700;padding:4px 12px;border-radius:99px}
-.plan h3{font-size:22px}
-.price{margin:14px 0 4px;font-family:'Plus Jakarta Sans',sans-serif;font-size:40px;font-weight:800;letter-spacing:-.02em}
-.price small{font-size:15px;font-weight:500;color:#64748b}
+.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:22px;margin-top:52px;align-items:stretch}
+.plan{display:flex;flex-direction:column;position:relative;background:#fff;border:1px solid var(--line);border-radius:20px;padding:34px 28px}
+.plan.hot{border:2px solid var(--blue);box-shadow:0 28px 50px -28px rgba(53,106,230,.55)}
+.tag{position:absolute;top:-13px;left:28px;background:var(--org);color:var(--ink);font-size:12px;font-weight:700;padding:4px 12px;border-radius:99px}
+.plan h3{font-size:22px;color:var(--ink)}
+.price{margin:14px 0 4px;font-family:Manrope,sans-serif;font-size:40px;font-weight:800;letter-spacing:-.02em;color:var(--ink)}
+.price small{font-size:15px;font-weight:500;color:var(--mute)}
 .plan ul{list-style:none;margin:22px 0 28px;flex:1}
-.plan li{display:flex;gap:10px;padding:7px 0;font-size:15px;color:#334155}
-.plan li::before{content:"✓";color:#10b981;font-weight:800}
+.plan li{display:flex;gap:10px;padding:7px 0;font-size:15px}
+.plan li::before{content:"✓";color:var(--blue);font-weight:800}
 .plan .btn{width:100%}
-.fine{margin-top:26px;text-align:center;color:#64748b;font-size:14px}
-/* cta final + rodape */
-.final{background:#090d16;color:#fff;text-align:center;padding:72px 0}
-.final h2{color:#fff}.final p{color:#94a3b8;margin-bottom:28px}
-footer{background:#060910;color:#94a3b8;padding:48px 0 32px;font-size:14px}
+.fine{margin-top:26px;text-align:center;color:var(--mute);font-size:14px}
+/* final + rodape */
+.final{background:var(--blue);color:#fff;text-align:center;padding:80px 0}
+.final h2{color:#fff;margin:0 auto}.final p{color:#dbe5fb;margin:14px 0 28px}
+.final .btn.pri{background:#fff;color:var(--blue-d);box-shadow:none}.final .btn.pri:hover{background:var(--bg)}
+.final .btn.ghost{border-color:rgba(255,255,255,.5)}
+footer{background:var(--ink);color:#a5b0c6;padding:52px 0 32px;font-size:14px}
 .foot{display:flex;flex-wrap:wrap;gap:32px;justify-content:space-between}
 .foot a:hover{color:#fff}
 .foot ul{list-style:none;display:grid;gap:8px}
-.foot h4{color:#e2e8f0;font-size:13px;margin-bottom:10px;text-transform:uppercase;letter-spacing:.06em}
-.copy{margin-top:32px;padding-top:20px;border-top:1px solid rgba(255,255,255,.08);font-size:13px;color:#64748b}
-@media(max-width:720px){.nav nav a.l{display:none}.hero-in{padding-top:40px}section{padding:64px 0}}
+.foot h4{color:#e2e8f4;font-size:14px;margin-bottom:10px}
+.copy{margin-top:34px;padding-top:20px;border-top:1px solid rgba(255,255,255,.1);font-size:13px;color:#8693ab}
+@media(max-width:960px){.hero-grid{grid-template-columns:1fr;gap:64px}.float{right:10px}}
+@media(max-width:720px){.nav nav a.l{display:none}.hero-grid{padding-top:36px}section{padding:64px 0}.pillars{grid-template-columns:1fr}.app{grid-template-columns:1fr;height:auto}.list{border-right:0;border-bottom:1px solid var(--line);border-radius:18px 18px 0 0}.conv:nth-of-type(n+3){display:none}.msgs{min-height:210px}.float{position:static;width:auto;margin:14px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="logo" viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#356AE6"/><path d="M7 10l4.5 12L16 14l4.5 8L25 10" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="7" cy="10" r="2" fill="#fff"/><circle cx="25" cy="10" r="2" fill="#fff"/><circle cx="11.5" cy="22" r="2" fill="#fff"/><circle cx="20.5" cy="22" r="2" fill="#fff"/><circle cx="16" cy="14" r="2.6" fill="#E89543"/></symbol></svg>
 
 <header class="hero">
   <div class="wrap">
     <div class="nav">
-      <a class="brand" href="/" aria-label="WConecta">
-        <svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><defs><linearGradient id="lg" x1="4" y1="2" x2="28" y2="30" gradientUnits="userSpaceOnUse"><stop stop-color="#34d399"/><stop offset="1" stop-color="#059669"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#lg)"/><rect x=".5" y=".5" width="31" height="31" rx="8.5" fill="none" stroke="#fff" stroke-opacity=".22"/><path d="M7 10l4.5 12L16 14l4.5 8L25 10" fill="none" stroke="#fff" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="16" cy="8.6" r="2.1" fill="#fff" fill-opacity=".92"/></svg>
-        WConecta
-      </a>
+      <a class="brand" href="/" aria-label="WConecta"><svg aria-hidden="true"><use href="#logo"/></svg>WConecta</a>
       <nav>
         <a class="l" href="#recursos">Recursos</a>
         <a class="l" href="#planos">Planos</a>
         <a class="btn ghost" href="https://meuwconecta.wconecta.app.br/login">Entrar</a>
       </nav>
     </div>
-    <div class="hero-in">
-      <span class="badge">Atendimento multicanal para times de verdade</span>
-      <h1>Todo o seu atendimento em um só painel: <em>WhatsApp, Instagram</em> e campanhas com equipe.</h1>
-      <p class="lead">Conecte o WhatsApp pela API Oficial da Meta ou por QR Code, receba o Instagram Direct e dispare campanhas com cadência — cada resposta cai direto na equipe certa.</p>
-      <div class="cta">
-        <a class="btn pri" href="#planos" data-wa="Olá! Quero começar o teste grátis de 7 dias da WConecta.">Começar Teste Grátis de 7 Dias</a>
-        <a class="btn ghost" href="https://meuwconecta.wconecta.app.br/login">Entrar no Painel</a>
+    <div class="hero-grid">
+      <div>
+        <h1>Todas as conversas. Toda a equipe. Um só lugar.</h1>
+        <p class="lead">WhatsApp, Instagram e campanhas inteligentes em uma única plataforma. Organize seus atendimentos, conecte sua equipe e acompanhe seus resultados.</p>
+        <div class="cta">
+          <a class="btn pri" href="#planos" data-wa="Olá! Quero começar o teste grátis de 7 dias da WConecta.">Começar teste grátis</a>
+          <a class="btn ghost" href="#recursos">Conhecer a plataforma</a>
+        </div>
+        <p class="note">Sem cartão de crédito para testar. Cancele quando quiser.</p>
+        <div class="chips"><span>WhatsApp API Oficial</span><span>WhatsApp QR Code</span><span>Instagram Direct</span><span>Telegram</span></div>
       </div>
-      <div class="chips"><span>WhatsApp API Oficial</span><span>WhatsApp QR Code</span><span>Instagram Direct</span><span>Campanhas Inteligentes</span><span>Equipes</span></div>
-      <p class="note">Sem cartão de crédito para testar. Cancele quando quiser.</p>
+
+      <div class="app" role="img" aria-label="Prévia do painel WConecta com lista de conversas, chat e indicadores">
+        <div class="list" role="tablist" aria-label="Conversas">
+          <h4>Conversas</h4>
+          <button class="conv" role="tab" aria-selected="true" data-i="0"><b>Mariana Alves</b><p>Quais são os planos para equipe?</p><span class="meta"><span class="b wa">WhatsApp</span><span class="b team">Comercial</span></span></button>
+          <button class="conv" role="tab" aria-selected="false" data-i="1"><b>@studio.lume</b><p>Vocês atendem pelo Direct?</p><span class="meta"><span class="b ig">Instagram Direct</span><span class="b team">Comercial</span></span></button>
+          <button class="conv" role="tab" aria-selected="false" data-i="2"><b>Rafael Costa</b><p>Meu pedido ainda não chegou</p><span class="meta"><span class="b wa">WhatsApp</span><span class="b team s">Suporte</span></span></button>
+          <button class="conv" role="tab" aria-selected="false" data-i="3"><b>Camila Nunes</b><p>Posso trocar o horário?</p><span class="meta"><span class="b tg">Telegram</span><span class="b team s">Suporte</span></span></button>
+        </div>
+        <div class="chat">
+          <div class="chat-h"><span class="av" id="av">MA</span><div><b id="nm">Mariana Alves</b><small id="ch">WhatsApp · Equipe Comercial</small></div></div>
+          <div class="msgs" id="msgs" aria-live="polite"></div>
+          <div class="compose">Escreva uma resposta…</div>
+        </div>
+        <aside class="float" aria-label="Indicadores">
+          <h4>Hoje no painel</h4>
+          <div class="kpi"><span>Tempo médio</span><strong>1m 40s</strong></div>
+          <div class="kpi"><span>IA</span><strong><span class="dot"></span>ativa</strong></div>
+          <div class="kpi"><span>Campanhas</span><strong class="o">3 em envio</strong></div>
+        </aside>
+      </div>
     </div>
   </div>
 </header>
 
 <section id="recursos">
   <div class="wrap">
-    <span class="eyebrow">Recursos</span>
     <h2>Tudo o que seu time precisa para vender e atender melhor</h2>
     <p class="sub">Menos abas abertas, nenhuma mensagem perdida e total controle de quem responde o quê.</p>
-    <div class="grid">
-      <article class="card">
-        <div class="ico"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
-        <h3>Caixa de entrada unificada em equipe</h3>
-        <p>Vários atendentes e números na mesma tela, com transferência de conversas, histórico completo e perfis de administrador e atendente.</p>
+    <div class="pillars">
+      <article class="p">
+        <div class="ico"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
+        <h3>Inbox multicanal</h3>
+        <p>Receba e responda tudo na mesma tela, com histórico completo e transferência de conversas entre atendentes.</p>
+        <div class="tags"><span>WhatsApp Oficial</span><span>QR Code</span><span>Instagram</span><span>Telegram</span></div>
       </article>
-      <article class="card">
-        <div class="ico"><svg viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg></div>
-        <h3>API Oficial da Meta, sem risco de bloqueio</h3>
-        <p>Conecte números pela WhatsApp Business Platform e atenda com estabilidade, segurança e credenciais criptografadas.</p>
+      <article class="p hl">
+        <div class="ico"><svg viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4M9 13h.01M15 13h.01M9 17h6"/></svg></div>
+        <h3>Automação e agentes de IA</h3>
+        <p>Agentes que respondem dúvidas frequentes, fazem a triagem e passam para uma pessoa quando é preciso.</p>
+        <div class="tags"><span>Respostas automáticas</span><span>Triagem</span><span>Transferência para equipe</span></div>
       </article>
-      <article class="card">
-        <div class="ico"><svg viewBox="0 0 24 24"><rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/></svg></div>
-        <h3>Instagram Direct integrado</h3>
-        <p>Receba e responda DMs do Instagram ao lado do WhatsApp, no mesmo fluxo de atendimento e com a mesma equipe.</p>
+      <article class="p org">
+        <div class="ico" style="background:var(--org);color:var(--ink)"><svg viewBox="0 0 24 24"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg></div>
+        <h3>Campanhas inteligentes com proteção de qualidade</h3>
+        <p>Disparos com intervalo controlado entre mensagens. As respostas vão direto para a equipe responsável.</p>
+        <div class="tags"><span>Cadência de envio</span><span>Roteamento por equipe</span><span>Qualidade do número</span></div>
       </article>
-      <article class="card">
-        <div class="ico"><svg viewBox="0 0 24 24"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg></div>
-        <h3>Disparos com cadência e roteamento por equipe</h3>
-        <p>Campanhas com intervalo controlado entre mensagens; as respostas dos clientes são encaminhadas automaticamente para a equipe responsável.</p>
+      <article class="p">
+        <div class="ico"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+        <h3>Equipes, horários e relatórios</h3>
+        <p>Defina quem atende cada fila e em qual horário, com perfis de administrador e atendente. Acompanhe o tempo de resposta e os resultados.</p>
+        <div class="tags"><span>Equipes</span><span>Horários de atendimento</span><span>Relatórios</span></div>
       </article>
     </div>
   </div>
@@ -138,10 +203,9 @@ footer{background:#060910;color:#94a3b8;padding:48px 0 32px;font-size:14px}
 
 <section id="planos" class="alt">
   <div class="wrap">
-    <div style="text-align:center">
-      <span class="eyebrow">Planos</span>
+    <div class="center">
       <h2>Escolha o plano ideal para o tamanho do seu time</h2>
-      <p class="sub" style="margin:0 auto">Todos os planos incluem 7 dias de teste grátis.</p>
+      <p class="sub">Todos os planos incluem 7 dias de teste grátis.</p>
     </div>
     <div class="plans">
       <article class="plan">
@@ -187,8 +251,8 @@ footer{background:#060910;color:#94a3b8;padding:48px 0 32px;font-size:14px}
     <h2>Pronto para organizar seu atendimento?</h2>
     <p>Crie sua conta de teste e conecte seu primeiro canal hoje mesmo.</p>
     <div class="cta" style="justify-content:center;margin:0">
-      <a class="btn pri" href="#planos" data-wa="Olá! Quero começar o teste grátis de 7 dias da WConecta.">Começar Teste Grátis de 7 Dias</a>
-      <a class="btn ghost" href="https://meuwconecta.wconecta.app.br/login">Entrar no Painel</a>
+      <a class="btn pri" href="#planos" data-wa="Olá! Quero começar o teste grátis de 7 dias da WConecta.">Começar teste grátis</a>
+      <a class="btn ghost" href="https://meuwconecta.wconecta.app.br/login">Entrar no painel</a>
     </div>
   </div>
 </div>
@@ -197,8 +261,8 @@ footer{background:#060910;color:#94a3b8;padding:48px 0 32px;font-size:14px}
   <div class="wrap">
     <div class="foot">
       <div>
-        <div class="brand" style="font-size:18px">WConecta</div>
-        <p style="margin-top:10px;max-width:320px">Atendimento multicanal profissional para WhatsApp e Instagram.</p>
+        <div class="brand" style="font-size:18px"><svg aria-hidden="true"><use href="#logo"/></svg>WConecta</div>
+        <p style="margin-top:12px;max-width:320px">Atendimento multicanal profissional para WhatsApp, Instagram e Telegram.</p>
       </div>
       <div>
         <h4>Produto</h4>
@@ -214,7 +278,7 @@ footer{background:#060910;color:#94a3b8;padding:48px 0 32px;font-size:14px}
 </footer>
 
 <script>
-// Troque pelo numero comercial (DDI+DDD+numero, so digitos). Vazio = os botoes levam para #planos.
+// Troque pelo número comercial (DDI+DDD+número, só dígitos). Vazio = os botões levam para o painel.
 var WA_NUMBER = '';
 document.getElementById('yr').textContent = new Date().getFullYear();
 document.querySelectorAll('[data-wa]').forEach(function (a) {
@@ -225,6 +289,31 @@ document.querySelectorAll('[data-wa]').forEach(function (a) {
     a.href = 'https://meuwconecta.wconecta.app.br/login';
   }
 });
+
+// Prévia interativa do painel
+var C = [
+  {n:'Mariana Alves',i:'MA',c:'WhatsApp · Equipe Comercial',m:[['in','Oi! Quais são os planos para equipe?'],['ai','IA: Temos Start, Pro e Scale. Quantos atendentes você precisa?'],['in','Somos 6 no comercial.'],['out','Oi, Mariana! O plano Pro atende até 8 atendentes. Posso te mostrar?']]},
+  {n:'@studio.lume',i:'SL',c:'Instagram Direct · Equipe Comercial',m:[['in','Vocês atendem pelo Direct?'],['out','Atendemos sim! Instagram e WhatsApp ficam na mesma caixa de entrada.'],['in','Perfeito, quero testar.']]},
+  {n:'Rafael Costa',i:'RC',c:'WhatsApp · Equipe Suporte',m:[['in','Meu pedido ainda não chegou.'],['ai','IA: Encontrei seu pedido. Vou passar para o Suporte.'],['out','Oi, Rafael! Já estou verificando o rastreio para você.']]},
+  {n:'Camila Nunes',i:'CN',c:'Telegram · Equipe Suporte',m:[['in','Posso trocar o horário?'],['out','Pode sim, Camila. Qual horário fica melhor?'],['in','Depois das 15h.']]}
+];
+var box = document.getElementById('msgs'), tabs = document.querySelectorAll('.conv');
+function show(k) {
+  var d = C[k];
+  document.getElementById('nm').textContent = d.n;
+  document.getElementById('av').textContent = d.i;
+  document.getElementById('ch').textContent = d.c;
+  box.innerHTML = '';
+  d.m.forEach(function (x, j) {
+    var e = document.createElement('div');
+    e.className = 'm ' + x[0]; e.textContent = x[1];
+    e.style.animationDelay = (j * 0.12) + 's';
+    box.appendChild(e);
+  });
+  tabs.forEach(function (t, j) { t.setAttribute('aria-selected', j === k ? 'true' : 'false'); });
+}
+tabs.forEach(function (t) { t.addEventListener('click', function () { show(+t.dataset.i); }); });
+show(0);
 </script>
 </body>
 </html>
