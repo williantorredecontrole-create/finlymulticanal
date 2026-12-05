@@ -7,6 +7,7 @@ import {
   sendTextMessage,
 } from './messaging.js';
 import { downloadMedia } from './media.js';
+import { decryptSecret } from './secrets.js';
 
 // Motor de disparos. Roda dentro do proprio servidor: a cada 1 segundo olha as
 // campanhas "running" e envia no maximo 1 mensagem por campanha, respeitando:
@@ -95,9 +96,19 @@ export function renderMessage(template, contact) {
 function metaCredentials(channel) {
   const cfg = channel.config || {};
   const cred = channel.credentials || {};
+  let decrypted = null;
+  const enc = cfg.token_enc || cred.token_enc;
+  if (enc) {
+    try {
+      decrypted = decryptSecret(enc);
+    } catch (e) {
+      console.error('Falha ao decifrar o token do canal:', e.message);
+    }
+  }
   return {
     phoneNumberId: cfg.phone_number_id || cfg.phoneNumberId || cred.phone_number_id || cred.phoneNumberId || channel.phone_number_id,
     token:
+      decrypted ||
       cfg.access_token || cfg.accessToken || cfg.token ||
       cred.access_token || cred.accessToken || cred.token ||
       process.env.META_ACCESS_TOKEN || process.env.META_TOKEN || process.env.WHATSAPP_TOKEN,
