@@ -5,6 +5,54 @@ import { routeCampaignReply } from './routing.js';
 import { runAutomation } from './automation.js';
 import { prettyName } from './names.js';
 
+// Resposta de campanha: ate quantas horas apos o disparo vale quando a conversa ja estava visivel
+const REPLY_WINDOW_H = 72;
+// Com enable_bot = false, por quantas horas apos a primeira resposta o robo continua calado
+const HUMAN_HOLD_H = 24;
+
+// Marca replied_at no disparo mais recente do contato e diz se o robo pode responder.
+async function registerCampaignReply({ channel, conversation, contact, timestamp }) {
+  const waiting = !!conversation.awaiting_reply;
+  if (!contact) return { botAllowed: !waiting };
+  try {
+    const { data: r, error } = await supabase
+      .from('campaign_recipients')
+      .select('id,sent_at,replied_at,campaign:campaigns!inner(enable_bot,channel_id)')
+      .eq('contact_id', contact.id)
+      .eq('campaign.channel_id', channel.id)
+      .in('status', ['sent', 'delivered', 'read'])
+      .not('sent_at', 'is', null)
+      .order('sent_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (error) throw error;
+    if (!r) return { botAllowed: true }; // nao veio de campanha
+
+    const at = timestamp.getTime();
+    const sentAt = Date.parse(r.sent_at);
+    if (at < sentAt - 60_000) return { botAllowed: true }; // mensagem antiga (sincronizacao de historico)
+    const botEnabled = r.campaign?.enable_bot === true;
+
+    if (r.replied_at) {
+      // Continuacao da conversa iniciada pela campanha
+      const holding = at - Date.parse(r.replied_at) < HUMAN_HOLD_H * 3600_000;
+      return { botAllowed: botEnabled || !holding };
+    }
+    if (!waiting && at - sentAt > REPLY_WINDOW_H * 3600_000) return { botAllowed: true };
+
+    const { error: e2 } = await supabase
+      .from('campaign_recipients')
+      .update({ replied_at: timestamp.toISOString() })
+      .eq('id', r.id)
+      .is('replied_at', null);
+    if (e2) console.error('replied_at nao gravado:', e2.message);
+    return { botAllowed: botEnabled };
+  } catch (e) {
+    console.error('Resposta de campanha:', e.message);
+    return { botAllowed: !waiting }; // na duvida, resposta de campanha vai para um humano
+  }
+}
+
 // Recebe uma mensagem JA TRADUZIDA por qualquer tipo de canal (QR Code ou API oficial) e faz o resto:
 // contato, conversa, gravacao, download da midia, direcionamento de resposta de campanha e descadastro.
 //
@@ -66,6 +114,12 @@ export async function ingestMessage(channel, m) {
 
   const optOut = !m.fromMe && !m.media && !!m.caption && isOptOut(m.caption);
 
+  // Resposta a campanha: grava replied_at e respeita o enable_bot (SAIR/PARAR nao conta como interacao)
+  let botAllowed = true;
+  if (!m.fromMe && !optOut) {
+    ({ botAllowed } = await registerCampaignReply({ channel, conversation, contact, timestamp: m.timestamp }));
+  }
+
   // Cliente respondeu: a conversa (oculta desde o disparo) passa a aparecer no atendimento.
   // Um simples SAIR/PARAR nao revela a conversa (nao ha o que atender).
   if (!m.fromMe && !optOut && conversation.awaiting_reply) {
@@ -81,8 +135,9 @@ export async function ingestMessage(channel, m) {
   // Chatbot de triagem / agente de IA: em segundo plano, sem travar o webhook.
   // So texto do cliente (midia sem legenda nao aciona o robo).
   const text = m.media ? '' : String(m.caption || m.body || '').trim();
-  if (!m.fromMe && !optOut && text) {
-    runAutomation({ channel, conversation, contact, text }).catch((e) => console.error('Automation:', e.message));
+  // Campanha com enable_bot = false: nao aciona o robo, segue so o direcionamento para a equipe.
+  if (!m.fromMe && !optOut && text && botAllowed) {
+    runAutomation({ channel, conversation: { ...conversation, awaiting_reply: false }, contact, text }).catch((e) => console.error('Automation:', e.message));
   }
 
   // Descadastro automatico: o contato responde SAIR / PARAR
