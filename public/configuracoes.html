@@ -294,28 +294,41 @@
               <div id="chList" class="ch-list" aria-live="polite"></div>
             </section>
 
-            <!-- Equipes (nativa) -->
-            <section class="pane card eq-pane" id="pane-equipes" role="tabpanel" hidden>
-              <div class="ch-head">
-                <div class="ch-titles">
-                  <h2>Equipes e atendentes</h2>
-                  <p>Organize times de atendimento e gerencie acessos.</p>
-                </div>
-                <div class="ch-tools">
-                  <button type="button" class="ghost" id="eqNewAgent">+ Novo atendente</button>
-                  <button type="button" class="primary" id="eqNewTeam">+ Nova equipe</button>
-                </div>
-              </div>
-              <div class="err" id="eqErr" role="alert"></div>
-              <div class="eq-sec">
-                <div class="panel-head"><h3>Equipes</h3><span class="hint" id="eqTeamCount"></span></div>
-                <div class="eq-grid" id="eqTeams" aria-live="polite"></div>
-              </div>
-              <div class="eq-sec">
-                <div class="panel-head"><h3>Atendentes</h3><span class="hint" id="eqAgentCount"></span></div>
-                <div class="eq-grid" id="eqAgents" aria-live="polite"></div>
-              </div>
-            </section>
+            <!-- Atendentes (nativa) -->
+      <section class="pane card eq-pane" id="pane-atendentes" role="tabpanel" hidden>
+        <div class="ch-head">
+          <div class="ch-titles">
+            <h2>Atendentes</h2>
+            <p>Gerencie os usuários, senhas e permissões de acesso ao painel.</p>
+          </div>
+          <div class="ch-tools">
+            <button type="button" class="primary" id="eqNewAgent">+ Novo atendente</button>
+          </div>
+        </div>
+        <div class="err" id="agErr" role="alert"></div>
+        <div class="eq-sec">
+          <div class="panel-head"><h3>Usuários cadastrados</h3><span class="hint" id="eqAgentCount"></span></div>
+          <div class="eq-grid" id="eqAgents" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <!-- Equipes (nativa) -->
+      <section class="pane card eq-pane" id="pane-equipes" role="tabpanel" hidden>
+        <div class="ch-head">
+          <div class="ch-titles">
+            <h2>Equipes</h2>
+            <p>Organize departamentos e vincule atendentes para roteamento de filas e campanhas.</p>
+          </div>
+          <div class="ch-tools">
+            <button type="button" class="primary" id="eqNewTeam">+ Nova equipe</button>
+          </div>
+        </div>
+        <div class="err" id="eqErr" role="alert"></div>
+        <div class="eq-sec">
+          <div class="panel-head"><h3>Times cadastrados</h3><span class="hint" id="eqTeamCount"></span></div>
+          <div class="eq-grid" id="eqTeams" aria-live="polite"></div>
+        </div>
+      </section>
 
             <!-- Modelos (nativa) -->
             <section class="pane card tp-pane" id="pane-modelos" role="tabpanel" hidden>
@@ -425,6 +438,7 @@ const TABS = [
   { id: 'conta', label: 'Conta', icon: 'building' },
   { id: 'horario', label: 'Horário de atendimento', icon: 'clock' },
   { id: 'canais', label: 'Canais', icon: 'plug' },
+  { id: 'atendentes', label: 'Atendentes', icon: 'user' },
   { id: 'equipes', label: 'Equipes', icon: 'users' },
   { id: 'modelos', label: 'Modelos', icon: 'file-text' },
   { id: 'consumo', label: 'Consumo de mensagens', icon: 'list' }
