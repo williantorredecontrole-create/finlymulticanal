@@ -16,7 +16,7 @@ import { decryptSecret } from './secrets.js';
 //  - delay aleatorio entre mensagens (min_delay_sec a max_delay_sec)
 //  - limite diario (daily_limit)
 //  - janela de horario (window_start a window_end, horario de Brasilia)
-//  - so contatos com opt-in e que nao pediram para sair
+//  - so contatos que nao pediram para sair (opted_out = false); opt-in nao e exigido
 //  - auto-protecao de qualidade na API oficial da Meta (quality_guard)
 
 const TZ = 'America/Sao_Paulo';
@@ -393,7 +393,7 @@ async function processCampaign(c) {
     }
   }
 
-  // Contatos ignorados (sem opt-in, descadastrados, sem telefone) nao geram espera
+  // Contatos ignorados (descadastrados, sem telefone) nao geram espera
   for (let i = 0; i < 50; i++) {
     const r = await nextRecipient(c.id);
     if (!r) {
@@ -409,10 +409,6 @@ async function processCampaign(c) {
     }
     if (contact.opted_out) {
       await markRecipient(r.id, 'skipped', 'descadastrado');
-      continue;
-    }
-    if (!contact.opt_in) {
-      await markRecipient(r.id, 'skipped', 'sem opt-in');
       continue;
     }
 
