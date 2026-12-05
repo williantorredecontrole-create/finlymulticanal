@@ -1,10 +1,18 @@
 import express, { Router } from 'express';
 import { supabase } from '../db.js';
-import { sendMediaMessage, sendTemplateMessage, sendTextMessage } from '../services/messaging.js';
+import * as messaging from '../services/messaging.js';
 import { windowMsFor } from '../drivers/index.js';
 import { MAX_BYTES, downloadMedia } from '../services/media.js';
 import { requireAdmin, createAgent, invalidateAgent } from '../services/auth.js';
 import { routeToTeam } from '../services/routing.js';
+
+const { getOrCreateConversation, resolveJid, sendMediaMessage, sendTemplateMessage, sendTextMessage } = messaging;
+
+// Import por namespace: se canonicalPhone nao existir em messaging.js, usa normalizePhone sem derrubar o servidor.
+const canonicalPhone = messaging.canonicalPhone || messaging.normalizePhone;
+
+// Canais em que o atendente pode iniciar a conversa
+const START_DRIVERS = ['evolution_baileys', 'meta_cloud'];
 
 // Montado dentro de /api (ja autenticado: req.agent existe).
 const router = Router();
@@ -12,6 +20,28 @@ const router = Router();
 const fail = (res, e, code) =>
   res.status(code || e.status || 500).json({ error: e.message || String(e), ...(e.code && typeof e.code === 'string' ? { code: e.code } : {}) });
 const bad = (res, msg) => res.status(400).json({ error: msg });
+
+const platformOf = (channel) => {
+  if (channel?.driver === 'telegram') return 'telegram';
+  if (channel?.driver === 'instagram') return 'instagram';
+  return 'whatsapp';
+};
+const withPlatform = (c) => ({ ...c, platform: platformOf(c.channel) });
+
+// So bloqueia quando o registro do canal diz explicitamente que esta fora do ar
+function isConnected(channel) {
+  if (channel.active === false) return false;
+  if (!channel.status) return true;
+  return ['connected', 'open', 'active'].includes(String(channel.status).toLowerCase());
+}
+
+// Celular brasileiro pode estar gravado com ou sem o nono digito
+function phoneVariants(phone) {
+  const out = [phone];
+  if (/^55\d{2}9[6-9]\d{7}$/.test(phone)) out.push(phone.slice(0, 4) + phone.slice(5));
+  else if (/^55\d{2}[6-9]\d{7}$/.test(phone)) out.push(`${phone.slice(0, 4)}9${phone.slice(4)}`);
+  return out;
+}
 
 const CONV_FIELDS =
   'id,status,unread_count,last_message_at,last_message_preview,assigned_to,channel_id,external_chat_id,' +
@@ -92,7 +122,145 @@ router.get('/inbox/conversations', async (req, res) => {
 
     const { data, error } = await query;
     if (error) throw error;
-    res.json({ items: data, unread_conversations: unread });
+    res.json({ items: data.map(withPlatform), unread_conversations: unread });
+  } catch (e) {
+    fail(res, e);
+  }
+});
+
+// ---------- iniciar conversa ativa ----------
+
+// Dados do modal "Nova conversa": numeros de WhatsApp conectados e modelos aprovados
+router.get('/inbox/start-options', async (_req, res) => {
+  try {
+    const { data: channels, error } = await supabase.from('channels').select('*').in('driver', START_DRIVERS).order('created_at');
+    if (error) throw error;
+    const usable = (channels || []).filter(isConnected);
+    const metaIds = usable.filter((c) => c.driver === 'meta_cloud').map((c) => c.id);
+    let templates = [];
+    if (metaIds.length) {
+      const { data, error: e2 } = await supabase
+        .from('message_templates')
+        .select('id,channel_id,name,language,body_text,params_count,status,supported')
+        .in('channel_id', metaIds)
+        .eq('status', 'APPROVED')
+        .order('name');
+      if (e2) throw e2;
+      templates = (data || []).filter((t) => t.supported);
+    }
+    // Nunca devolve o registro inteiro do canal (pode conter tokens)
+    res.json({ channels: usable.map(({ id, name, driver }) => ({ id, name, driver })), templates });
+  } catch (e) {
+    fail(res, e);
+  }
+});
+
+// { channel_id, phone, name?, text?, template_id?, template_params? }
+router.post('/inbox/conversations/start', async (req, res) => {
+  try {
+    const b = req.body || {};
+    const text = String(b.text || '').trim();
+    const name = String(b.name || '').trim().slice(0, 100);
+    const templateId = b.template_id || null;
+    if (!b.channel_id) return bad(res, 'escolha o numero de WhatsApp');
+    if (text.length > 4000) return bad(res, 'mensagem muito longa (maximo 4000 caracteres)');
+
+    const { data: channel, error: eCh } = await supabase.from('channels').select('*').eq('id', b.channel_id).maybeSingle();
+    if (eCh) throw eCh;
+    if (!channel) return res.status(404).json({ error: 'canal nao encontrado' });
+    if (!START_DRIVERS.includes(channel.driver)) return bad(res, 'este canal nao permite iniciar conversa (use um numero de WhatsApp)');
+    if (!isConnected(channel)) return bad(res, 'o canal escolhido nao esta conectado');
+
+    const phone = String((await canonicalPhone(b.phone)) || '').replace(/\D/g, '');
+    if (phone.length < 12 || phone.length > 15) return bad(res, 'telefone invalido (informe DDI + DDD + numero)');
+
+    // Procura antes de criar qualquer coisa: se a validacao falhar, nada fica gravado
+    const { data: matches, error: eFind } = await supabase
+      .from('contacts')
+      .select('*')
+      .in('phone', phoneVariants(phone));
+    if (eFind) throw eFind;
+    let contact = (matches || []).find((c) => c.phone === phone) || matches?.[0] || null;
+
+    let existing = null;
+    if (contact) {
+      const { data, error } = await supabase
+        .from('conversations')
+        .select('*')
+        .eq('channel_id', channel.id)
+        .eq('contact_id', contact.id)
+        .order('last_message_at', { ascending: false, nullsFirst: false })
+        .limit(1)
+        .maybeSingle();
+      if (error) throw error;
+      existing = data;
+    }
+
+    let template = null;
+    let values = [];
+    let jid = `${contact?.phone || phone}@s.whatsapp.net`;
+
+    if (channel.driver === 'meta_cloud') {
+      const windowMs = windowMsFor(channel);
+      const last = existing?.last_inbound_at ? new Date(existing.last_inbound_at).getTime() : 0;
+      const windowOpen = !!last && !!windowMs && last + windowMs > Date.now();
+      if (templateId) {
+        const { data: t, error } = await supabase
+          .from('message_templates')
+          .select('*')
+          .eq('id', templateId)
+          .eq('channel_id', channel.id)
+          .maybeSingle();
+        if (error) throw error;
+        if (!t || t.status !== 'APPROVED' || !t.supported) return bad(res, 'modelo nao encontrado ou nao aprovado');
+        values = Array.isArray(b.template_params) ? b.template_params.map((p) => String(p ?? '').trim()) : [];
+        if (values.length !== t.params_count || values.some((v) => !v)) {
+          return bad(res, `preencha as ${t.params_count} variavel(is) do modelo`);
+        }
+        template = t;
+      } else if (!windowOpen) {
+        return bad(res, 'no WhatsApp oficial e preciso escolher um modelo aprovado (fora da janela de 24 h)');
+      } else if (!text) {
+        return bad(res, 'escreva a mensagem');
+      }
+    } else {
+      if (!text) return bad(res, 'escreva a mensagem');
+      // Confirma que o numero tem WhatsApp e obtem o endereco real
+      if (!existing) {
+        jid = await resolveJid(channel, phone);
+        if (!jid) return bad(res, 'este numero nao tem WhatsApp');
+      }
+    }
+
+    if (!contact) {
+      const { data, error } = await supabase
+        .from('contacts')
+        .insert({ jid: `${phone}@s.whatsapp.net`, phone, name: name || null })
+        .select('*')
+        .single();
+      if (error) throw error;
+      contact = data;
+    } else if (name && !contact.name) {
+      const { error } = await supabase.from('contacts').update({ name }).eq('id', contact.id);
+      if (error) throw error;
+    }
+
+    const conversation = existing || (await getOrCreateConversation(channel.id, jid, contact.id));
+
+    if (template) {
+      await sendTemplateMessage({ channel, conversation, template, params: values, sentBy: req.agent.id });
+    } else {
+      await sendTextMessage({ channel, conversation, text, sentBy: req.agent.id, delay: 0 });
+    }
+
+    // Depois do envio: reabre e tira de "aguardando resposta". Nao toma a conversa de outro atendente.
+    const patch = { status: 'open', closed_at: null, awaiting_reply: false };
+    if (!conversation.assigned_to && req.agent.id) patch.assigned_to = req.agent.id;
+    if (!conversation.team_id) patch.team_id = req.agent.team_id || null;
+    const { error: eUp } = await supabase.from('conversations').update(patch).eq('id', conversation.id);
+    if (eUp) throw eUp;
+
+    res.json({ ok: true, conversation_id: conversation.id });
   } catch (e) {
     fail(res, e);
   }
@@ -133,7 +301,7 @@ router.get('/inbox/conversations/:id', async (req, res) => {
         platform: conversation.channel.driver === 'instagram' ? 'instagram' : 'whatsapp',
       };
     }
-    res.json({ conversation, messages, window });
+    res.json({ conversation: withPlatform(conversation), messages, window });
   } catch (e) {
     fail(res, e);
   }
@@ -357,8 +525,13 @@ router.post('/inbox/conversations/:id/status', async (req, res) => {
   try {
     const status = req.body?.status;
     if (!['open', 'closed'].includes(status)) return bad(res, 'status invalido');
-    const { error } = await supabase.from('conversations').update({ status }).eq('id', req.params.id);
+    const patch =
+      status === 'closed'
+        ? { status, closed_at: new Date().toISOString(), unread_count: 0 }
+        : { status, closed_at: null };
+    const { data, error } = await supabase.from('conversations').update(patch).eq('id', req.params.id).select('id').maybeSingle();
     if (error) throw error;
+    if (!data) return res.status(404).json({ error: 'conversa nao encontrada' });
     res.json({ ok: true });
   } catch (e) {
     fail(res, e);
