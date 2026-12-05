@@ -122,7 +122,7 @@ function signatureOk(req, secrets) {
 }
 
 async function getAccessToken(channel) {
-  const fromChannel = await safeDecrypt(cfg(channel).access_token_enc);
+  const fromChannel = await safeDecrypt(cfg(channel).token_enc || cfg(channel).access_token_enc);
   return fromChannel || process.env.META_ACCESS_TOKEN || null;
 }
 
