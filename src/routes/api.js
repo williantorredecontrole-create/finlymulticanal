@@ -13,6 +13,7 @@ import teamsRouter from './teams.js';
 import channelsRouter from './channels.js';
 import automationsRoutes from './automations.js';
 import settingsRoutes from './settings.js';
+import crmRouter from './crm.js';
 import { authenticate, requireAdmin, requireActiveSubscription } from '../services/auth.js';
 
 const router = Router();
@@ -136,6 +137,8 @@ router.use(channelsRouter);
 router.use(automationsRoutes);
 // Configuracoes e consumo: requireAdmin por rota. Precisa ficar antes do router.use(requireAdmin) abaixo
 router.use(settingsRoutes);
+// CRM (kanban): cards para qualquer atendente; colunas com requireAdmin por rota. Antes do bloco de admin abaixo
+router.use(crmRouter);
 // Contatos e campanhas: somente administradores
 router.use(requireAdmin, campaignsRouter);
 
