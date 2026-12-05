@@ -25,6 +25,16 @@ function assertFreeTextAllowed(channel, conversation) {
   }
 }
 
+// ---------- categoria da Meta (relatorio de consumo) ----------
+
+const TEMPLATE_CATEGORIES = new Set(['MARKETING', 'UTILITY', 'AUTHENTICATION']);
+
+// Categoria do modelo, ou null se quem chamou nao a informou
+function templateCategory(template) {
+  const category = String(template?.category || '').trim().toUpperCase();
+  return TEMPLATE_CATEGORIES.has(category) ? category : null;
+}
+
 // ---------- canais ----------
 
 const channelCache = new Map(); // instancia -> { channel, exp }
@@ -146,7 +156,7 @@ function campaignTouch(campaignId, conversation) {
   return recentlyActive || inService ? {} : { awaiting_reply: true };
 }
 
-async function touchConversation(conversationId, preview, inbound, at = new Date(), extra = {}) {
+async function touchConversation(conversationId, preview, inbound, at = new Date(), extra = {}, keepUnread = false) {
   let unread = 0;
   if (inbound) {
     // mensagem recebida: soma 1 ao contador de nao lidas (enviar zera, sem precisar consultar)
@@ -158,7 +168,7 @@ async function touchConversation(conversationId, preview, inbound, at = new Date
     .update({
       last_message_at: at.toISOString(),
       last_message_preview: (preview || '').slice(0, 120),
-      unread_count: unread,
+      ...(keepUnread ? {} : { unread_count: unread }),
       status: 'open',
       ...(inbound ? { last_inbound_at: at.toISOString() } : {}), // inicio da janela de 24 h
       ...extra,
@@ -233,7 +243,7 @@ export async function updateMessageStatus(channelId, externalId, status, error =
 // ---------- envio ----------
 
 // Campos que so o painel conhece e que precisam sobreviver se o webhook chegar primeiro
-const MERGE_FIELDS = ['campaign_id', 'sent_by', 'media_path', 'media_mime', 'media_name', 'media_size'];
+const MERGE_FIELDS = ['campaign_id', 'sent_by', 'meta_category', 'media_path', 'media_mime', 'media_name', 'media_size'];
 
 async function finalizeOutbound(row, externalId) {
   const { error } = await supabase
@@ -266,7 +276,7 @@ async function finalizeOutbound(row, externalId) {
 
 // Grava a mensagem e envia AO MESMO TEMPO, e termina o resto em paralelo, para quem envia nao esperar
 // varias idas e voltas ao banco.
-async function sendAndRecord({ channel, conversation, base, preview, send, afterSend, deferBookkeeping, label }) {
+async function sendAndRecord({ channel, conversation, base, preview, send, afterSend, deferBookkeeping, label, keepUnread = false }) {
   const t0 = Date.now();
   const insertP = supabase.from('messages').insert({ ...base, status: 'queued' }).select().single();
   const sendP = (async () => {
@@ -307,7 +317,7 @@ async function sendAndRecord({ channel, conversation, base, preview, send, after
   const finish = () =>
     Promise.all([
       row && externalId ? finalizeOutbound(row, externalId) : row?.id ?? null,
-      touchConversation(conversation.id, preview, false, new Date(), campaignTouch(base.campaign_id, conversation)),
+      touchConversation(conversation.id, preview, false, new Date(), campaignTouch(base.campaign_id, conversation), keepUnread),
       afterSend ? Promise.resolve().then(afterSend).catch((e) => console.error('Pos-envio:', e.message)) : null,
     ]);
 
@@ -325,8 +335,9 @@ async function sendAndRecord({ channel, conversation, base, preview, send, after
 
 // Envia texto e registra no banco.
 //  afterSend: tarefa extra (ex.: assumir a conversa) que roda junto com o fechamento do registro.
+//  keepUnread: resposta automatica nao zera o contador de nao lidas.
 //  delay: tempo de "digitando..." no WhatsApp por QR Code (use 0 em respostas de atendentes).
-export async function sendTextMessage({ channel, conversation, text, campaignId = null, sentBy = null, delay, afterSend = null, deferBookkeeping = false }) {
+export async function sendTextMessage({ channel, conversation, text, campaignId = null, sentBy = null, delay, afterSend = null, deferBookkeeping = false, keepUnread = false }) {
   assertFreeTextAllowed(channel, conversation);
   if (sentBy) pauseBotForHuman(conversation.id);
   return sendAndRecord({
@@ -338,6 +349,7 @@ export async function sendTextMessage({ channel, conversation, text, campaignId 
       direction: 'out',
       type: 'text',
       body: text,
+      meta_category: 'SERVICE', // texto livre: dentro da janela de 24 h
       campaign_id: campaignId,
       ...(sentBy ? { sent_by: sentBy } : {}), // atendente que enviou (so quando houver)
     },
@@ -346,6 +358,7 @@ export async function sendTextMessage({ channel, conversation, text, campaignId 
     afterSend,
     deferBookkeeping,
     label: 'texto',
+    keepUnread,
   });
 }
 
@@ -353,6 +366,8 @@ export async function sendTextMessage({ channel, conversation, text, campaignId 
 // no WhatsApp oficial. template = { name, language, body_text }, params = valores das variaveis {{1}}, {{2}}...
 export async function sendTemplateMessage({ channel, conversation, template, params = [], campaignId = null, sentBy = null, afterSend = null }) {
   const text = renderTemplateBody(template.body_text, params);
+  const category = templateCategory(template);
+  if (!category) console.warn(`Modelo ${template.name} sem categoria: o envio ficara sem classificacao no consumo.`);
   return sendAndRecord({
     channel,
     conversation,
@@ -362,6 +377,7 @@ export async function sendTemplateMessage({ channel, conversation, template, par
       direction: 'out',
       type: 'template',
       body: text,
+      ...(category ? { meta_category: category } : {}),
       ...(campaignId ? { campaign_id: campaignId } : {}),
       ...(sentBy ? { sent_by: sentBy } : {}),
     },
@@ -406,6 +422,7 @@ export async function sendMediaMessage({
     direction: 'out',
     type: kind,
     body: text,
+    meta_category: 'SERVICE', // midia livre: dentro da janela de 24 h
     media_path: path,
     media_mime: mime,
     media_name: name,

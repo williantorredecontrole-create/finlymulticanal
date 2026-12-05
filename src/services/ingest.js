@@ -9,6 +9,93 @@ import { prettyName } from './names.js';
 const REPLY_WINDOW_H = 72;
 // Com enable_bot = false, por quantas horas apos a primeira resposta o robo continua calado
 const HUMAN_HOLD_H = 24;
+// Intervalo minimo entre duas mensagens de ausencia na mesma conversa
+const OUT_OF_HOURS_REPEAT_H = 12;
+// Mensagens mais antigas que isto (sincronizacao de historico) nao recebem resposta de ausencia
+const AUTO_REPLY_MAX_AGE_MIN = 10;
+
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+const toMinutes = (hhmm) => {
+  const m = /^(\d{2}):(\d{2})$/.exec(hhmm || '');
+  return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+};
+
+// True se o instante esta dentro do expediente, no fuso da empresa.
+// Configuracao ausente ou invalida conta como "dentro", para nao disparar mensagem indevida.
+export function isWithinBusinessHours(settings, at = new Date()) {
+  if (!settings?.business_hours) return true;
+  let parts;
+  try {
+    parts = Object.fromEntries(
+      new Intl.DateTimeFormat('en-US', {
+        timeZone: settings.timezone || 'America/Sao_Paulo',
+        weekday: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23',
+      })
+        .formatToParts(at)
+        .map((p) => [p.type, p.value])
+    );
+  } catch (e) {
+    console.error('Fuso horario invalido:', e.message);
+    return true;
+  }
+
+  const day = settings.business_hours[String(WEEKDAYS.indexOf(parts.weekday))];
+  if (!day) return true;
+  if (!day.active) return false;
+
+  const start = toMinutes(day.start);
+  const end = toMinutes(day.end);
+  if (start === null || end === null) return true;
+
+  const now = Number(parts.hour) * 60 + Number(parts.minute);
+  if (now < start || now >= end) return false;
+
+  const lunchStart = toMinutes(day.lunch_start);
+  const lunchEnd = toMinutes(day.lunch_end);
+  return !(lunchStart !== null && lunchEnd !== null && now >= lunchStart && now < lunchEnd);
+}
+
+async function sendOutOfHoursReply({ channel, conversation, timestamp, jid }) {
+  if (/@g\.us$|@broadcast$/.test(String(jid))) return; // grupos e status nao recebem
+  if (Date.now() - timestamp.getTime() > AUTO_REPLY_MAX_AGE_MIN * 60_000) return;
+
+  const { data: settings, error } = await supabase.from('company_settings').select('*').eq('id', 1).maybeSingle();
+  if (error) throw error;
+  if (settings?.auto_reply_enabled !== true || isWithinBusinessHours(settings, timestamp)) return;
+
+  // Reserva o envio em uma unica operacao: duas mensagens quase juntas geram uma so resposta
+  const cutoff = new Date(Date.now() - OUT_OF_HOURS_REPEAT_H * 3600_000).toISOString();
+  const claimedAt = new Date().toISOString();
+  const { data: claimed, error: e2 } = await supabase
+    .from('conversations')
+    .update({ last_out_of_hours_at: claimedAt })
+    .eq('id', conversation.id)
+    .or(`last_out_of_hours_at.is.null,last_out_of_hours_at.lt.${cutoff}`)
+    .select('id');
+  if (e2) throw e2;
+  if (!claimed?.length) return;
+
+  try {
+    await sendTextMessage({
+      channel,
+      conversation: { ...conversation, awaiting_reply: false, last_inbound_at: timestamp.toISOString() }, // janela aberta
+      text: settings.auto_reply_message,
+      keepUnread: true, // a conversa continua marcada como nao lida para a equipe
+    });
+  } catch (e) {
+    // Nao enviou: libera para tentar de novo na proxima mensagem
+    await supabase
+      .from('conversations')
+      .update({ last_out_of_hours_at: conversation.last_out_of_hours_at || null })
+      .eq('id', conversation.id)
+      .eq('last_out_of_hours_at', claimedAt);
+    throw e;
+  }
+}
 
 // Marca replied_at no disparo mais recente do contato e diz se o robo pode responder.
 async function registerCampaignReply({ channel, conversation, contact, timestamp }) {
@@ -130,6 +217,13 @@ export async function ingestMessage(channel, m) {
   // Cliente respondeu a uma campanha: direciona para a equipe da campanha
   if (!m.fromMe && !optOut) {
     routeCampaignReply(conversation.id).catch((e) => console.error('Direcionamento:', e.message));
+  }
+
+  // Fora do expediente: mensagem de ausencia, em segundo plano
+  if (!m.fromMe && !optOut) {
+    sendOutOfHoursReply({ channel, conversation, timestamp: m.timestamp, jid: m.jid }).catch((e) =>
+      console.error('Resposta de ausencia:', e.message)
+    );
   }
 
   // Chatbot de triagem / agente de IA: em segundo plano, sem travar o webhook.
