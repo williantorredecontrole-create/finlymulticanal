@@ -16,6 +16,21 @@
   var MENU_KEY = 'finly_menu_hidden';
   var root = document.documentElement;
 
+  // ---------- modo embed (?embed=1): tela aberta dentro de uma aba do Hub /configuracoes ----------
+  // Esconde o menu (#rail e #railSheet) e deixa so o conteudo da tela, sem duplicar menus.
+  var EMBED = /[?&]embed=1(&|#|$)/.test(location.search);
+  if (EMBED) {
+    root.classList.add('wc-embed');
+    var embedStyle = document.createElement('style');
+    embedStyle.id = 'wc-embed-css';
+    embedStyle.textContent = [
+      '#rail,#railSheet{display:none!important}',
+      'html.wc-embed #app{grid-template-columns:minmax(0,1fr)!important;padding-left:0!important;margin-left:0!important}',
+      'html.wc-embed #app #views{padding-bottom:0!important;margin-left:0!important;max-width:none!important}'
+    ].join('\n');
+    (document.head || root).appendChild(embedStyle);
+  }
+
   // ---------- armazenamento seguro ----------
   function store(k, v) {
     try {
@@ -104,6 +119,7 @@
     undo: '<path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/>',
     building: '<rect width="16" height="20" x="4" y="2" rx="2" ry="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01"/><path d="M16 6h.01"/><path d="M12 6h.01"/><path d="M12 10h.01"/><path d="M12 14h.01"/><path d="M16 10h.01"/><path d="M16 14h.01"/><path d="M8 10h.01"/><path d="M8 14h.01"/>',
     inbox: '<polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
+    settings: '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
     layers: '<path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/>'
   };
 
@@ -157,23 +173,26 @@
   }
 
   // ---------- itens do menu ----------
-  // main: aparece na barra inferior do celular. Os demais vao para a gaveta "Mais".
+  // 5 pilares. Todos aparecem na barra inferior do celular; a gaveta "Mais" guarda so tema e sair.
   var NAV = [
     { id: 'inbox', href: '/inbox', label: 'Conversas', icon: 'message', badge: true, main: true },
     { id: 'contatos', href: '/contatos', label: 'Contatos', icon: 'contact', admin: true, main: true },
     { id: 'campanhas', href: '/campanhas', label: 'Campanhas', icon: 'megaphone', admin: true, main: true },
     { id: 'automacao', href: '/automacao', label: 'Automação &amp; IA', short: 'Automação', icon: 'sparkles', admin: true, main: true },
-    { section: 'Configuração', admin: true },
-    { id: 'modelos', href: '/modelos', label: 'Modelos', icon: 'file-text', admin: true },
-    { id: 'equipes', href: '/equipes', label: 'Equipes', icon: 'users', admin: true },
-    { id: 'conexoes', href: '/conexoes', label: 'Conexões', icon: 'plug', admin: true }
+    { id: 'configuracoes', href: '/configuracoes', label: 'Configurações', short: 'Config.', icon: 'settings', admin: true, main: true }
   ];
+  // Telas que agora vivem dentro do Hub: mantem "Configurações" aceso quando abertas direto pela URL.
+  var ALSO = { configuracoes: ['/modelos', '/equipes', '/conexoes'] };
 
   function activeId() {
     var forced = document.getElementById('rail') && document.getElementById('rail').getAttribute('data-active');
     if (forced) return forced;
     var p = location.pathname.replace(/\/+$/, '') || '/';
-    for (var i = 0; i < NAV.length; i++) if (NAV[i].href && (p === NAV[i].href || p.indexOf(NAV[i].href + '/') === 0)) return NAV[i].id;
+    for (var i = 0; i < NAV.length; i++) {
+      if (!NAV[i].href) continue;
+      var hs = [NAV[i].href].concat(ALSO[NAV[i].id] || []);
+      for (var j = 0; j < hs.length; j++) if (p === hs[j] || p.indexOf(hs[j] + '/') === 0) return NAV[i].id;
+    }
     return '';
   }
 
@@ -269,8 +288,7 @@
       '<div class="rs-panel" role="dialog" aria-modal="true" aria-label="Mais opções">' +
       '<div class="rs-grip"></div>' +
       '<div class="rs-user"><span class="avatar" id="rsAvatar" aria-hidden="true">?</span><div><b id="rsWho"></b><small id="rsRole"></small></div></div>' +
-      '<div class="rs-title" data-admin hidden>Configuração</div>' +
-      '<div class="rs-grid" data-admin hidden>' + links + '</div>' +
+      (links ? '<div class="rs-title" data-admin hidden>Configuração</div><div class="rs-grid" data-admin hidden>' + links + '</div>' : '') +
       '<div class="rs-act"><button type="button" id="rsTheme"></button>' +
       '<button type="button" id="rsLogout" class="out">' + svgMarkup('log-out') + '<span>Sair</span></button></div></div>';
     document.body.appendChild(d);
