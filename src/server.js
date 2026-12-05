@@ -45,6 +45,7 @@ app.get('/conexoes', (_req, res) => res.sendFile(path.join(here, '..', 'public',
 app.get('/equipes', (_req, res) => res.sendFile(path.join(here, '..', 'public', 'equipes.html')));
 app.get('/campanhas', (_req, res) => res.sendFile(path.join(here, '..', 'public', 'campanhas.html')));
 app.get('/modelos', (_req, res) => res.sendFile(pub('modelos.html')));
+app.get('/automacao', (_req, res) => res.sendFile(pub('automacao.html')));
 app.use('/webhook/meta', metaWebhook);
 app.use('/webhook/telegram', telegramWebhook); // antes de /webhook, que casaria com este prefixo
 app.use('/webhook', webhook);
