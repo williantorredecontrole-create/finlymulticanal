@@ -49,6 +49,7 @@ app.get('/campanhas', (_req, res) => res.sendFile(path.join(here, '..', 'public'
 app.get('/contatos', (_req, res) => res.sendFile(pub('contatos.html')));
 app.get('/modelos', (_req, res) => res.sendFile(pub('modelos.html')));
 app.get('/automacao', (_req, res) => res.sendFile(pub('automacao.html')));
+app.get('/crm', (_req, res) => res.sendFile(pub('crm.html')));
 app.get('/configuracoes', (_req, res) => res.sendFile(pub('configuracoes.html')));
 app.use('/webhook/meta', metaWebhook);
 app.use('/webhook/telegram', telegramWebhook); // antes de /webhook, que casaria com este prefixo
