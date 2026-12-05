@@ -63,7 +63,11 @@ async function sendOutOfHoursReply({ channel, conversation, timestamp, jid }) {
   if (/@g\.us$|@broadcast$/.test(String(jid))) return; // grupos e status nao recebem
   if (Date.now() - timestamp.getTime() > AUTO_REPLY_MAX_AGE_MIN * 60_000) return;
 
-  const { data: settings, error } = await supabase.from('company_settings').select('*').eq('id', 1).maybeSingle();
+  const { data: settings, error } = await supabase
+    .from('company_settings')
+    .select('*')
+    .eq('tenant_id', channel.tenant_id || conversation.tenant_id || '00000000-0000-0000-0000-000000000001')
+    .maybeSingle();
   if (error) throw error;
   if (settings?.auto_reply_enabled !== true || isWithinBusinessHours(settings, timestamp)) return;
 
@@ -167,11 +171,11 @@ async function enrichInstagramContact(contact, fetchProfile) {
 }
 
 export async function ingestMessage(channel, m) {
-  let contact = await getOrCreateContact({ phone: m.phone, instagramId: m.instagramId, name: m.fromMe ? null : m.pushName });
+  let contact = await getOrCreateContact({ phone: m.phone, instagramId: m.instagramId, name: m.fromMe ? null : m.pushName, tenant_id: channel.tenant_id });
   if (contact && m.enrichContact && !m.fromMe && !contact.instagram_username) {
     contact = await enrichInstagramContact(contact, m.enrichContact);
   }
-  const conversation = await getOrCreateConversation(channel.id, m.jid, contact?.id || null);
+  const conversation = await getOrCreateConversation(channel.id, m.jid, contact?.id || null, channel.tenant_id);
 
   const saved = await saveMessage({
     channel,
