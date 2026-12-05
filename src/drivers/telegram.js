@@ -67,6 +67,7 @@ const guessKind = (mime) => {
 export const telegramDriver = {
   label: 'Telegram',
   windowMs: 0, // sem janela de resposta
+  canSendFreeText: () => true,
   needsMediaUrl: false, // a midia vai como arquivo (multipart), nao por URL
 
   // jid do Telegram = "<chat_id>@telegram". Aceita o contato/conversa (com jid) ou o proprio jid.
