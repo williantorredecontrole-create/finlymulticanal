@@ -238,7 +238,7 @@ router.post('/contacts', async (req, res) => {
       if (!Object.keys(patch).length) return res.json({ ok: true, contact: existing, created: false });
       query = supabase.from('contacts').update(patch).eq('id', existing.id);
     } else {
-      query = supabase.from('contacts').insert({ tags: [], opt_in: false, ...patch });
+      query = supabase.from('contacts').insert({ tags: [], opt_in: true, opt_in_at: new Date().toISOString(), ...patch });
     }
     const { data: contact, error } = await query.select().single();
     if (error?.code === '23505') return res.status(409).json({ error: 'ja existe um contato com este telefone ou chat_id' });
@@ -320,7 +320,7 @@ router.get('/contacts/summary', async (_req, res) => {
 // Com canal Telegram (ou valor terminado em "@telegram") o identificador e o chat_id.
 router.post('/contacts/import', async (req, res) => {
   try {
-    const { contacts = [], opt_in = false, tag = '', channel_id = null } = req.body || {};
+    const { contacts = [], opt_in = true, tag = '', channel_id = null } = req.body || {};
     if (!Array.isArray(contacts) || !contacts.length) return bad(res, 'envie a lista "contacts"');
     if (contacts.length > 5000) return bad(res, 'maximo de 5000 contatos por importacao');
 
