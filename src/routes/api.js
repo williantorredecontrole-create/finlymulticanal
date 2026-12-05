@@ -11,6 +11,7 @@ import campaignsRouter from './campaigns.js';
 import inboxRouter from './inbox.js';
 import teamsRouter from './teams.js';
 import channelsRouter from './channels.js';
+import automationsRoutes from './automations.js';
 import { authenticate, requireAdmin } from '../services/auth.js';
 
 const router = Router();
@@ -100,6 +101,8 @@ router.post('/conversations/:id/reply', async (req, res) => {
 router.use(inboxRouter);
 router.use(teamsRouter);
 router.use(channelsRouter);
+// Automacoes/IA: as rotas de admin se protegem sozinhas (requireAdmin por rota); a de pausar/reativar a IA serve a qualquer atendente
+router.use(automationsRoutes);
 // Contatos e campanhas: somente administradores
 router.use(requireAdmin, campaignsRouter);
 
