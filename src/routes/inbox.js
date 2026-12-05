@@ -5,11 +5,12 @@ import { windowMsFor } from '../drivers/index.js';
 import { MAX_BYTES, downloadMedia } from '../services/media.js';
 import { requireAdmin, createAgent, invalidateAgent } from '../services/auth.js';
 import { routeToTeam } from '../services/routing.js';
+import { canonicalPhone as toBrPhone } from '../services/phone.js';
 
 const { getOrCreateConversation, resolveJid, sendMediaMessage, sendTemplateMessage, sendTextMessage } = messaging;
 
 // Import por namespace: se canonicalPhone nao existir em messaging.js, usa normalizePhone sem derrubar o servidor.
-const canonicalPhone = messaging.canonicalPhone || messaging.normalizePhone;
+const canonicalPhone = toBrPhone;
 
 // Canais em que o atendente pode iniciar a conversa
 const START_DRIVERS = ['evolution_baileys', 'meta_cloud'];
