@@ -1,10 +1,12 @@
-// WConecta - barra lateral moderna (estilo Linear) + biblioteca de icones SVG (estilo Lucide) + tema claro/escuro.
+// WConecta - barra lateral (Redesign v4) + logo/favicon + biblioteca de icones SVG (estilo Lucide) + tema claro/escuro.
 //
 // COMO USAR (nas paginas com #app):
 //   <aside id="rail"></aside>                       <- vazio: o rail.js monta tudo
 //   <script src="/assets/rail.js"></script>         <- sem "defer", logo antes do script da pagina
 //   ...depois do login:  WConectaRail.setUser(agent);  <- nome, perfil, avatar e itens de administrador
 //   (FinlyRail continua disponivel como alias de WConectaRail, para as paginas que ainda o usam)
+//
+// LOGO: qualquer elemento com [data-logo] recebe o icone da marca (data-logo="40" define o tamanho; padrao 30).
 //
 // IDs preservados para a logica das paginas: #rail, #who, #meAvatar, #logout, #navBadge.
 // Em paginas antigas (menu ja escrito no HTML) o rail.js so adiciona o botao de ocultar menu e o tema.
@@ -42,9 +44,7 @@
 
   // ---------- tema (claro / escuro) ----------
   function savedTheme() { var t = store(THEME_KEY); return t === 'light' || t === 'dark' ? t : null; }
-  function effectiveTheme() {
-    return savedTheme() || (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-  }
+  function effectiveTheme() { return savedTheme() || 'light'; }   // claro e o padrao; escuro so por escolha
   function applyTheme(t) { if (t) root.setAttribute('data-theme', t); else root.removeAttribute('data-theme'); }
   applyTheme(savedTheme());
 
@@ -148,17 +148,44 @@
     document.body.insertBefore(d.firstChild, document.body.firstChild);
   }
 
-  // ---------- logo do WConecta (W estilizado) ----------
-  var uid = 0;
+  // ---------- logo do WConecta: W geometrico de nos conectados, com o no central em laranja ----------
   function logo(size) {
-    var id = 'wg' + (++uid);
-    return '<svg viewBox="0 0 32 32" width="' + (size || 30) + '" height="' + (size || 30) + '" aria-hidden="true">' +
-      '<defs><linearGradient id="' + id + '" x1="4" y1="2" x2="28" y2="30" gradientUnits="userSpaceOnUse"><stop stop-color="#34d399"/><stop offset="1" stop-color="#059669"/></linearGradient></defs>' +
-      '<rect width="32" height="32" rx="9" fill="url(#' + id + ')"/>' +
-      '<rect x=".5" y=".5" width="31" height="31" rx="8.5" fill="none" stroke="#fff" stroke-opacity=".22"/>' +
-      '<path d="M7 10l4.5 12L16 14l4.5 8L25 10" fill="none" stroke="#fff" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>' +
-      '<circle cx="16" cy="8.6" r="2.1" fill="#fff" fill-opacity=".92"/></svg>';
+    var s = size || 30;
+    return '<svg xmlns="' + NS + '" viewBox="0 0 32 32" width="' + s + '" height="' + s + '" aria-hidden="true" focusable="false">' +
+      '<rect width="32" height="32" rx="9" fill="#356AE6"/>' +
+      '<path d="M6.5 10.5 11 22l5-8.5 5 8.5 4.5-11.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<g fill="#fff"><circle cx="6.5" cy="10.5" r="2.1"/><circle cx="11" cy="22" r="2.1"/><circle cx="21" cy="22" r="2.1"/><circle cx="25.5" cy="10.5" r="2.1"/></g>' +
+      '<circle cx="16" cy="13.2" r="2.7" fill="#E89543"/></svg>';
   }
+  // preenche os [data-logo] das paginas (so o icone: o texto "WConecta" continua no HTML)
+  function paintLogos() {
+    var nodes = document.querySelectorAll('[data-logo]');
+    for (var i = 0; i < nodes.length; i++) {
+      var n = nodes[i];
+      if (n.getAttribute('data-logo-ok')) continue;
+      var size = parseInt(n.getAttribute('data-logo'), 10) || parseInt(n.getAttribute('width'), 10) || 30;
+      if (n.namespaceURI === NS) {            // o proprio [data-logo] e um <svg>: troca o desenho e mantem os atributos
+        var tmp = document.createElement('div');
+        tmp.innerHTML = logo(size);
+        n.setAttribute('viewBox', '0 0 32 32');
+        n.innerHTML = tmp.firstChild.innerHTML;
+      } else {
+        n.innerHTML = logo(size);
+      }
+      n.setAttribute('data-logo-ok', '1');
+    }
+  }
+  function setFavicon() {
+    var head = document.head || root;
+    var old = head.querySelectorAll('link[rel="icon"], link[rel="shortcut icon"]');
+    for (var i = 0; i < old.length; i++) old[i].parentNode.removeChild(old[i]);
+    var l = document.createElement('link');
+    l.rel = 'icon';
+    l.type = 'image/svg+xml';
+    l.href = 'data:image/svg+xml,' + encodeURIComponent(logo(32));
+    head.appendChild(l);
+  }
+  setFavicon();
 
   // ---------- avatares ----------
   function hash(str) { var h = 0; str = String(str || ''); for (var i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0; return h; }
@@ -243,22 +270,26 @@
     '#railSheet .rs-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}',
     '#railSheet .rs-grid a{display:flex;flex-direction:column;align-items:center;gap:7px;padding:14px 6px;border-radius:14px;text-decoration:none;color:inherit;font-size:12.5px;font-weight:600;border:1px solid ' + LINE + ';background:' + SOFT + '}',
     '#railSheet .rs-grid a[hidden]{display:none}',
-    '#railSheet .rs-grid a.on{border-color:#059669;color:#059669;background:rgba(5,150,105,.1)}',
+    '#railSheet .rs-grid a.on{border-color:#356AE6;color:#fff;background:#356AE6}',
     '#railSheet .rs-act{display:flex;flex-direction:column;gap:8px}',
     '#railSheet .rs-act button{display:flex;align-items:center;gap:10px;width:100%;padding:13px 14px;border-radius:12px;font:inherit;font-weight:600;cursor:pointer;color:inherit;border:1px solid ' + LINE + ';background:' + SOFT + '}',
-    '#railSheet .rs-act button.out{color:#e11d48}',
+    '#railSheet .rs-act button.out{color:#F59A9A}',
     '#railSheet .ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}',
     '@media (min-width:821px){#railSheet{display:none!important}}',
     '@media (max-width:820px){',
+    ' #app,#app.menu-hidden{grid-template-columns:minmax(0,1fr)!important}',
     ' #app #rail{position:fixed!important;left:0;right:0;bottom:0;top:auto!important;width:auto!important;height:auto!important;min-height:0!important;flex-direction:row!important;align-items:stretch!important;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px))!important;z-index:60;border-radius:0!important;border-right:0!important;border-top:1px solid ' + LINE + '}',
+    ' #app{grid-template-rows:minmax(0,1fr)!important}',
     ' #app #views{padding-bottom:calc(66px + env(safe-area-inset-bottom,0px))}',
+    ' #app.in-chat #views{padding-bottom:0}',
+    ' #rail .nav>span,#rail .more-btn>span{display:block}',
     ' #rail .brand,#rail .rail-label,#rail .rail-foot,#rail .rail-toggle{display:none!important}',
     ' #rail nav{display:flex!important;flex-direction:row!important;flex:1 1 auto;gap:2px;width:100%;margin:0!important;padding:0!important;overflow:visible}',
-    ' #rail .nav,#rail .more-btn{flex:1 1 0;min-width:0;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:6px 2px!important;font:inherit;font-size:10.5px!important;font-weight:600;line-height:1.15;position:relative;background:none;border:0;border-radius:10px;color:inherit;cursor:pointer;text-decoration:none;text-align:center}',
+    ' #rail .nav,#rail .more-btn{flex:1 1 auto;letter-spacing:-.01em;min-width:0;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:6px 2px!important;font:inherit;font-size:10px!important;font-weight:600;line-height:1.15;position:relative;background:none;border:0;border-radius:10px;color:inherit;cursor:pointer;text-decoration:none;text-align:center}',
     ' #rail .nav .ic,#rail .more-btn .ic{width:22px;height:22px}',
     ' #rail .nav span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}',
     ' #rail .nav .badge{position:absolute;top:2px;left:calc(50% + 6px)}',
-    ' #rail .nav.on,#rail .more-btn.on,#rail .more-btn[aria-expanded="true"]{color:#059669}',
+    ' #rail .nav.on,#rail .more-btn.on,#rail .more-btn[aria-expanded="true"]{color:#fff;background:var(--rail-on,#356AE6)}',
     ' #rail .lf{display:none}',
     ' #rail .ls{display:inline}',
     ' #rail .nav-extra,#rail .nav[hidden]{display:none!important}',
@@ -314,7 +345,7 @@
   function setupSheet(rail) {
     var mb = rail.querySelector('#moreBtn'), s = document.getElementById('railSheet');
     if (!mb || !s) return;
-    mb.addEventListener('click', function () { s.hidden || s.classList.contains('open') ? sheetClose() : sheetOpen(); });
+    mb.addEventListener('click', function () { !s.hidden && s.classList.contains('open') ? sheetClose() : sheetOpen(); });
     s.addEventListener('click', function (e) {
       if (e.target.closest('[data-rs-close]') || e.target.closest('a')) sheetClose();
     });
@@ -396,6 +427,7 @@
   // ---------- montagem ----------
   function mount() {
     injectSprite();
+    paintLogos();
     var app = document.getElementById('app');
     var rail = document.getElementById('rail');
     if (!app || !rail) return;
@@ -407,4 +439,5 @@
   }
   if (document.body) mount();
   else document.addEventListener('DOMContentLoaded', mount);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', paintLogos);  // [data-logo] abaixo do script
 })();
