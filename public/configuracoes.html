@@ -61,6 +61,60 @@
     .day .switch{grid-column:1 / -1}
     .frame{height:calc(100vh - 270px);height:calc(100dvh - 270px)}
   }
+  /* ===== Aba Canais (nativa) ===== */
+  .ch-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px 16px;flex-wrap:wrap;margin-bottom:18px}
+  .ch-titles h2{font-size:17px;margin:0 0 4px}
+  .ch-titles p{margin:0;font-size:13.5px;opacity:.68}
+  .ch-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .ch-list{display:flex;flex-direction:column;gap:10px}
+  .ch{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) auto auto;align-items:center;gap:12px 18px;padding:14px 16px;border:1px solid var(--wc-ln);border-radius:14px}
+  .ch.menu-open{position:relative;z-index:5}
+  .ch-main{display:flex;align-items:center;gap:12px;min-width:0}
+  .ch-ic{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:rgba(5,150,105,.12);color:#059669}
+  .ch-ic.ig{background:linear-gradient(135deg,#f9ce34,#ee2a7b 55%,#6228d7);color:#fff}
+  .ch-ic.tg{background:#229ed9;color:#fff}
+  .ch-ic.off{opacity:.5}
+  .ch-ic .ic{width:20px;height:20px}
+  .ch-txt{min-width:0}
+  .ch-name{font-weight:700;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ch-sub{font-size:12.5px;opacity:.65;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ch-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px}
+  .ch-prov{font-weight:600;opacity:.85}
+  .ch-q,.ch-st{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+  .ch-q::before,.ch-st::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+  .ch-q.ok,.ch-st.ok{color:#059669;background:rgba(5,150,105,.12)}
+  .ch-q.warn,.ch-st.warn{color:#d97706;background:rgba(245,158,11,.16)}
+  .ch-q.bad{color:#dc2626;background:rgba(220,38,38,.12)}
+  .ch-st.off{background:var(--wc-soft);opacity:.8}
+  .ch-actions{display:flex;align-items:center;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+  .ch-rm{color:#dc2626}
+  .ch-note{grid-column:1 / -1;font-size:12.5px;opacity:.7}
+  .ch-empty{text-align:center;padding:36px 16px;border:1px dashed var(--wc-ln);border-radius:14px}
+  .ch-empty .ch-ic{margin:0 auto}
+  .ch-empty h3{margin:10px 0 4px;font-size:15px}
+  .ch-empty p{margin:0;opacity:.65;font-size:13.5px}
+  :where(.ch,.ch-tools,.ch-opt,.modal) .ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+  /* Modal: seletor de provedor (passo 1) */
+  .ch-opts{display:flex;flex-direction:column;gap:10px;margin:14px 0 4px}
+  .ch-opt{display:flex;align-items:center;gap:14px;width:100%;padding:14px;text-align:left;border:1px solid color-mix(in srgb,currentColor 16%,transparent);border-radius:14px;background:none;color:inherit;font:inherit;cursor:pointer}
+  .ch-opt:hover,.ch-opt:focus-visible{border-color:#059669;background:rgba(5,150,105,.06);outline:none}
+  .ch-opt .ch-ic .ic{width:20px;height:20px}
+  .ch-opt b{display:block;font-size:14.5px}
+  .ch-opt .d{display:block;font-size:13px;opacity:.68;margin-top:2px;font-weight:400}
+  .ch-opt .go{margin-left:auto;opacity:.45;font-size:22px;line-height:1}
+  /* Conexao em 1 clique (mesmos estilos do conexoes.html) */
+  .oc-card{margin:14px 0 10px;padding:16px;border-radius:14px;border:1px solid color-mix(in srgb,currentColor 24%,transparent);background:color-mix(in srgb,currentColor 5%,transparent)}
+  .oc-card h3{margin:0 0 4px;font-size:15px}
+  .oc-card>p.hint{margin:0 0 12px}
+  .oc-card button.primary{width:100%;justify-content:center}
+  .oc-card .err{margin-top:10px}
+  @media (max-width:820px){
+    .ch{grid-template-columns:minmax(0,1fr) auto}
+    .ch-main{grid-column:1;grid-row:1}
+    .ch-st{grid-column:2;grid-row:1}
+    .ch-meta,.ch-actions{grid-column:1 / -1}
+    .ch-actions{justify-content:flex-start}
+  }
 </style>
 </head>
 <body>
@@ -189,7 +243,19 @@
             </section>
 
             <!-- Abas que reaproveitam telas existentes -->
-            <section class="pane" id="pane-canais" role="tabpanel" hidden></section>
+            <section class="pane card" id="pane-canais" role="tabpanel" hidden>
+              <div class="ch-head">
+                <div class="ch-titles">
+                  <h2>Canais de atendimento</h2>
+                  <p>Gerencie seus números de WhatsApp, Instagram e Telegram.</p>
+                </div>
+                <div class="ch-tools">
+                  <button type="button" class="ghost" id="chRefresh"><span data-ic="refresh"></span>Atualizar</button>
+                  <button type="button" class="primary" id="chNew">+ Novo canal</button>
+                </div>
+              </div>
+              <div id="chList" class="ch-list" aria-live="polite"></div>
+            </section>
             <section class="pane" id="pane-equipes" role="tabpanel" hidden></section>
             <section class="pane" id="pane-modelos" role="tabpanel" hidden></section>
 
@@ -202,12 +268,13 @@
 </div>
 
 <div id="toast" hidden role="status"></div>
+<div id="modal" class="modal" hidden><div class="modal-box" id="modalBox"></div></div>
 
 <script src="/assets/rail.js"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const R = window.WConectaRail;
-const S = { access: localStorage.getItem('finly_a'), refresh: localStorage.getItem('finly_r'), me: null, settings: null, tab: null, cGroup: 'channel', cSeq: 0, cData: null, loaded: {} };
+const S = { access: localStorage.getItem('finly_a'), refresh: localStorage.getItem('finly_r'), me: null, settings: null, tab: null, cGroup: 'channel', cSeq: 0, cData: null, loaded: {}, channels: [], chTimer: null, modalCleanup: null };
 
 function el(tag, text, cls) {
   const e = document.createElement(tag);
@@ -236,6 +303,7 @@ function saveTokens(t) {
   localStorage.setItem('finly_r', S.refresh);
 }
 function showLogin(msg) {
+  stopChTimer(); closeModal();
   S.me = null;
   $('app').hidden = true; $('panel').hidden = true;
   $('login').hidden = false; $('loginForm').hidden = false;
@@ -276,7 +344,7 @@ const post = (path, body) => api(path, { method: 'POST', body: JSON.stringify(bo
 const TABS = [
   { id: 'conta', label: 'Conta', icon: 'building' },
   { id: 'horario', label: 'Horário de atendimento', icon: 'clock' },
-  { id: 'canais', label: 'Canais', icon: 'plug', frame: '/conexoes?embed=1' },
+  { id: 'canais', label: 'Canais', icon: 'plug' },
   { id: 'equipes', label: 'Equipes', icon: 'users', frame: '/equipes?embed=1' },
   { id: 'modelos', label: 'Modelos', icon: 'file-text', frame: '/modelos?embed=1' },
   { id: 'consumo', label: 'Consumo de mensagens', icon: 'list' }
@@ -328,6 +396,8 @@ function setTab(id, push) {
     f.src = def.frame;
     $('pane-' + id).append(f);
   }
+  if (id === 'canais') enterCanais();
+  else { stopChTimer(); closeMenus(); if (!$('modal').hidden) closeModal(); }
   if (id === 'consumo' && !S.loaded.consumo) { S.loaded.consumo = true; loadConsumo(); }
 }
 window.addEventListener('popstate', () => { if (S.me) setTab(tabFromUrl(), false); });
@@ -560,6 +630,827 @@ $('c_export').onclick = () => {
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 };
+
+// ================= Canais (nativo, sem iframe) =================
+// Mesmas rotas e logica do conexoes.html; aqui o prefixo /api vem dos helpers abaixo.
+const chApi = (p, o) => api('/api' + p, o);
+const chPost = (p, b) => post('/api' + p, b);
+
+function ic(name, cls) {
+  const t = document.createElement('template');
+  t.innerHTML = String(R.iconSvg(name) || '').trim().replace('class="ic"', 'class="ic' + (cls ? ' ' + cls : '') + '"');
+  return t.content.firstElementChild || document.createElement('span');
+}
+// Botao com icone: btn('Texto', 'icone', 'classes', aoClicar)
+function btn(text, icon, cls, fn) {
+  const b = el('button', undefined, cls);
+  b.type = 'button';
+  if (icon) b.append(ic(icon));
+  if (text) b.append(document.createTextNode(text));
+  if (fn) b.onclick = fn;
+  return b;
+}
+
+// ---------- janela (modal) ----------
+function showModal(node, cleanup) {
+  closeModal();
+  const box = $('modalBox');
+  box.textContent = '';
+  const x = el('button', undefined, 'modal-x');
+  x.type = 'button'; x.title = 'Fechar'; x.setAttribute('aria-label', 'Fechar');
+  x.append(ic('x')); x.onclick = () => closeModal();
+  box.append(x, node);
+  S.modalCleanup = cleanup || null;
+  $('modal').hidden = false;
+  const first = box.querySelector('input:not([type=hidden]), textarea, select');
+  if (first) setTimeout(() => first.focus(), 30);
+}
+function closeModal() {
+  if (S.modalCleanup) { try { S.modalCleanup(); } catch (_) { /* ignora */ } S.modalCleanup = null; }
+  $('modal').hidden = true;
+  $('modalBox').textContent = '';
+}
+$('modal').addEventListener('mousedown', (e) => { if (e.target === $('modal')) closeModal(); });
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  closeMenus();
+  if (!$('modal').hidden) closeModal();
+});
+function modalHead(icon, title, sub, danger) {
+  const f = document.createDocumentFragment();
+  const tile = el('div', undefined, 'modal-ic' + (danger ? ' danger' : ''));
+  tile.append(ic(icon));
+  f.append(tile, el('h2', title));
+  if (sub) f.append(el('p', sub, 'hint'));
+  return f;
+}
+function modalButtons(...btns) { const r = el('div', undefined, 'row end'); r.append(...btns); return r; }
+function field(label, id, opts = {}) {
+  const l = el('label', undefined, 'field');
+  l.append(document.createTextNode(label));
+  const i = el(opts.area ? 'textarea' : 'input');
+  i.id = id; i.type = opts.type || 'text'; if (opts.placeholder) i.placeholder = opts.placeholder; if (opts.autocomplete) i.autocomplete = opts.autocomplete;
+  l.append(i);
+  return l;
+}
+
+// Confirmacao e pergunta em janela (no lugar de confirm()/prompt() do navegador)
+function askConfirm(title, text, okLabel, danger) {
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = (v) => { if (done) return; done = true; resolve(v); };
+    const box = el('div');
+    box.append(modalHead(danger ? 'alert' : 'check-circle', title, text, danger));
+    const cancel = btn('Cancelar', null, null, () => closeModal());
+    const ok = btn(okLabel || 'Confirmar', null, 'primary' + (danger ? ' danger' : ''), () => { finish(true); closeModal(); });
+    box.append(modalButtons(cancel, ok));
+    showModal(box, () => finish(false));
+  });
+}
+function askPrompt(title, label, value) {
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = (v) => { if (done) return; done = true; resolve(v); };
+    const box = el('div');
+    box.append(modalHead('pencil', title));
+    box.append(field(label, 'askVal'));
+    const cancel = btn('Cancelar', null, null, () => closeModal());
+    const ok = btn('Salvar', null, 'primary', () => { finish($('askVal').value.trim() || null); closeModal(); });
+    box.append(modalButtons(cancel, ok));
+    showModal(box, () => finish(null));
+    $('askVal').value = value || '';
+    $('askVal').addEventListener('keydown', (e) => { if (e.key === 'Enter') ok.click(); });
+  });
+}
+function copyText(text) {
+  const done = () => toast('Copiado.');
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, () => toast('Não foi possível copiar.', 'error'));
+  else {
+    const t = document.createElement('textarea'); t.value = text; document.body.append(t); t.select();
+    try { document.execCommand('copy'); done(); } catch (_) { toast('Não foi possível copiar.', 'error'); }
+    t.remove();
+  }
+}
+function copyRow(label, value) {
+  const wrap = el('div');
+  wrap.append(el('div', label, 'hint'));
+  const row = el('div', undefined, 'copy-row');
+  row.append(el('code', value || '-'));
+  row.append(btn('Copiar', 'copy', null, () => copyText(value)));
+  wrap.append(row);
+  return wrap;
+}
+
+// ---------- menu suspenso (⋯) ----------
+function closeMenus() {
+  document.querySelectorAll('.menu').forEach((m) => m.remove());
+  document.querySelectorAll('.ch.menu-open').forEach((c) => c.classList.remove('menu-open'));
+}
+document.addEventListener('click', (e) => { if (!e.target.closest('.menu-wrap')) closeMenus(); });
+// itens: [{ label, icon, fn, danger }] ou { sep: true } ou { group: 'Texto' }
+function actionMenu(items) {
+  const wrap = el('div', undefined, 'menu-wrap');
+  const trigger = el('button', undefined, 'icon-btn');
+  trigger.type = 'button'; trigger.title = 'Mais ações'; trigger.setAttribute('aria-label', 'Mais ações'); trigger.setAttribute('aria-haspopup', 'menu');
+  trigger.append(ic('more'));
+  trigger.onclick = (e) => {
+    e.stopPropagation();
+    const was = wrap.querySelector('.menu');
+    closeMenus();
+    if (was) return;
+    const m = el('div', undefined, 'menu'); m.setAttribute('role', 'menu');
+    for (const it of items) {
+      if (it.sep) { m.append(el('div', undefined, 'menu-sep')); continue; }
+      if (it.group) { m.append(el('div', it.group, 'menu-label')); continue; }
+      const b = btn(it.label, it.icon, it.danger ? 'danger' : null, () => { closeMenus(); it.fn(); });
+      b.setAttribute('role', 'menuitem');
+      m.append(b);
+    }
+    wrap.append(m);
+    const card = wrap.closest('.ch');
+    if (card) card.classList.add('menu-open');
+    const r = trigger.getBoundingClientRect();
+    if (window.innerHeight - r.bottom < m.offsetHeight + 24) m.classList.add('up');
+  };
+  wrap.append(trigger);
+  return wrap;
+}
+
+// ---------- lista de canais ----------
+const ST = { connected: ['Conectado', 'ok'], connecting: ['Aguardando conexão', 'warn'], disconnected: ['Desconectado', 'off'] };
+const QUALITY = { GREEN: ['Alta', 'ok'], HIGH: ['Alta', 'ok'], YELLOW: ['Média', 'warn'], MEDIUM: ['Média', 'warn'], RED: ['Baixa', 'bad'], LOW: ['Baixa', 'bad'] };
+const KIND = {
+  meta: { label: 'WhatsApp Oficial', icon: 'shield-check' },
+  qr: { label: 'WhatsApp QR Code', icon: 'smartphone' },
+  ig: { label: 'Instagram Direct', icon: 'instagram' },
+  tg: { label: 'Telegram', icon: 'send' }
+};
+const chKind = (c) => (c.driver === 'meta_cloud' ? 'meta' : c.driver === 'instagram' ? 'ig' : c.driver === 'telegram' ? 'tg' : 'qr');
+
+function showSkeleton() {
+  const root = $('chList');
+  root.textContent = '';
+  root.append(el('div', undefined, 'skeleton'), el('div', undefined, 'skeleton'));
+}
+async function loadChannels(refresh) {
+  try {
+    S.channels = await chApi('/channels' + (refresh ? '?refresh=1' : ''));
+    renderChannels();
+  } catch (e) {
+    const root = $('chList');
+    root.textContent = '';
+    const box = el('div', undefined, 'ch-empty');
+    const tile = el('div', undefined, 'ch-ic off'); tile.append(ic('alert'));
+    box.append(tile, el('h3', 'Não foi possível carregar'), el('p', 'Erro: ' + e.message));
+    root.append(box);
+  }
+}
+
+function renderChannels() {
+  const root = $('chList');
+  root.textContent = '';
+  if (!S.channels.length) {
+    const box = el('div', undefined, 'ch-empty');
+    const tile = el('div', undefined, 'ch-ic'); tile.append(ic('plug'));
+    box.append(tile, el('h3', 'Nenhum canal conectado'), el('p', 'Clique em «+ Novo canal» para conectar o primeiro.'));
+    root.append(box);
+    return;
+  }
+  for (const c of S.channels) {
+    const kind = chKind(c);
+    const isMeta = kind === 'meta', isIg = kind === 'ig', isTg = kind === 'tg', isQr = kind === 'qr';
+    const m = c.meta || {}, ig = c.instagram || {};
+    const tgUser = String((c.telegram && c.telegram.username) || '').replace(/^@/, '');
+    const [stLabel, stTone] = ST[c.status] || ST.disconnected;
+    const card = el('div', undefined, 'ch');
+
+    // icone + nome + numero/identificador
+    const main = el('div', undefined, 'ch-main');
+    const tile = el('div', undefined, 'ch-ic' + (isTg ? ' tg' : isIg ? ' ig' : '') + (c.status === 'disconnected' ? ' off' : ''));
+    tile.append(ic(KIND[kind].icon));
+    const txt = el('div', undefined, 'ch-txt');
+    const sub = isTg ? (tgUser ? '@' + tgUser : '-')
+      : isIg ? (ig.username ? '@' + ig.username : '-')
+      : isMeta ? (m.display_phone_number || c.phone_number || 'Número ainda não confirmado')
+      : (c.phone_number || c.instance_name || '-');
+    txt.append(el('div', c.name, 'ch-name'), el('div', sub, 'ch-sub'));
+    main.append(tile, txt);
+
+    // provedor + qualidade Meta
+    const meta = el('div', undefined, 'ch-meta');
+    meta.append(el('span', KIND[kind].label, 'ch-prov'));
+    if (isMeta) {
+      const q = QUALITY[String(m.quality_rating || (c.config && c.config.quality_rating) || '').toUpperCase()];
+      if (q) meta.append(el('span', 'Qualidade ' + q[0], 'ch-q ' + q[1]));
+    }
+
+    const st = el('span', stLabel, 'ch-st ' + stTone);
+
+    // acoes rapidas + menu
+    const actions = el('div', undefined, 'ch-actions');
+    const common = [
+      { sep: true },
+      { label: 'Renomear', icon: 'pencil', fn: () => renameChannel(c) }
+    ];
+    const rm = btn('Remover', 'trash', 'ch-rm', () => removeChannel(c));
+    let items;
+    if (isQr) {
+      if (c.status !== 'connected') actions.append(btn('Ver QR Code', 'qr-code', 'primary', () => connectFlow(c)));
+      actions.append(btn('Reiniciar', 'restart', null, () => qrAction(c, 'restart', null, 'Reiniciando...')), rm);
+      items = [
+        { label: 'Reconfigurar webhook', icon: 'link', fn: () => qrAction(c, 'webhook', null, 'Webhook reconfigurado.') },
+        ...(c.status === 'connected' ? [{ label: 'Desconectar', icon: 'power', danger: true, fn: () => qrAction(c, 'logout', `Desconectar «${c.name}»? Vai ser preciso ler o QR Code de novo.`, 'Número desconectado.') }] : []),
+        ...common
+      ];
+    } else if (isMeta) {
+      actions.append(btn('Testar conexão', 'wifi', 'primary', () => metaTest(c)), rm);
+      items = [
+        ...(!m.subscribed ? [{ label: 'Ativar recebimento', icon: 'zap', fn: () => metaSubscribe(c) }] : []),
+        { label: 'Sincronizar modelos', icon: 'refresh', fn: () => syncTemplates(c) },
+        { label: 'Dados do webhook', icon: 'link', fn: () => showWebhook(c) },
+        { label: 'Atualizar token', icon: 'key', fn: () => updateCredentials(c) },
+        ...common
+      ];
+    } else if (isIg) {
+      actions.append(btn('Testar conexão', 'wifi', 'primary', () => igTest(c)), rm);
+      items = [
+        { label: 'Dados do webhook', icon: 'link', fn: () => showIgWebhook(c) },
+        { label: 'Atualizar token', icon: 'key', fn: () => igCredentials(c) },
+        ...common
+      ];
+    } else {
+      actions.append(btn('Testar conexão', 'wifi', 'primary', (e) => tgTest(c, e.currentTarget)), rm);
+      items = common.slice(1);
+    }
+    actions.append(actionMenu(items));
+
+    card.append(main, meta, st, actions);
+    if (c.status_detail) card.append(el('div', c.status_detail, 'ch-note'));
+    root.append(card);
+  }
+}
+
+async function qrAction(c, action, question, okMsg) {
+  if (question && !(await askConfirm('Desconectar número', question, 'Desconectar', true))) return;
+  try { await chPost(`/channels/${c.id}/${action}`); toast(okMsg); } catch (e) { toast('Erro: ' + e.message, 'error'); }
+  loadChannels(true);
+}
+async function renameChannel(c) {
+  const n = await askPrompt('Renomear canal', 'Novo nome do canal', c.name);
+  if (!n) return;
+  try { await chPost(`/channels/${c.id}/update`, { name: n }); } catch (e) { toast('Erro: ' + e.message, 'error'); }
+  loadChannels();
+}
+async function removeChannel(c) {
+  if (!(await askConfirm('Remover canal', `Remover «${c.name}» do WConecta?`, 'Remover', true))) return;
+  try { await chPost(`/channels/${c.id}/delete`); toast('Canal removido.'); } catch (e) { toast(e.message, 'error'); }
+  loadChannels();
+}
+
+// ---------- Novo canal: passo 1 (escolha do provedor) ----------
+const PROVIDERS = [
+  { id: 'meta', icon: 'shield-check', title: 'WhatsApp Oficial (API Meta)', desc: 'Conexão oficial em 1 clique ou credenciais Meta.', open: () => openMetaModal() },
+  { id: 'qr', icon: 'smartphone', title: 'WhatsApp QR Code', desc: 'Conecte lendo o QR Code pelo celular.', open: () => openQrModal() },
+  { id: 'ig', icon: 'instagram', title: 'Instagram Direct', desc: 'Responda mensagens diretas da sua conta profissional.', open: () => openIgModal() },
+  { id: 'tg', icon: 'send', title: 'Telegram', desc: 'Conecte um bot oficial do Telegram via token.', open: () => openTgModal() }
+];
+function openNewChannel() {
+  const box = el('div');
+  box.append(modalHead('plug', 'Novo canal', 'Escolha o provedor que você quer conectar.'));
+  const list = el('div', undefined, 'ch-opts');
+  list.setAttribute('role', 'list');
+  for (const p of PROVIDERS) {
+    const b = el('button', undefined, 'ch-opt');
+    b.type = 'button'; b.setAttribute('role', 'listitem');
+    const tile = el('div', undefined, 'ch-ic' + (p.id === 'tg' ? ' tg' : p.id === 'ig' ? ' ig' : ''));
+    tile.append(ic(p.icon));
+    const t = el('div'); t.append(el('b', p.title), el('span', p.desc, 'd'));
+    b.append(tile, t, el('span', '›', 'go'));
+    b.onclick = p.open;
+    list.append(b);
+  }
+  box.append(list);
+  showModal(box);
+}
+const backBtn = () => btn('Voltar', null, null, () => openNewChannel());   // passo 2 -> passo 1
+
+// ---------- QR Code ----------
+// Trava: enquanto um numero esta sendo criado, nenhum outro clique cria outro (evita instancia duplicada).
+let creatingQr = false;
+const slugName = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '');
+
+async function connectFlow(channel, initialQr) {
+  const box = el('div');
+  box.append(modalHead('qr-code', 'Conectar «' + channel.name + '»'));
+  const steps = el('ol', undefined, 'steps');
+  for (const t of ['Abra o WhatsApp no celular do número.', 'Toque em Aparelhos conectados (menu ou Configurações).', 'Toque em Conectar um aparelho e aponte a câmera para o código abaixo.']) steps.append(el('li', t));
+  box.append(steps);
+  const qr = el('div', undefined, 'qr-box');
+  const img = el('img'); img.alt = 'QR Code para conectar o WhatsApp'; img.id = 'qrImg';
+  const status = el('div', 'Gerando o código...', 'hint'); status.id = 'qrStatus';
+  qr.append(img, status);
+  box.append(qr);
+  box.append(el('p', 'O código vence em cerca de 1 minuto; o WConecta gera outro sozinho. Esta janela fecha quando o número conectar.', 'hint'));
+  const again = btn('Gerar novo código', 'refresh');
+  const close = btn('Fechar', null, null, () => closeModal());
+  box.append(modalButtons(again, close));
+
+  let alive = true;
+  let qrBusy = false;   // uma consulta de QR por vez
+  let pollBusy = false; // uma consulta de estado por vez
+  let poll = null, renew = null, limit = null;
+  // Para TUDO de uma vez: acompanhamento do estado, renovacao do QR e limite de tempo.
+  const stop = () => { alive = false; clearInterval(poll); clearInterval(renew); clearTimeout(limit); poll = renew = limit = null; };
+  const finish = () => { if (!alive) return; stop(); closeModal(); toast('Número conectado!'); loadChannels(true); };
+
+  // Renovar o codigo (POST /qr) so pede outro QR: nao cria nem altera numero nenhum.
+  async function newQr() {
+    if (qrBusy || !alive) return;
+    qrBusy = true; again.disabled = true;
+    try {
+      const r = await chPost(`/channels/${channel.id}/qr`);
+      if (!alive) return;
+      if (r.connected) return finish();
+      if (r.qr) { img.src = r.qr.image; status.textContent = 'Aguardando a leitura do código...'; }
+      else status.textContent = 'A Evolution ainda está preparando o código; tente novamente em instantes.';
+    } catch (e) { if (alive) status.textContent = 'Erro: ' + e.message; }
+    finally { qrBusy = false; again.disabled = false; }
+  }
+  again.onclick = newQr;
+
+  // Acompanhamento: SO a rota GET de estado, nunca duas ao mesmo tempo; o setInterval morre assim que conectar.
+  poll = setInterval(async () => {
+    if (!alive || pollBusy) return;
+    pollBusy = true;
+    try {
+      const s = await chApi(`/channels/${channel.id}/state`);
+      if (s.status === 'connected') finish();
+    } catch (_) { /* tenta de novo no proximo ciclo */ }
+    finally { pollBusy = false; }
+  }, 3000);
+  renew = setInterval(newQr, 40000);
+  limit = setTimeout(() => { if (alive) { stop(); status.textContent = 'Tempo esgotado. Feche esta janela e clique em «Ver QR Code» para tentar de novo.'; } }, 10 * 60 * 1000);
+  showModal(box, stop);
+  if (initialQr) { img.src = initialQr.image; status.textContent = 'Aguardando a leitura do código...'; } else newQr();
+}
+
+function openQrModal() {
+  if (creatingQr) return; // ja existe uma criacao em andamento
+  const box = el('div');
+  box.append(modalHead('qr-code', 'WhatsApp QR Code', 'Dê um nome para identificar este número (ex.: Atendimento, Cobrança). Depois você lê o código com o celular.'));
+  box.append(field('Nome do número', 'qrName', { placeholder: 'Ex.: Atendimento' }));
+  const err = el('div', undefined, 'err'); err.id = 'qrErr';
+  const ok = btn('Criar e mostrar o código', 'qr-code', 'primary');
+  const back = backBtn();
+  ok.onclick = async () => {
+    if (creatingQr || ok.disabled) return; // bloqueia clique duplo / Enter repetido
+    err.textContent = '';
+    const name = $('qrName').value.trim();
+    if (name.length < 2) { err.textContent = 'Informe um nome para o número (ex.: Atendimento).'; return; }
+
+    // Ja existe um numero QR com esse mesmo identificador? Reaproveita em vez de criar outro.
+    const same = S.channels.find((c) => c.driver === 'evolution_baileys' && slugName(c.instance_name) === slugName(name));
+    if (same) {
+      if (same.status === 'connected') { err.textContent = 'Já existe um número conectado com esse nome. Escolha outro nome.'; return; }
+      closeModal();
+      return connectFlow(same);
+    }
+
+    creatingQr = true;
+    ok.disabled = true; back.disabled = true; $('qrName').readOnly = true;
+    ok.textContent = 'Criando...';
+    try {
+      const r = await chPost('/channels/evolution', { name });
+      await loadChannels();
+      connectFlow(r.channel, r.qr);
+    } catch (e) {
+      err.textContent = e.message;
+      ok.disabled = false; back.disabled = false; $('qrName').readOnly = false;
+      ok.textContent = ''; ok.append(ic('qr-code'), document.createTextNode('Criar e mostrar o código'));
+    } finally {
+      creatingQr = false;
+    }
+  };
+  box.append(err, modalButtons(back, ok));
+  showModal(box);
+  $('qrName').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); ok.click(); } });
+}
+
+// ---------- Conexao em 1 clique (Facebook Login for Business / Embedded Signup) ----------
+const OAUTH = { cfg: { enabled: false, app_id: null, config_id: null }, ready: null, fbReady: false };
+const FB_VERSION = 'v24.0';
+const WA_SCOPES = 'whatsapp_business_management,whatsapp_business_messaging';
+const IG_SCOPES = 'instagram_basic,instagram_manage_messages,pages_show_list,pages_manage_metadata';
+// O META_CONFIG_ID e uma configuracao de Embedded Signup (WhatsApp). Para o Instagram o login usa as permissoes
+// acima; troque para true se a sua configuracao tambem incluir as permissoes do Instagram e das Paginas.
+const IG_USE_CONFIG_ID = false;
+const oneClickAvailable = () => !!(OAUTH.cfg.enabled && OAUTH.cfg.app_id);
+
+function loadOauthConfig() {
+  OAUTH.cfg = { enabled: false, app_id: null, config_id: null };
+  OAUTH.ready = chApi('/channels/meta/oauth-config')
+    .then((c) => {
+      OAUTH.cfg = c || OAUTH.cfg;
+      if (oneClickAvailable()) loadFbSdk().catch(() => { /* o erro aparece ao clicar no botao */ });
+    })
+    .catch(() => { /* sem configuracao: segue so com o formulario manual */ });
+  return OAUTH.ready;
+}
+
+// Facebook JS SDK, carregado so quando preciso
+let fbSdkPromise = null;
+function loadFbSdk() {
+  if (fbSdkPromise) return fbSdkPromise;
+  fbSdkPromise = new Promise((resolve, reject) => {
+    const init = () => {
+      try {
+        window.FB.init({ appId: OAUTH.cfg.app_id, cookie: true, xfbml: false, autoLogAppEvents: true, version: FB_VERSION });
+        OAUTH.fbReady = true;
+        resolve(window.FB);
+      } catch (e) { fbSdkPromise = null; reject(e); }
+    };
+    if (window.FB) return init();
+    window.fbAsyncInit = init;
+    const s = document.createElement('script');
+    s.id = 'fb-sdk'; s.async = true; s.defer = true; s.crossOrigin = 'anonymous';
+    s.src = 'https://connect.facebook.net/pt_BR/sdk.js';
+    s.onerror = () => {
+      s.remove(); fbSdkPromise = null;
+      reject(new Error('Não foi possível carregar o Facebook (verifique a conexão ou se um bloqueador de anúncios está ativo).'));
+    };
+    document.head.append(s);
+  });
+  return fbSdkPromise;
+}
+
+// Evento WA_EMBEDDED_SIGNUP: traz o numero e a conta escolhidos no fim do fluxo do WhatsApp
+const esSession = { done: false, phone_number_id: null, waba_id: null, error: null };
+function resetEsSession() { esSession.done = false; esSession.phone_number_id = null; esSession.waba_id = null; esSession.error = null; }
+window.addEventListener('message', (event) => {
+  if (event.origin !== 'https://www.facebook.com' && event.origin !== 'https://web.facebook.com') return;
+  let msg = event.data;
+  if (typeof msg === 'string') { try { msg = JSON.parse(msg); } catch (_) { return; } }
+  if (!msg || msg.type !== 'WA_EMBEDDED_SIGNUP') return;
+  const d = msg.data || {};
+  if (String(msg.event || '').startsWith('FINISH')) {
+    esSession.phone_number_id = d.phone_number_id || null;
+    esSession.waba_id = d.waba_id || null;
+    esSession.done = true;
+  } else if (d.error_message) {
+    esSession.error = String(d.error_message);
+  }
+});
+// O evento pode chegar um pouco depois do retorno do FB.login
+function waitEmbeddedSignup(ms) {
+  return new Promise((resolve) => {
+    const t0 = Date.now();
+    const tick = () => { if (esSession.done || Date.now() - t0 > ms) resolve(); else setTimeout(tick, 100); };
+    tick();
+  });
+}
+
+// Card de destaque com o botao "1 clique". Devolve { card, stop }: stop vai como cleanup do modal.
+function oneClickCard(platform) {
+  const wa = platform === 'whatsapp';
+  let closed = false;
+  const card = el('div', undefined, 'oc-card');
+  card.append(el('h3', 'Conexão em 1 clique'));
+  card.append(el('p', wa
+    ? 'Entre com a sua conta da Meta e escolha o número do WhatsApp Business. O WConecta pega os IDs e o token sozinho e já ativa o recebimento.'
+    : 'Entre com a sua conta da Meta e autorize a Página ligada ao Instagram profissional. O WConecta encontra a conta e o token sozinho.', 'hint'));
+  const nameField = field(wa ? 'Nome do número (opcional)' : 'Nome da conta (opcional)', wa ? 'mOcName' : 'igOcName', { placeholder: wa ? 'Ex.: Atendimento (oficial)' : 'Ex.: @minhaloja' });
+  const nameInput = nameField.querySelector('input');
+  card.append(nameField);
+  const go = btn('Conectar com Facebook / Meta (1 Clique)', 'zap', 'primary lg');
+  const err = el('div', undefined, 'err');
+  card.append(go, err);
+
+  const label = (text, icon) => { go.textContent = ''; if (icon) go.append(ic(icon)); go.append(document.createTextNode(text)); };
+  const idle = () => { go.disabled = false; label('Conectar com Facebook / Meta (1 Clique)', 'zap'); };
+  const busy = (text) => { go.disabled = true; label(text); };
+
+  const prepare = () => {
+    busy('Carregando o Facebook...');
+    loadFbSdk().then(() => { if (!closed) idle(); }).catch((e) => { if (!closed) { err.textContent = e.message; idle(); } });
+  };
+  prepare();
+
+  async function afterLogin(resp, useConfig) {
+    const code = resp && resp.authResponse && resp.authResponse.code;
+    if (!code) {
+      err.textContent = esSession.error ? 'A Meta informou um erro: ' + esSession.error : 'Conexão cancelada: nenhuma autorização foi concedida.';
+      idle();
+      return;
+    }
+    busy('Conectando com a Meta...');
+    try {
+      if (wa && useConfig) await waitEmbeddedSignup(4000);
+      const r = await chPost('/channels/meta/oauth-exchange', {
+        code, platform, name: nameInput.value.trim(),
+        waba_id: wa ? esSession.waba_id || undefined : undefined,
+        phone_number_id: wa ? esSession.phone_number_id || undefined : undefined
+      });
+      await loadChannels(true);
+      if (!closed) closeModal();
+      if (r.subscribe_error) toast('WhatsApp conectado, mas o recebimento não foi ativado (' + r.subscribe_error + '). Use «Ativar recebimento» no menu do canal.');
+      else toast(wa ? 'WhatsApp oficial conectado!' : 'Instagram conectado!');
+    } catch (e) {
+      err.textContent = e.message;
+      idle();
+    }
+  }
+
+  go.onclick = () => {
+    if (go.disabled) return;
+    err.textContent = '';
+    if (!window.FB || !OAUTH.fbReady) { prepare(); return; } // FB.login precisa rodar direto no clique (senao o navegador bloqueia a janela)
+    resetEsSession();
+    const useConfig = !!OAUTH.cfg.config_id && (wa || IG_USE_CONFIG_ID);
+    const opts = { response_type: 'code', override_default_response_type: true };
+    if (useConfig) opts.config_id = OAUTH.cfg.config_id;
+    else opts.scope = wa ? WA_SCOPES : IG_SCOPES;
+    if (wa) opts.extras = { setup: {}, featureType: '', sessionInfoVersion: '3' };
+    busy('Aguardando o login da Meta...');
+    window.FB.login((resp) => { afterLogin(resp, useConfig); }, opts);
+  };
+
+  return { card, stop: () => { closed = true; } };
+}
+
+// ---------- WhatsApp oficial (Meta) ----------
+const META_STEPS = [
+  'Em developers.facebook.com, crie um aplicativo do tipo Empresa e adicione o produto WhatsApp.',
+  'Adicione o número de telefone da empresa e conclua a verificação por código. O número não pode estar ativo no aplicativo comum do WhatsApp.',
+  'Em WhatsApp > Configuração da API, copie o Identificador do número de telefone (Phone Number ID) e o Identificador da conta do WhatsApp Business (WABA ID).',
+  'Gere um token permanente: Configurações do negócio > Usuários > Usuários do sistema. Crie um usuário do sistema, atribua o aplicativo e as permissões whatsapp_business_messaging e whatsapp_business_management, e gere o token.',
+  'O App Secret fica em Configurações do aplicativo > Básico.',
+  'Para escalar o volume de envios, a Meta exige a verificação da empresa (Business Verification).'
+];
+
+async function openMetaModal() {
+  if (OAUTH.ready) await OAUTH.ready;
+  const oauthOn = oneClickAvailable();
+  const box = el('div');
+  box.append(modalHead('shield-check', 'WhatsApp Oficial (API Meta)', oauthOn
+    ? 'Entre com a sua conta da Meta e o WConecta faz o resto. Se preferir, preencha os dados à mão na configuração avançada.'
+    : 'Preencha com os dados do aplicativo da Meta. O token e o App Secret ficam guardados criptografados e nunca aparecem de volta na tela.'));
+  const oc = oauthOn ? oneClickCard('whatsapp') : null;
+  if (oc) box.append(oc.card);
+
+  const ol = el('ol', undefined, 'steps');
+  for (const t of META_STEPS) ol.append(el('li', t));
+  const note = el('p', '(Os nomes dos menus da Meta mudam de tempos em tempos; se algo não bater, procure por termos parecidos.)', 'hint');
+  const fields = [
+    field('Nome do número', 'mName', { placeholder: 'Ex.: Financeiro (oficial)' }),
+    field('Phone Number ID', 'mPhone', { placeholder: 'só números' }),
+    field('WABA ID (conta do WhatsApp Business)', 'mWaba', { placeholder: 'só números' }),
+    field('Token de acesso (access token)', 'mToken', { type: 'password', autocomplete: 'off' }),
+    field('App Secret', 'mSecret', { type: 'password', autocomplete: 'off' })
+  ];
+  const err = el('div', undefined, 'err'); err.id = 'mErr';
+  const ok = btn('Cadastrar e testar', null, 'primary');
+  ok.onclick = async () => {
+    if (ok.disabled) return;
+    err.textContent = '';
+    ok.disabled = true; ok.textContent = 'Conferindo com a Meta...';
+    try {
+      const r = await chPost('/channels/meta', { name: $('mName').value, phone_number_id: $('mPhone').value, waba_id: $('mWaba').value, access_token: $('mToken').value, app_secret: $('mSecret').value });
+      await loadChannels();
+      showWebhook(r.channel, true);
+    } catch (e) { err.textContent = e.message; ok.disabled = false; ok.textContent = 'Cadastrar e testar'; }
+  };
+
+  if (oauthOn) {
+    const adv = el('details', undefined, 'help');
+    adv.append(el('summary', 'Configuração avançada (preencher IDs e token manualmente)'), el('p', 'Onde encontro cada informação?', 'hint'), ol, note, ...fields, err, modalButtons(ok));
+    box.append(adv, modalButtons(backBtn()));
+  } else {
+    const help = el('details', undefined, 'help');
+    help.append(el('summary', 'Onde encontro cada informação?'), ol, note);
+    box.append(help, ...fields, err, modalButtons(backBtn(), ok));
+  }
+  showModal(box, oc ? oc.stop : undefined);
+}
+
+// URL e token que a Meta pede + proximos passos
+function showWebhook(c, justCreated) {
+  const m = c.meta || {};
+  const box = el('div');
+  box.append(modalHead('link', justCreated ? 'Número cadastrado. Falta o webhook.' : 'Dados do webhook', 'O webhook é como a Meta avisa o WConecta das mensagens recebidas. Configure no painel da Meta:'));
+  box.append(copyRow('URL de retorno de chamada (Callback URL)', m.webhook_url));
+  box.append(copyRow('Token de verificação (Verify token)', m.verify_token));
+  const ol = el('ol', undefined, 'steps');
+  for (const t of ['No aplicativo da Meta, abra WhatsApp > Configuração > Webhook.', 'Cole a URL e o token acima e clique em Verificar e salvar.', 'Assine o campo messages.', 'Volte aqui e clique em Ativar recebimento; depois em Sincronizar modelos.']) ol.append(el('li', t));
+  box.append(ol);
+  const sub = btn('Ativar recebimento', 'zap', 'primary', async () => { await metaSubscribe(c); });
+  const sync = btn('Sincronizar modelos', 'refresh', null, () => syncTemplates(c));
+  const close = btn('Fechar', null, null, () => closeModal());
+  box.append(modalButtons(...(m.subscribed ? [sync, close] : [sub, sync, close])));
+  showModal(box);
+}
+
+async function metaTest(c) {
+  try {
+    const r = await chPost(`/channels/${c.id}/meta/test`);
+    toast(`Conexão ok: ${r.info.display_phone_number || ''} ${r.info.verified_name ? '(' + r.info.verified_name + ')' : ''}`);
+  } catch (e) { toast('Falhou: ' + e.message, 'error'); }
+  loadChannels();
+}
+async function metaSubscribe(c) {
+  try { await chPost(`/channels/${c.id}/meta/subscribe`); toast('Recebimento ativado.'); } catch (e) { toast('Falhou: ' + e.message, 'error'); }
+  loadChannels();
+}
+async function syncTemplates(c) {
+  try {
+    toast('Buscando os modelos na Meta...');
+    const r = await chPost(`/channels/${c.id}/templates/sync`);
+    toast(`${r.total} modelos: ${r.approved} aprovados, ${r.usable} que o WConecta consegue enviar.`);
+  } catch (e) { toast('Falhou: ' + e.message, 'error'); }
+}
+function updateCredentials(c) {
+  const box = el('div');
+  box.append(modalHead('key', 'Atualizar credenciais', 'Preencha só o que mudou. Os valores atuais não são exibidos.'));
+  box.append(field('Novo token de acesso', 'uToken', { type: 'password', autocomplete: 'off' }));
+  box.append(field('Novo App Secret', 'uSecret', { type: 'password', autocomplete: 'off' }));
+  box.append(field('WABA ID', 'uWaba', { placeholder: (c.meta && c.meta.waba_id) || '' }));
+  const err = el('div', undefined, 'err'); err.id = 'uErr';
+  const ok = btn('Salvar', null, 'primary');
+  const cancel = btn('Cancelar', null, null, () => closeModal());
+  ok.onclick = async () => {
+    const body = {};
+    if ($('uToken').value) body.access_token = $('uToken').value;
+    if ($('uSecret').value) body.app_secret = $('uSecret').value;
+    if ($('uWaba').value) body.waba_id = $('uWaba').value;
+    if (!Object.keys(body).length) { err.textContent = 'Preencha pelo menos um campo.'; return; }
+    try { await chPost(`/channels/${c.id}/meta/credentials`, body); closeModal(); toast('Credenciais atualizadas. Clique em Testar conexão.'); loadChannels(); }
+    catch (e) { err.textContent = e.message; }
+  };
+  box.append(err, modalButtons(cancel, ok));
+  showModal(box);
+}
+
+// ---------- Instagram Direct ----------
+const IG_STEPS = [
+  'A conta do Instagram precisa ser profissional (Comercial ou Criador de conteúdo) e estar vinculada a uma Página do Facebook.',
+  'No Instagram (celular): Configurações > Mensagens e respostas de stories > Controles de mensagem > Ferramentas conectadas > ative “Permitir acesso às mensagens”.',
+  'Em developers.facebook.com, crie um aplicativo do tipo Empresa e adicione o produto Instagram. As permissões necessárias são instagram_basic, instagram_manage_messages, pages_show_list e pages_manage_metadata.',
+  'Instagram Business Account ID: no Graph API Explorer, consulte me/accounts?fields=instagram_business_account e copie o id que aparece dentro de instagram_business_account.',
+  'Access Token: gere um token de longa duração (de preferência de um usuário do sistema, que não expira) com as permissões acima.',
+  'App Secret: Configurações do aplicativo > Básico. Ele é usado para conferir que as mensagens recebidas vieram mesmo da Meta.'
+];
+
+async function openIgModal() {
+  if (OAUTH.ready) await OAUTH.ready;
+  const oauthOn = oneClickAvailable();
+  const box = el('div');
+  box.append(modalHead('instagram', 'Instagram Direct', oauthOn
+    ? 'Entre com a sua conta da Meta e o WConecta faz o resto. Se preferir, preencha os dados à mão na configuração avançada.'
+    : 'Preencha com os dados do aplicativo da Meta. O token e o App Secret ficam guardados criptografados e nunca aparecem de volta na tela.'));
+  const oc = oauthOn ? oneClickCard('instagram') : null;
+  if (oc) box.append(oc.card);
+
+  const ol = el('ol', undefined, 'steps');
+  for (const t of IG_STEPS) ol.append(el('li', t));
+  const note = el('p', '(Os nomes dos menus da Meta mudam de tempos em tempos; se algo não bater, procure por termos parecidos.)', 'hint');
+  const fields = [
+    field('Nome da conta', 'igName', { placeholder: 'Ex.: @minhaloja' }),
+    field('Instagram Business Account ID', 'igId', { placeholder: 'só números' }),
+    field('Access Token', 'igToken', { type: 'password', autocomplete: 'off' }),
+    field('App Secret', 'igSecret', { type: 'password', autocomplete: 'off' })
+  ];
+  const err = el('div', undefined, 'err'); err.id = 'igErr';
+  const ok = btn('Cadastrar e testar', null, 'primary');
+  ok.onclick = async () => {
+    if (ok.disabled) return;
+    err.textContent = '';
+    ok.disabled = true; ok.textContent = 'Conferindo com a Meta...';
+    try {
+      const r = await chPost('/channels/instagram', { name: $('igName').value, ig_business_id: $('igId').value, access_token: $('igToken').value, app_secret: $('igSecret').value });
+      await loadChannels();
+      showIgWebhook(r.channel, true);
+    } catch (e) { err.textContent = e.message; ok.disabled = false; ok.textContent = 'Cadastrar e testar'; }
+  };
+
+  if (oauthOn) {
+    const adv = el('details', undefined, 'help');
+    adv.append(el('summary', 'Configuração avançada (preencher IDs e token manualmente)'), el('p', 'Onde encontro cada informação?', 'hint'), ol, note, ...fields, err, modalButtons(ok));
+    box.append(adv, modalButtons(backBtn()));
+  } else {
+    const help = el('details', undefined, 'help');
+    help.append(el('summary', 'Onde encontro cada informação?'), ol, note);
+    box.append(help, ...fields, err, modalButtons(backBtn(), ok));
+  }
+  showModal(box, oc ? oc.stop : undefined);
+}
+
+function showIgWebhook(c, justCreated) {
+  const ig = c.instagram || {};
+  const box = el('div');
+  box.append(modalHead('link', justCreated ? 'Conta cadastrada. Falta o webhook.' : 'Dados do webhook', 'O webhook é como a Meta avisa o WConecta das mensagens recebidas. Configure no painel da Meta:'));
+  box.append(copyRow('URL de retorno de chamada (Callback URL)', ig.webhook_url));
+  box.append(copyRow('Token de verificação (Verify token)', ig.verify_token));
+  const ol = el('ol', undefined, 'steps');
+  for (const t of ['No aplicativo da Meta, abra Webhooks e escolha o objeto Instagram.', 'Cole a URL e o token acima e clique em Verificar e salvar.', 'Assine os campos messages e messaging_seen.', 'Volte aqui e clique em Testar conexão. Depois peça para alguém mandar uma mensagem para a conta: ela aparece no atendimento.']) ol.append(el('li', t));
+  box.append(ol, modalButtons(btn('Fechar', null, 'primary', () => closeModal())));
+  showModal(box);
+}
+async function igTest(c) {
+  try {
+    const r = await chPost(`/channels/${c.id}/instagram/test`);
+    toast(`Conexão ok: ${r.info.username ? '@' + r.info.username : ''} ${r.info.name ? '(' + r.info.name + ')' : ''}`);
+  } catch (e) { toast('Falhou: ' + e.message, 'error'); }
+  loadChannels();
+}
+function igCredentials(c) {
+  const box = el('div');
+  box.append(modalHead('key', 'Atualizar credenciais do Instagram', 'Preencha só o que mudou. Os valores atuais não são exibidos.'));
+  box.append(field('Novo Access Token', 'uigToken', { type: 'password', autocomplete: 'off' }));
+  box.append(field('Novo App Secret', 'uigSecret', { type: 'password', autocomplete: 'off' }));
+  const err = el('div', undefined, 'err');
+  const ok = btn('Salvar', null, 'primary');
+  const cancel = btn('Cancelar', null, null, () => closeModal());
+  ok.onclick = async () => {
+    const body = {};
+    if ($('uigToken').value) body.access_token = $('uigToken').value;
+    if ($('uigSecret').value) body.app_secret = $('uigSecret').value;
+    if (!Object.keys(body).length) { err.textContent = 'Preencha pelo menos um campo.'; return; }
+    try { await chPost(`/channels/${c.id}/instagram/credentials`, body); closeModal(); toast('Credenciais atualizadas. Clique em Testar conexão.'); loadChannels(); }
+    catch (e) { err.textContent = e.message; }
+  };
+  box.append(err, modalButtons(cancel, ok));
+  showModal(box);
+}
+
+// ---------- Telegram ----------
+const TG_STEPS = [
+  'No Telegram, procure por @BotFather (com o selo de verificado) e abra a conversa.',
+  'Envie /newbot e informe o nome de exibição do bot.',
+  'Escolha um nome de usuário terminado em "bot" (ex.: minhaempresa_bot).',
+  'Copie o token que o BotFather enviar e cole abaixo. Não compartilhe esse token.'
+];
+function openTgModal() {
+  let closed = false;
+  const box = el('div');
+  box.id = 'modal-telegram';
+  box.append(modalHead('send', 'Telegram', 'Informe um nome para identificar o bot e o token gerado no @BotFather.'));
+  const ol = el('ol', undefined, 'steps');
+  for (const t of TG_STEPS) ol.append(el('li', t));
+  box.append(ol);
+  box.append(
+    field('Nome do bot', 'tgName', { placeholder: 'Ex.: Atendimento Telegram' }),
+    field('Token do Bot (@BotFather)', 'tgToken', { type: 'password', autocomplete: 'off', placeholder: '123456789:AA...' })
+  );
+  const err = el('div', undefined, 'err');
+  const ok = btn('Conectar bot', 'send', 'primary');
+  ok.onclick = async () => {
+    if (ok.disabled) return;
+    err.textContent = '';
+    const name = $('tgName').value.trim();
+    const botToken = $('tgToken').value.trim();
+    if (name.length < 2) { err.textContent = 'Informe um nome para o bot.'; return; }
+    if (!/^\d+:[\w-]{20,}$/.test(botToken)) { err.textContent = 'Token inválido. Copie o token completo enviado pelo @BotFather.'; return; }
+    ok.disabled = true; ok.textContent = 'Conectando...';
+    try {
+      const r = await chPost('/channels/telegram', { name, bot_token: botToken });
+      await loadChannels(true);
+      if (!closed) closeModal();
+      const user = r.channel && r.channel.telegram && r.channel.telegram.username;
+      toast('Telegram conectado' + (user ? ': @' + String(user).replace(/^@/, '') : '') + '.');
+    } catch (e) {
+      err.textContent = e.message;
+      ok.disabled = false; ok.textContent = 'Conectar bot';
+    }
+  };
+  box.append(err, modalButtons(backBtn(), ok));
+  box.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); ok.click(); } });
+  showModal(box, () => { closed = true; });
+}
+async function tgTest(c, button) {
+  button.disabled = true;
+  try {
+    const r = await chPost(`/channels/${c.id}/telegram/test`);
+    if (r.ok === false) throw new Error(r.error || 'o teste não passou');
+    toast('Bot testado e webhook reapontado.');
+  } catch (e) { toast('Falhou: ' + e.message, 'error'); }
+  await loadChannels();
+}
+
+// ---------- ciclo de vida da aba ----------
+function startChTimer() {
+  stopChTimer();
+  S.chTimer = setInterval(() => {
+    if (S.tab === 'canais' && document.visibilityState === 'visible' && $('modal').hidden && !document.querySelector('.menu')) loadChannels(true);
+  }, 20000);
+}
+function stopChTimer() { clearInterval(S.chTimer); S.chTimer = null; }
+function enterCanais() {
+  if (!S.loaded.canais) { S.loaded.canais = true; showSkeleton(); loadOauthConfig(); }
+  loadChannels(true);
+  startChTimer();
+}
+$('chNew').onclick = openNewChannel;
+$('chRefresh').onclick = () => { toast('Atualizando...'); loadChannels(true); };
+// ================= fim Canais =================
 
 // ---------- inicio ----------
 async function loadSettings() {
