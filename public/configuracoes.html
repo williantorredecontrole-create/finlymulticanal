@@ -1747,6 +1747,13 @@ function eqEditAgent(a) {
   box.append(modalHead('pencil', 'Editar atendente', a.name + (a.email ? ' · ' + a.email : '')));
   const roleField = eqSelectField('Perfil', 'eqRole', [['agent', 'Atendente'], ['admin', 'Administrador']], a.role === 'admin' ? 'admin' : 'agent');
   const passField = field('Nova senha (opcional, mínimo 8 caracteres)', 'eqPass', { type: 'password', autocomplete: 'new-password', placeholder: 'Deixe em branco para manter' });
+  const curTeams = new Set(EQ.teams.filter((tm) => tm.members.some((m) => m.id === a.id)).map((tm) => tm.id));
+  const tmList = el('div', undefined, 'eq-checks');
+  const tmChecks = EQ.teams.map((tm) => {
+    const c = eqCheck(tm.name, curTeams.has(tm.id));
+    tmList.append(c.label);
+    return { id: tm.id, input: c.input };
+  });
   const err = el('div', undefined, 'err');
   const cancel = btn('Cancelar', null, null, () => closeModal());
   const ok = btn('Salvar', null, 'primary');
@@ -1757,18 +1764,23 @@ function eqEditAgent(a) {
     const password = passField.querySelector('input').value;
     if (password && password.length < 8) { err.textContent = 'A senha precisa ter pelo menos 8 caracteres.'; return; }
     const roleChanged = role !== (a.role === 'admin' ? 'admin' : 'agent');
-    if (!password && !roleChanged) { closeModal(); return; }
+    const changedTeams = tmChecks.filter((c) => c.input.checked !== curTeams.has(c.id));
+    if (!password && !roleChanged && !changedTeams.length) { closeModal(); return; }
     ok.disabled = true;
     try {
-      // senha primeiro: se a pessoa tirar o proprio perfil de admin, a chamada seguinte seria recusada
       if (password) await post(`/api/agents/${a.id}/update`, { password });
       if (roleChanged) await post(`/api/agents/${a.id}/update`, { role });
+      for (const c of changedTeams) {
+        await post(`/api/teams/${c.id}/members`, { agent_id: a.id, action: c.input.checked ? 'add' : 'remove' });
+        if (c.input.checked) curTeams.add(c.id); else curTeams.delete(c.id);
+      }
       if (box.isConnected) closeModal();
       toast('Atendente atualizado.');
     } catch (e) { err.textContent = e.message; ok.disabled = false; }
     eqLoad();
   };
-  box.append(roleField, passField, err, modalButtons(cancel, ok));
+  if (EQ.teams.length) box.append(roleField, passField, el('div', 'Equipes', 'hint'), tmList, err, modalButtons(cancel, ok));
+  else box.append(roleField, passField, err, modalButtons(cancel, ok));
   showModal(box);
 }
 
@@ -1801,13 +1813,26 @@ function eqNewAgent() {
     field('Senha (mínimo 8 caracteres)', 'nPass', { type: 'password', placeholder: 'Defina uma senha', autocomplete: 'new-password' }),
     eqSelectField('Perfil', 'nRole', [['agent', 'Atendente'], ['admin', 'Administrador']])
   );
+  const tmList = el('div', undefined, 'eq-checks');
+  const tmChecks = EQ.teams.map((tm) => {
+    const c = eqCheck(tm.name, false);
+    tmList.append(c.label);
+    return { id: tm.id, input: c.input };
+  });
+  if (EQ.teams.length) box.append(el('div', 'Atribuir às equipes (opcional)', 'hint'), tmList);
   const err = el('div', undefined, 'err');
   const ok = btn('Criar atendente', 'user-plus', 'primary');
   ok.onclick = async () => {
     if (ok.disabled) return;
     err.textContent = ''; ok.disabled = true;
     try {
-      await post('/api/agents', { name: $('nName').value, email: $('nEmail').value, password: $('nPass').value, role: $('nRole').value });
+      const created = await post('/api/agents', { name: $('nName').value, email: $('nEmail').value, password: $('nPass').value, role: $('nRole').value });
+      const agentId = created?.id || created?.agent?.id;
+      if (agentId) {
+        for (const c of tmChecks.filter((x) => x.input.checked)) {
+          await post(`/api/teams/${c.id}/members`, { agent_id: agentId, action: 'add' });
+        }
+      }
       closeModal(); toast('Atendente criado.'); eqLoad();
     } catch (e) { err.textContent = e.message; ok.disabled = false; }
   };
