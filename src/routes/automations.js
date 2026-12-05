@@ -78,9 +78,23 @@ function buildFields(body, { creating }) {
   return f;
 }
 
-router.get('/automations', requireAdmin, async (_req, res) => {
+// Garante que canal e equipes referenciados (inclusive os das opcoes do menu) sao da mesma empresa
+async function assertOwnership(fields, tenantId) {
+  const check = async (table, id, message) => {
+    const { data, error } = await supabase.from(table).select('id').eq('id', id).eq('tenant_id', tenantId).maybeSingle();
+    if (error) throw error;
+    if (!data) throw bad(message);
+  };
+  if (fields.channel_id) await check('channels', fields.channel_id, 'channel_id inválido');
+  if (fields.handoff_team_id) await check('teams', fields.handoff_team_id, 'handoff_team_id inválido');
+  const menuTeams = new Set((fields.menu_options || []).map((o) => o.team_id).filter(Boolean));
+  for (const id of menuTeams) await check('teams', id, 'menu_options: team_id inválido');
+}
+
+router.get('/automations', requireAdmin, async (req, res) => {
   try {
-    const { data, error } = await supabase.from('ai_bots').select('*').order('created_at', { ascending: false });
+    const tenantId = req.agent.tenant_id;
+    const { data, error } = await supabase.from('ai_bots').select('*').eq('tenant_id', tenantId).order('created_at', { ascending: false });
     if (error) throw error;
     res.json((data || []).map(publicBot));
   } catch (e) {
@@ -90,8 +104,10 @@ router.get('/automations', requireAdmin, async (_req, res) => {
 
 router.post('/automations', requireAdmin, async (req, res) => {
   try {
+    const tenantId = req.agent.tenant_id;
     const fields = buildFields(req.body, { creating: true });
-    const { data, error } = await supabase.from('ai_bots').insert(fields).select().single();
+    await assertOwnership(fields, tenantId);
+    const { data, error } = await supabase.from('ai_bots').insert({ ...fields, tenant_id: tenantId }).select().single();
     if (error) throw error;
     res.json({ ok: true, bot: publicBot(data) });
   } catch (e) {
@@ -101,12 +117,15 @@ router.post('/automations', requireAdmin, async (req, res) => {
 
 router.post('/automations/:id/update', requireAdmin, async (req, res) => {
   try {
+    const tenantId = req.agent.tenant_id;
     const fields = buildFields(req.body, { creating: false });
     if (!Object.keys(fields).length) throw bad('nada para atualizar');
+    await assertOwnership(fields, tenantId);
     const { data, error } = await supabase
       .from('ai_bots')
       .update({ ...fields, updated_at: new Date().toISOString() })
       .eq('id', req.params.id)
+      .eq('tenant_id', tenantId)
       .select()
       .maybeSingle();
     if (error) throw error;
@@ -119,7 +138,8 @@ router.post('/automations/:id/update', requireAdmin, async (req, res) => {
 
 router.post('/automations/:id/delete', requireAdmin, async (req, res) => {
   try {
-    const { error } = await supabase.from('ai_bots').delete().eq('id', req.params.id);
+    const tenantId = req.agent.tenant_id;
+    const { error } = await supabase.from('ai_bots').delete().eq('id', req.params.id).eq('tenant_id', tenantId);
     if (error) throw error;
     res.json({ ok: true });
   } catch (e) {
@@ -129,10 +149,11 @@ router.post('/automations/:id/delete', requireAdmin, async (req, res) => {
 
 router.post('/automations/:id/test', requireAdmin, async (req, res) => {
   try {
+    const tenantId = req.agent.tenant_id;
     const message = String(req.body?.message || '').trim();
     if (!message) throw bad('informe message');
 
-    const { data: bot, error } = await supabase.from('ai_bots').select('*').eq('id', req.params.id).maybeSingle();
+    const { data: bot, error } = await supabase.from('ai_bots').select('*').eq('id', req.params.id).eq('tenant_id', tenantId).maybeSingle();
     if (error) throw error;
     if (!bot) return res.status(404).json({ error: 'automação não encontrada' });
 
@@ -153,6 +174,7 @@ router.post('/automations/:id/test', requireAdmin, async (req, res) => {
 
 router.post('/inbox/conversations/:id/bot', async (req, res) => {
   try {
+    const tenantId = req.agent.tenant_id;
     if (typeof req.body?.paused !== 'boolean') throw bad('informe paused (true ou false)');
     const paused = req.body.paused;
     const patch = paused
@@ -163,6 +185,7 @@ router.post('/inbox/conversations/:id/bot', async (req, res) => {
       .from('conversations')
       .update(patch)
       .eq('id', req.params.id)
+      .eq('tenant_id', tenantId)
       .select('id,bot_paused,assigned_to')
       .maybeSingle();
     if (error) throw error;
