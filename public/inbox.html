@@ -363,6 +363,29 @@ function chBadge(conv) {
   b.append(icon(ic), document.createTextNode(label));
   return b;
 }
+function botToggleBtn(c) {
+  const paused = !!c.bot_paused;
+  const b = el('button', undefined, 'ghost sm');
+  b.type = 'button';
+  b.id = 'btnBotToggle';
+  b.title = paused ? 'O robô está pausado nesta conversa' : 'Impede o robô de responder nesta conversa';
+  b.append(icon(paused ? 'play' : 'pause'), document.createTextNode(paused ? 'Reativar IA' : 'Pausar IA'));
+  b.onclick = async () => {
+    b.disabled = true;
+    try {
+      const r = await post(`/api/inbox/conversations/${c.id}/bot`, { paused: !paused });
+      c.bot_paused = !!r.paused;
+      if (r.assigned_to === null) c.assigned_to = null;
+      toast(c.bot_paused ? 'IA pausada nesta conversa.' : 'IA reativada nesta conversa.');
+      b.replaceWith(botToggleBtn(c));
+    } catch (e) {
+      b.disabled = false;
+      toast('Erro: ' + e.message, 'error');
+    }
+  };
+  return b;
+}
+
 function beep() {
   try {
     if (!S.audio) return;
@@ -516,6 +539,8 @@ function renderHead(c, w) {
   if (c.contact && c.contact.instagram_username) sub.append(el('span', '@' + c.contact.instagram_username));
   sub.append(el('span', c.assignee ? 'Atendente: ' + c.assignee.name : 'Sem atendente'));
   if (c.team) sub.append(teamChip(c.team));
+  const oldBot = $('btnBotToggle'); if (oldBot) oldBot.remove();
+  sub.parentElement.append(botToggleBtn(c));
   if (S.channelStatus.length > 1 && c.channel) sub.append(el('span', c.channel.name + (c.channel.driver === 'meta_cloud' ? ' (oficial)' : ''), 'chip'));
   if (w && w.required) {
     sub.append(el('span', w.open ? 'Janela aberta até ' + fmtHour(w.expires_at) : 'Janela de 24 h encerrada', 'chip ' + (w.open ? 'ok' : 'warn')));

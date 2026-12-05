@@ -46,7 +46,7 @@ function phoneVariants(phone) {
 
 const CONV_FIELDS =
   'id,status,unread_count,last_message_at,last_message_preview,assigned_to,channel_id,external_chat_id,' +
-  'team_id,last_inbound_at,awaiting_reply,contact:contacts(name,phone,instagram_username),channel:channels(id,name,type,driver),assignee:agents(id,name),team:teams(id,name)';
+  'team_id,last_inbound_at,awaiting_reply,bot_paused,contact:contacts(name,phone,instagram_username),channel:channels(id,name,type,driver),assignee:agents(id,name),team:teams(id,name)';
 
 router.get('/me', (req, res) => res.json({ agent: req.agent }));
 
