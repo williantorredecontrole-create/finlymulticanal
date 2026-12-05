@@ -4,20 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>Finly - Campanhas</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='4' y1='2' x2='28' y2='30' gradientUnits='userSpaceOnUse'%3E%3Cstop stop-color='%2334d399'/%3E%3Cstop offset='1' stop-color='%23059669'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='9' fill='url(%23g)'/%3E%3Cpath d='M11.5 22.5v-13h9.5M11.5 15.5h6.5' fill='none' stroke='%23fff' stroke-width='2.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='21.6' cy='21.6' r='2.3' fill='%23fff'/%3E%3C/svg%3E">
+<title>WConecta - Campanhas</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23059669'/%3E%3Cpath d='M7 10l4.5 12L16 13l4.5 9L25 10' fill='none' stroke='%23fff' stroke-width='2.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
 <script>try{var t=localStorage.getItem('finly_theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
 <link rel="stylesheet" href="/assets/app.css">
+<style>.chip.tg{color:#229ed9;background:rgba(34,158,217,.14);border-color:rgba(34,158,217,.35)}</style>
 </head>
 <body>
 
 <!-- Entrada (sessão expirada ou conta sem permissão) -->
 <div id="login" class="login" hidden>
   <section class="login-art">
-    <div class="brand" data-logo><span>Finly</span></div>
+    <div class="brand" data-logo><span>WConecta</span></div>
     <div>
       <span class="login-badge"><b>ADMIN</b> Gestão de disparos</span>
       <h2 class="login-headline">Campanhas com limite, intervalo e <em>a equipe certa</em> para cada resposta.</h2>
@@ -31,7 +32,7 @@
   </section>
   <main class="login-main">
     <form class="login-form" id="loginForm">
-      <div class="brand-mini" data-logo><span>Finly</span></div>
+      <div class="brand-mini" data-logo><span>WConecta</span></div>
       <h1>Entrar</h1>
       <p class="lead">Use a conta de administrador.</p>
       <label class="field">E-mail <input id="email" type="email" autocomplete="username" required></label>
@@ -92,9 +93,13 @@
     <div class="modal-ic"><span data-ic="upload"></span></div>
     <h2 id="impTitle">Importar contatos</h2>
     <p class="hint" id="summary">Carregando...</p>
-    <label class="field">Cole um contato por linha (nome;telefone) ou carregue uma planilha CSV
-      <textarea id="paste" rows="5" placeholder="Maria Silva;62999999999&#10;João;(61) 98888-7777"></textarea>
+    <label class="field">Canal (opcional)
+      <select id="impChannel"><option value="">Automático</option></select>
     </label>
+    <label class="field">Cole um contato por linha (nome;telefone ou nome;chat_id do Telegram) ou carregue uma planilha CSV
+      <textarea id="paste" rows="5" placeholder="Maria Silva;62999999999&#10;João;(61) 98888-7777&#10;Ana;123456789@telegram"></textarea>
+    </label>
+    <p class="hint">WhatsApp: telefone com DDD. Telegram: escolha o canal Telegram e use o chat_id numérico (123456789), ou escreva 123456789@telegram.</p>
     <div class="drop"><span data-ic="file-text"></span><input id="file" type="file" accept=".csv,.txt,text/csv,text/plain" aria-label="Planilha CSV"></div>
     <label class="field">Etiqueta para este grupo (opcional)
       <input id="impTag" type="text" placeholder="ex.: cobranca-novembro">
@@ -324,17 +329,19 @@ async function api(path, options = {}) {
 }
 
 // ---------- contatos ----------
-function parseContacts(text) {
+function parseContacts(text, telegram) {
   const out = [];
   for (const raw of text.split(/\r?\n/)) {
     const line = raw.trim();
     if (!line) continue;
     const delim = line.includes(';') ? ';' : line.includes('\t') ? '\t' : ',';
     const cols = line.split(delim).map((c) => c.replace(/^"|"$/g, '').trim());
-    const pi = cols.findIndex((c) => c.replace(/\D/g, '').length >= 8);
-    if (pi === -1) continue; // cabecalho ou linha sem telefone
+    let pi = cols.findIndex((c) => /^-?\d+@telegram$/i.test(c));
+    const isChat = pi !== -1 || telegram;
+    if (pi === -1) pi = cols.findIndex((c) => (telegram ? /^-?\d{5,}$/.test(c) : c.replace(/\D/g, '').length >= 8));
+    if (pi === -1) continue;
     const name = cols.find((c, i) => i !== pi && c && !/^[\d\s()+-]+$/.test(c)) || '';
-    out.push({ name, phone: cols[pi] });
+    out.push(isChat ? { name, chat_id: cols[pi] } : { name, phone: cols[pi] });
   }
   return out;
 }
@@ -355,13 +362,15 @@ async function loadSummary() {
 }
 
 $('btnImport').onclick = async () => {
-  const list = parseContacts($('paste').value);
-  if (!list.length) return say($('impOut'), 'Nenhum telefone encontrado no texto.', false);
+  const channelId = $('impChannel').value;
+  const chan = S.channels.find((c) => c.id === channelId);
+  const list = parseContacts($('paste').value, !!chan && chan.driver === 'telegram');
+  if (!list.length) return say($('impOut'), 'Nenhum telefone ou chat_id válido encontrado no texto.', false);
   say($('impOut'), `Importando ${list.length} linhas...`, true);
   try {
     const r = await api('/contacts/import', {
       method: 'POST',
-      body: JSON.stringify({ contacts: list, opt_in: $('impOpt').checked, tag: $('impTag').value }),
+      body: JSON.stringify({ contacts: list, opt_in: $('impOpt').checked, tag: $('impTag').value, channel_id: channelId || undefined }),
     });
     say($('impOut'),
       `Novos: ${r.inserted} | atualizados: ${r.updated} | inválidos: ${r.invalid} | descadastrados ignorados: ${r.opted_out_ignored}`, true);
@@ -388,16 +397,22 @@ S.templates = [];
 const isMeta = () => { const c = S.channels.find((x) => x.id === $('cChannel').value); return !!c && c.driver === 'meta_cloud'; };
 
 async function loadChannels() {
-  try { S.channels = (await api('/channels')).filter((c) => c.driver !== 'instagram'); } catch (_) { S.channels = []; } // campanhas so existem no WhatsApp
+  try { S.channels = (await api('/channels')).filter((c) => ['evolution_baileys', 'meta_cloud', 'telegram'].includes(c.driver)); } catch (_) { S.channels = []; }
   const sel = $('cChannel');
   const cur = sel.value;
   sel.textContent = '';
   for (const c of S.channels) {
-    const kind = c.driver === 'meta_cloud' ? 'API oficial' : 'QR Code';
+    const kind = c.driver === 'meta_cloud' ? 'API oficial' : c.driver === 'telegram' ? 'Telegram' : 'QR Code';
     sel.append(new Option(`${c.name} (${kind})${c.status === 'connected' ? '' : ' - desconectado'}`, c.id));
   }
   if (!S.channels.length) sel.append(new Option('Nenhum número conectado (veja Conexões)', ''));
   sel.value = [...sel.options].some((o) => o.value === cur) ? cur : (S.channels.find((c) => c.status === 'connected') || S.channels[0] || {}).id || '';
+  const imp = $('impChannel');
+  const impCur = imp.value;
+  imp.textContent = '';
+  imp.append(new Option('Automático', ''));
+  for (const c of S.channels) imp.append(new Option(`${c.name} (${c.driver === 'telegram' ? 'Telegram' : 'WhatsApp'})`, c.id));
+  imp.value = [...imp.options].some((o) => o.value === impCur) ? impCur : '';
   await onChannelChange();
 }
 
@@ -693,6 +708,7 @@ function renderCamp(c) {
   tags.append(el('span', LABEL[c.status] || c.status, 'pill ' + (PILL[c.status] || '')));
   if (c.team_id && c.team_name) tags.append(teamChip(c.team_id, 'Respostas: ' + c.team_name));
   if (c.channel_driver === 'meta_cloud') tags.append(chipWith('shield-check', 'API oficial', 'info'));
+  else if (c.channel_driver === 'telegram') tags.append(chipWith('send', c.channel_name ? 'Telegram: ' + c.channel_name : 'Telegram', 'tg'));
   else if (S.channels.length > 1 && c.channel_name) tags.append(chipWith('smartphone', c.channel_name));
   if (c.channel_driver === 'meta_cloud' && c.template_name) tags.append(chipWith('file-text', `${c.template_name} (${c.template_language})`));
   if (c.media_name) tags.append(chipWith('paperclip', `${c.media_name} (${fmtSize(c.media_size)})`));

@@ -4,20 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>Finly</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='4' y1='2' x2='28' y2='30' gradientUnits='userSpaceOnUse'%3E%3Cstop stop-color='%2334d399'/%3E%3Cstop offset='1' stop-color='%23059669'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='9' fill='url(%23g)'/%3E%3Cpath d='M11.5 22.5v-13h9.5M11.5 15.5h6.5' fill='none' stroke='%23fff' stroke-width='2.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='21.6' cy='21.6' r='2.3' fill='%23fff'/%3E%3C/svg%3E">
+<title>WConecta</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23059669'/%3E%3Cpath d='M7 10l4.5 12L16 13l4.5 9L25 10' fill='none' stroke='%23fff' stroke-width='2.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
 <script>try{var t=localStorage.getItem('finly_theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
 <link rel="stylesheet" href="/assets/app.css">
+<style>.ch-badge.tg{color:#229ed9;background:rgba(34,158,217,.14);border-color:rgba(34,158,217,.35)}</style>
 </head>
 <body>
 
 <!-- Entrada (a conta é criada no clique, para o som de novas mensagens funcionar) -->
 <div id="login" class="login" hidden>
   <section class="login-art">
-    <div class="brand" data-logo><span>Finly</span></div>
+    <div class="brand" data-logo><span>WConecta</span></div>
     <div>
       <span class="login-badge"><b>NOVO</b> Atendimento em equipe, no WhatsApp</span>
       <h2 class="login-headline">Cada cliente com <em>a equipe certa.</em></h2>
@@ -32,7 +33,7 @@
   </section>
   <main class="login-main">
     <form class="login-form" id="loginForm">
-      <div class="brand-mini" data-logo><span>Finly</span></div>
+      <div class="brand-mini" data-logo><span>WConecta</span></div>
       <h1>Entrar</h1>
       <p class="lead">Entre com seu e-mail e senha.</p>
       <label class="field">E-mail <input id="email" type="email" autocomplete="username" required></label>
@@ -57,7 +58,7 @@
       <!-- Painel esquerdo -->
       <aside id="side">
         <div class="side-top">
-          <div class="side-title"><h2>Conversas</h2><small id="listCount"></small></div>
+          <div class="side-title"><h2>Conversas</h2><small id="listCount"></small><button id="btnNewConv" class="ghost" type="button" style="margin-left:auto" title="Iniciar uma nova conversa"><span data-ic="plus"></span>Nova conversa</button></div>
           <div class="search"><span data-ic="search"></span><input id="search" type="search" placeholder="Buscar nome ou telefone" aria-label="Buscar conversa"></div>
           <div id="filters">
             <div class="tabs" role="tablist">
@@ -142,6 +143,32 @@
   </div>
 </div>
 
+<div id="modalNew" class="modal" hidden>
+  <div class="modal-box" role="dialog" aria-labelledby="ncTitle">
+    <button type="button" class="modal-x" data-nc-close aria-label="Fechar" title="Fechar"><span data-ic="x"></span></button>
+    <div class="modal-ic"><span data-ic="message"></span></div>
+    <h2 id="ncTitle">Nova conversa</h2>
+    <form id="ncForm">
+      <label class="field">Número do WhatsApp <select id="ncChannel"></select></label>
+      <label class="field">Telefone com DDD <input id="ncPhone" type="tel" inputmode="tel" placeholder="(62) 99999-9999"></label>
+      <label class="field">Nome (opcional) <input id="ncName" type="text"></label>
+      <div id="ncBoxText" hidden>
+        <label class="field">Mensagem <textarea id="ncText" rows="4" placeholder="Escreva a primeira mensagem"></textarea></label>
+      </div>
+      <div id="ncBoxTpl" hidden>
+        <label class="field">Modelo aprovado <select id="ncTpl"></select></label>
+        <div id="ncVars"></div>
+        <div class="tpl-preview" id="ncPreview" style="margin-top:8px"></div>
+      </div>
+      <div class="err" id="ncErr"></div>
+      <div class="row end">
+        <button type="button" data-nc-close>Cancelar</button>
+        <button type="submit" class="primary" id="ncSend"><span data-ic="send"></span>Iniciar conversa</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <div id="toast" hidden role="status"></div>
 
 <script src="/assets/rail.js"></script>
@@ -217,9 +244,9 @@ function saveTokens(s) {
 }
 function showLogin(msg) {
   S.timers.forEach(clearInterval); S.timers = []; S.me = null; S.sel = null;
-  $('app').hidden = true; $('login').hidden = false;
+  $('app').hidden = true; $('login').hidden = false; $('modalNew').hidden = true;
   $('loginErr').textContent = msg || '';
-  document.title = 'Finly';
+  document.title = 'WConecta';
 }
 function logout(msg) {
   clearBlobs();
@@ -327,12 +354,13 @@ function convName(c) {
   return ct.name || ct.phone || (ct.instagram_username ? '@' + ct.instagram_username : '') || String(c.external_chat_id || '').split('@')[0];
 }
 // Etiqueta do canal: Instagram (rosa/roxo) ou WhatsApp (verde)
+const isTg = (c) => !!c && (c.platform === 'telegram' || (!!c.channel && c.channel.driver === 'telegram'));
 const isIg = (chan) => !!chan && chan.driver === 'instagram';
-function chBadge(chan) {
-  const ig = isIg(chan);
-  const b = el('span', undefined, 'ch-badge ' + (ig ? 'ig' : 'wa'));
-  b.title = ig ? 'Conversa do Instagram Direct' : 'Conversa do WhatsApp';
-  b.append(icon(ig ? 'instagram' : 'message'), document.createTextNode(ig ? 'Instagram' : 'WhatsApp'));
+function chBadge(conv) {
+  const [cls, label, ic, title] = isTg(conv) ? ['tg', 'Telegram', 'send', 'Conversa do Telegram'] : isIg(conv.channel) ? ['ig', 'Instagram', 'instagram', 'Conversa do Instagram Direct'] : ['wa', 'WhatsApp', 'message', 'Conversa do WhatsApp'];
+  const b = el('span', undefined, 'ch-badge ' + cls);
+  b.title = title;
+  b.append(icon(ic), document.createTextNode(label));
   return b;
 }
 function beep() {
@@ -370,7 +398,7 @@ $('teamFilter').onchange = () => { S.teamFilter = $('teamFilter').value; loadLis
 function updateUnread(n) {
   if (S.unread !== null && n > S.unread) beep();
   S.unread = n;
-  document.title = (n ? `(${n}) ` : '') + 'Finly';
+  document.title = (n ? `(${n}) ` : '') + 'WConecta';
   const b = $('navBadge');
   if (b) { b.hidden = !n; b.textContent = String(n || ''); }
   $('cUnread').textContent = n ? String(n) : '';
@@ -416,7 +444,7 @@ function renderList(items) {
     const t = el('div', undefined, 'top');
     t.append(el('span', convName(c), 'name'), el('span', fmtTime(c.last_message_at), 'time'));
     const meta = el('div', undefined, 'meta');
-    meta.append(chBadge(c.channel), el('span', c.assignee ? c.assignee.name : 'Sem atendente', 'hint'));
+    meta.append(chBadge(c), el('span', c.assignee ? c.assignee.name : 'Sem atendente', 'hint'));
     if (c.team) meta.append(teamChip(c.team));
     if (c.unread_count > 0) meta.append(el('span', String(c.unread_count), 'badge'));
     mid.append(t, el('div', c.last_message_preview || '', 'prev'), meta);
@@ -482,8 +510,9 @@ function renderHead(c, w) {
 
   const sub = $('chatSub');
   sub.textContent = '';
-  if (c.channel) sub.append(chBadge(c.channel));
+  if (c.channel || isTg(c)) sub.append(chBadge(c));
   if (c.contact && c.contact.phone) sub.append(el('span', '+' + c.contact.phone));
+  else if (isTg(c) && c.external_chat_id) sub.append(el('span', 'ID ' + String(c.external_chat_id).split('@')[0]));
   if (c.contact && c.contact.instagram_username) sub.append(el('span', '@' + c.contact.instagram_username));
   sub.append(el('span', c.assignee ? 'Atendente: ' + c.assignee.name : 'Sem atendente'));
   if (c.team) sub.append(teamChip(c.team));
@@ -919,6 +948,106 @@ $('tplSend').onclick = async () => {
     $('tplErr').textContent = e.message;
   } finally {
     $('tplSend').disabled = false;
+  }
+};
+
+const NC = { channels: [], templates: [], req: 0, busy: false };
+const ncChan = () => NC.channels.find((c) => c.id === $('ncChannel').value);
+const ncTpl = () => NC.templates.find((t) => t.id === $('ncTpl').value && t.channel_id === $('ncChannel').value);
+const ncValues = () => [...$('ncVars').querySelectorAll('input')].map((i) => i.value.trim());
+
+function ncPreview() {
+  const t = ncTpl();
+  const vals = ncValues();
+  $('ncPreview').textContent = t ? String(t.body_text || '').replace(/\{\{\s*(\d+)\s*\}\}/g, (m, n) => vals[Number(n) - 1] || m) : '';
+}
+function ncRenderVars() {
+  const t = ncTpl();
+  $('ncVars').textContent = '';
+  for (let i = 1; i <= (t ? t.params_count : 0); i++) {
+    const label = el('label', `Variável {{${i}}}`, 'field');
+    const inp = el('input');
+    inp.oninput = ncPreview;
+    label.append(inp);
+    $('ncVars').append(label);
+  }
+  ncPreview();
+}
+function ncChannelChange() {
+  const c = ncChan();
+  const meta = !!c && c.driver === 'meta_cloud';
+  $('ncBoxTpl').hidden = !meta;
+  $('ncBoxText').hidden = !c || meta;
+  $('ncErr').textContent = '';
+  const sel = $('ncTpl');
+  sel.textContent = '';
+  if (!meta) return;
+  const list = NC.templates.filter((t) => t.channel_id === c.id);
+  for (const t of list) sel.append(new Option(`${t.name} (${t.language})`, t.id));
+  if (!list.length) sel.append(new Option('Nenhum modelo aprovado neste número', ''));
+  ncRenderVars();
+}
+async function ncOpen() {
+  const my = ++NC.req;
+  $('ncForm').reset();
+  NC.channels = []; NC.templates = [];
+  $('ncChannel').textContent = '';
+  $('ncChannel').append(new Option('Carregando...', ''));
+  ncChannelChange();
+  $('ncSend').disabled = true;
+  $('modalNew').hidden = false;
+  try {
+    const r = await api('/api/inbox/start-options');
+    if (my !== NC.req) return;
+    NC.channels = (r.channels || []).filter((c) => c.driver === 'evolution_baileys' || c.driver === 'meta_cloud');
+    NC.templates = r.templates || [];
+    $('ncChannel').textContent = '';
+    for (const c of NC.channels) $('ncChannel').append(new Option(`${c.name} (${c.driver === 'meta_cloud' ? 'API oficial' : 'QR Code'})`, c.id));
+    if (!NC.channels.length) $('ncChannel').append(new Option('Nenhum número disponível', ''));
+    ncChannelChange();
+    $('ncSend').disabled = NC.busy || !NC.channels.length;
+    $('ncPhone').focus();
+  } catch (e) {
+    if (my === NC.req) $('ncErr').textContent = 'Erro: ' + e.message;
+  }
+}
+$('btnNewConv').onclick = ncOpen;
+$('ncChannel').onchange = ncChannelChange;
+$('ncTpl').onchange = ncRenderVars;
+document.querySelectorAll('[data-nc-close]').forEach((b) => { b.onclick = () => { $('modalNew').hidden = true; }; });
+$('modalNew').addEventListener('mousedown', (e) => { if (e.target === $('modalNew')) $('modalNew').hidden = true; });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('modalNew').hidden = true; });
+
+$('ncForm').onsubmit = async (ev) => {
+  ev.preventDefault();
+  if (NC.busy) return;
+  const fail = (msg) => { $('ncErr').textContent = msg; };
+  const c = ncChan();
+  if (!c) return fail('Escolha um número.');
+  const phone = $('ncPhone').value.replace(/\D/g, '');
+  if (phone.length < 10 || phone.length > 15) return fail('Informe o telefone com DDD.');
+  const body = { channel_id: c.id, phone, name: $('ncName').value.trim() || undefined };
+  if (c.driver === 'meta_cloud') {
+    const t = ncTpl();
+    if (!t) return fail('Escolha um modelo aprovado.');
+    const params = ncValues();
+    if (params.some((v) => !v)) return fail('Preencha todas as variáveis.');
+    Object.assign(body, { template_id: t.id, template_params: params });
+  } else {
+    body.text = $('ncText').value.trim();
+    if (!body.text) return fail('Escreva a mensagem.');
+  }
+  NC.busy = true; $('ncSend').disabled = true; fail('');
+  try {
+    const r = await post('/api/inbox/conversations/start', body);
+    $('modalNew').hidden = true;
+    $('filters').querySelector('button[data-f="all"]').click();
+    openConv(r.conversation_id);
+  } catch (e) {
+    if ($('modalNew').hidden) toast('Erro: ' + e.message, 'error');
+    else fail('Erro: ' + e.message);
+  } finally {
+    NC.busy = false; $('ncSend').disabled = false;
   }
 };
 
