@@ -98,14 +98,14 @@ function parseContactItems(items, telegramChannel) {
 }
 
 // Map chave -> contato ja salvo
-async function lookupContacts(keys) {
+async function lookupContacts(keys, tenantId) {
   const columns = 'id,name,phone,jid,tags,opt_in,opted_out';
   const phones = keys.filter((k) => !k.endsWith('@telegram'));
   const jids = keys.filter((k) => k.endsWith('@telegram'));
   const rows = [];
   for (const [column, values] of [['phone', [...new Set(phones.flatMap(phoneVariants))]], ['jid', jids]]) {
     for (const part of chunk(values, 200)) {
-      const { data, error } = await supabase.from('contacts').select(columns).in(column, part);
+      const { data, error } = await supabase.from('contacts').select(columns).eq('tenant_id', tenantId).in(column, part);
       if (error) throw error;
       rows.push(...data);
     }
@@ -126,9 +126,9 @@ async function lookupContacts(keys) {
   return found;
 }
 
-async function isTelegramChannel(channelId) {
+async function isTelegramChannel(channelId, tenantId) {
   if (!channelId) return false;
-  const { data, error } = await supabase.from('channels').select('driver').eq('id', channelId).maybeSingle();
+  const { data, error } = await supabase.from('channels').select('driver').eq('id', channelId).eq('tenant_id', tenantId).maybeSingle();
   if (error) throw error;
   if (!data) throw Object.assign(new Error('canal nao encontrado'), { httpStatus: 400 });
   return data.driver === 'telegram';
@@ -138,6 +138,7 @@ async function isTelegramChannel(channelId) {
 
 router.get('/contacts', async (req, res) => {
   try {
+    const tenantId = req.agent.tenant_id;
     const limit = clamp(req.query.limit ?? 100, 1, 1000, 100);
     const offset = clamp(req.query.offset ?? 0, 0, 10_000_000, 0);
     // remove caracteres que quebram o filtro "or" do Supabase
@@ -145,7 +146,10 @@ router.get('/contacts', async (req, res) => {
     const tag = String(req.query.tag || '').trim().toLowerCase();
 
     const build = (options) => {
-      let query = supabase.from('contacts').select(options?.head ? 'id' : 'id,name,phone,jid,tags,opt_in,opted_out', options);
+      let query = supabase
+        .from('contacts')
+        .select(options?.head ? 'id' : 'id,name,phone,jid,tags,opt_in,opted_out', options)
+        .eq('tenant_id', tenantId);
       if (q) {
         const parts = [`name.ilike.%${q}%`, `phone.ilike.%${q}%`, `jid.ilike.%${q}%`];
         const digits = q.replace(/\D/g, '');
@@ -174,9 +178,10 @@ router.get('/contacts', async (req, res) => {
   }
 });
 
-router.get('/contacts/tags', async (_req, res) => {
+router.get('/contacts/tags', async (req, res) => {
   try {
-    const rows = await fetchAll(() => supabase.from('contacts').select('id,tags,opt_in,opted_out').order('id'));
+    const tenantId = req.agent.tenant_id;
+    const rows = await fetchAll(() => supabase.from('contacts').select('id,tags,opt_in,opted_out').eq('tenant_id', tenantId).order('id'));
     const tags = new Map();
     for (const r of rows) {
       for (const tag of r.tags || []) {
@@ -195,6 +200,7 @@ router.get('/contacts/tags', async (_req, res) => {
 // { id?, name, phone, chat_id, tags, opt_in }
 router.post('/contacts', async (req, res) => {
   try {
+    const tenantId = req.agent.tenant_id;
     const b = req.body || {};
     const rawPhone = String(b.phone ?? '').trim();
     const rawChat = String(b.chat_id ?? '').trim();
@@ -207,13 +213,13 @@ router.post('/contacts', async (req, res) => {
 
     let existing = null;
     if (b.id) {
-      const { data, error } = await supabase.from('contacts').select('*').eq('id', b.id).maybeSingle();
+      const { data, error } = await supabase.from('contacts').select('*').eq('id', b.id).eq('tenant_id', tenantId).maybeSingle();
       if (error) throw error;
       if (!data) return res.status(404).json({ error: 'contato nao encontrado' });
       existing = data;
     } else {
       if (!phone && !jid) return bad(res, 'informe o telefone ou o chat_id');
-      const found = await lookupContacts([phone, jid].filter(Boolean));
+      const found = await lookupContacts([phone, jid].filter(Boolean), tenantId);
       existing = found.get(phone) || found.get(jid) || null;
     }
 
@@ -236,9 +242,9 @@ router.post('/contacts', async (req, res) => {
     let query;
     if (existing) {
       if (!Object.keys(patch).length) return res.json({ ok: true, contact: existing, created: false });
-      query = supabase.from('contacts').update(patch).eq('id', existing.id);
+      query = supabase.from('contacts').update(patch).eq('id', existing.id).eq('tenant_id', tenantId);
     } else {
-      query = supabase.from('contacts').insert({ tags: [], opt_in: true, opt_in_at: new Date().toISOString(), ...patch });
+      query = supabase.from('contacts').insert({ tags: [], opt_in: true, opt_in_at: new Date().toISOString(), ...patch, tenant_id: tenantId });
     }
     const { data: contact, error } = await query.select().single();
     if (error?.code === '23505') return res.status(409).json({ error: 'ja existe um contato com este telefone ou chat_id' });
@@ -252,7 +258,8 @@ router.post('/contacts', async (req, res) => {
 // { force?: true } para excluir mesmo quem pediu para sair
 router.post('/contacts/:id/delete', async (req, res) => {
   try {
-    const { data: c, error } = await supabase.from('contacts').select('id,opted_out').eq('id', req.params.id).maybeSingle();
+    const tenantId = req.agent.tenant_id;
+    const { data: c, error } = await supabase.from('contacts').select('id,opted_out').eq('id', req.params.id).eq('tenant_id', tenantId).maybeSingle();
     if (error) throw error;
     if (!c) return res.status(404).json({ error: 'contato nao encontrado' });
     // Apagar um descadastrado perde o registro do "SAIR": ele poderia voltar numa importacao
@@ -261,7 +268,7 @@ router.post('/contacts/:id/delete', async (req, res) => {
         error: 'este contato pediu para nao receber mensagens; excluir apaga esse registro. Envie force: true para confirmar',
       });
     }
-    const { error: e2 } = await supabase.from('contacts').delete().eq('id', c.id);
+    const { error: e2 } = await supabase.from('contacts').delete().eq('id', c.id).eq('tenant_id', tenantId);
     if (e2?.code === '23503') {
       return res.status(409).json({ error: 'contato com historico (conversas ou campanhas) nao pode ser excluido' });
     }
@@ -275,12 +282,13 @@ router.post('/contacts/:id/delete', async (req, res) => {
 // { phones: ["61999998888", ...], channel_id? }
 router.post('/contacts/resolve-phones', async (req, res) => {
   try {
+    const tenantId = req.agent.tenant_id;
     const { phones, channel_id = null } = req.body || {};
     if (!Array.isArray(phones) || !phones.length) return bad(res, 'envie a lista "phones"');
     if (phones.length > 5000) return bad(res, 'maximo de 5000 numeros por vez');
 
-    const { map, invalid } = parseContactItems(phones, await isTelegramChannel(channel_id));
-    const existing = await lookupContacts([...map.keys()]);
+    const { map, invalid } = parseContactItems(phones, await isTelegramChannel(channel_id, tenantId));
+    const existing = await lookupContacts([...map.keys()], tenantId);
     const items = [...map.entries()].map(([key, c]) => {
       const ex = existing.get(key);
       return {
@@ -298,10 +306,13 @@ router.post('/contacts/resolve-phones', async (req, res) => {
   }
 });
 
-router.get('/contacts/summary', async (_req, res) => {
+router.get('/contacts/summary', async (req, res) => {
   try {
+    const tenantId = req.agent.tenant_id;
     const count = async (build) => {
-      const { count: n, error } = await build(supabase.from('contacts').select('id', { count: 'exact', head: true }));
+      const { count: n, error } = await build(
+        supabase.from('contacts').select('id', { count: 'exact', head: true }).eq('tenant_id', tenantId)
+      );
       if (error) throw error;
       return n || 0;
     };
@@ -320,13 +331,14 @@ router.get('/contacts/summary', async (_req, res) => {
 // Com canal Telegram (ou valor terminado em "@telegram") o identificador e o chat_id.
 router.post('/contacts/import', async (req, res) => {
   try {
+    const tenantId = req.agent.tenant_id;
     const { contacts = [], opt_in = true, tag = '', channel_id = null } = req.body || {};
     if (!Array.isArray(contacts) || !contacts.length) return bad(res, 'envie a lista "contacts"');
     if (contacts.length > 5000) return bad(res, 'maximo de 5000 contatos por importacao');
 
     let telegramImport = false;
     if (channel_id) {
-      const { data: ch, error } = await supabase.from('channels').select('driver').eq('id', channel_id).maybeSingle();
+      const { data: ch, error } = await supabase.from('channels').select('driver').eq('id', channel_id).eq('tenant_id', tenantId).maybeSingle();
       if (error) throw error;
       if (!ch) return bad(res, 'canal nao encontrado');
       telegramImport = ch.driver === 'telegram';
@@ -371,6 +383,7 @@ router.post('/contacts/import', async (req, res) => {
         const { data, error } = await supabase
           .from('contacts')
           .select('id,phone,jid,name,tags,opt_in,opted_out')
+          .eq('tenant_id', tenantId)
           .in(column, part);
         if (error) throw error;
         for (const r of data) existing.set(r[column], r);
@@ -387,6 +400,7 @@ router.post('/contacts/import', async (req, res) => {
       if (!ex) {
         toInsert.push({
           ...c,
+          tenant_id: tenantId,
           opt_in: !!opt_in,
           opt_in_at: opt_in ? now : null,
           tags: cleanTag ? [cleanTag] : [],
@@ -402,7 +416,7 @@ router.post('/contacts/import', async (req, res) => {
       }
       if (cleanTag && !(ex.tags || []).includes(cleanTag)) patch.tags = [...(ex.tags || []), cleanTag];
       if (Object.keys(patch).length) {
-        const { error } = await supabase.from('contacts').update(patch).eq('id', ex.id);
+        const { error } = await supabase.from('contacts').update(patch).eq('id', ex.id).eq('tenant_id', tenantId);
         if (error) throw error;
         updated++;
       }
@@ -454,7 +468,7 @@ async function insertRecipients(campaignId, contactIds) {
 }
 
 // Salva a lista colada/CSV na base de contatos e devolve quem pode receber
-async function upsertAudienceList(items, { telegram, optIn }) {
+async function upsertAudienceList(items, { telegram, optIn }, tenantId) {
   const { map, invalid } = parseContactItems(items, telegram);
   // lista de WhatsApp nao aceita chat_id e vice-versa
   let wrongChannel = 0;
@@ -464,7 +478,7 @@ async function upsertAudienceList(items, { telegram, optIn }) {
       wrongChannel++;
     }
   }
-  const existing = await lookupContacts([...map.keys()]);
+  const existing = await lookupContacts([...map.keys()], tenantId);
   const now = new Date().toISOString();
   const excluded = { invalid: invalid + wrongChannel, no_opt_in: 0, opted_out: 0 };
   const ids = new Map(); // chave -> id elegivel
@@ -475,6 +489,7 @@ async function upsertAudienceList(items, { telegram, optIn }) {
     if (!ex) {
       toInsert.push({
         ...(telegram ? { jid: c.jid, phone: null } : { phone: c.phone }),
+        tenant_id: tenantId,
         name: c.name,
         tags: [],
         opt_in: optIn,
@@ -489,7 +504,7 @@ async function upsertAudienceList(items, { telegram, optIn }) {
       patch.opt_in_at = now;
     }
     if (Object.keys(patch).length) {
-      const { error } = await supabase.from('contacts').update(patch).eq('id', ex.id);
+      const { error } = await supabase.from('contacts').update(patch).eq('id', ex.id).eq('tenant_id', tenantId);
       if (error) throw error;
     }
     if (ex.opted_out) excluded.opted_out++;
@@ -510,14 +525,14 @@ async function upsertAudienceList(items, { telegram, optIn }) {
 }
 
 // { mode: 'all' } | { mode: 'tag', tag } | { mode: 'list' | 'csv', items, opt_in? }
-async function resolveAudience(audience, channel) {
+async function resolveAudience(audience, channel, tenantId) {
   const telegram = channel.driver === 'telegram';
   if (['list', 'csv'].includes(audience.mode)) {
-    return upsertAudienceList(audience.items, { telegram, optIn: isTrue(audience.opt_in) });
+    return upsertAudienceList(audience.items, { telegram, optIn: isTrue(audience.opt_in) }, tenantId);
   }
   const tag = audience.mode === 'tag' ? String(audience.tag || '').trim().toLowerCase() : '';
   const rows = await fetchAll(() => {
-    let q = supabase.from('contacts').select('id').eq('opt_in', true).eq('opted_out', false).order('id');
+    let q = supabase.from('contacts').select('id').eq('tenant_id', tenantId).eq('opt_in', true).eq('opted_out', false).order('id');
     q = telegram ? q.like('jid', '%@telegram') : q.not('phone', 'is', null);
     if (tag) q = q.contains('tags', [tag]);
     return q;
@@ -525,11 +540,13 @@ async function resolveAudience(audience, channel) {
   return { ids: rows.map((r) => r.id), excluded: null };
 }
 
-router.get('/campaigns', async (_req, res) => {
+router.get('/campaigns', async (req, res) => {
   try {
+    const tenantId = req.agent.tenant_id;
     const { data: camps, error } = await supabase
       .from('campaigns')
       .select('*')
+      .eq('tenant_id', tenantId)
       .order('created_at', { ascending: false })
       .limit(30);
     if (error) throw error;
@@ -542,9 +559,9 @@ router.get('/campaigns', async (_req, res) => {
       for (const s of st || []) stats[s.campaign_id] = s;
     }
     const empty = { total: 0, pending: 0, sent: 0, delivered: 0, read: 0, failed: 0, skipped: 0 };
-    const { data: teams } = await supabase.from('teams').select('id,name');
+    const { data: teams } = await supabase.from('teams').select('id,name').eq('tenant_id', tenantId);
     const teamName = new Map((teams || []).map((t) => [t.id, t.name]));
-    const { data: chans } = await supabase.from('channels').select('id,name,driver');
+    const { data: chans } = await supabase.from('channels').select('id,name,driver').eq('tenant_id', tenantId);
     const chanOf = new Map((chans || []).map((c) => [c.id, c]));
     res.json(
       camps.map((c) => ({
@@ -562,6 +579,7 @@ router.get('/campaigns', async (_req, res) => {
 
 router.post('/campaigns', async (req, res) => {
   try {
+    const tenantId = req.agent.tenant_id;
     const b = req.body || {};
     const name = String(b.name || '').trim();
     const messageBody = String(b.message_body || '').trim();
@@ -606,12 +624,12 @@ router.post('/campaigns', async (req, res) => {
 
     const teamId = b.team_id || null;
     if (teamId) {
-      const { data: team } = await supabase.from('teams').select('id').eq('id', teamId).maybeSingle();
+      const { data: team } = await supabase.from('teams').select('id').eq('id', teamId).eq('tenant_id', tenantId).maybeSingle();
       if (!team) return bad(res, 'equipe nao encontrada');
     }
 
     // Canal escolhido (qualquer tipo). Sem escolha: o primeiro numero por QR Code.
-    let chQuery = supabase.from('channels').select('*');
+    let chQuery = supabase.from('channels').select('*').eq('tenant_id', tenantId);
     chQuery = b.channel_id ? chQuery.eq('id', b.channel_id) : chQuery.eq('driver', 'evolution_baileys');
     const { data: channel, error: eCh } = await chQuery.order('created_at').limit(1).maybeSingle();
     if (eCh) throw eCh;
@@ -631,6 +649,7 @@ router.post('/campaigns', async (req, res) => {
         .from('message_templates')
         .select('*')
         .eq('channel_id', channel.id)
+        .eq('tenant_id', tenantId)
         .eq('name', tn)
         .eq('language', tl)
         .maybeSingle();
@@ -651,6 +670,7 @@ router.post('/campaigns', async (req, res) => {
       .from('campaigns')
       .insert({
         name,
+        tenant_id: tenantId,
         channel_id: channel.id,
         message_body: template ? template.body_text : messageBody,
         ...(template ? { template_name: template.name, template_language: template.language, template_params: templateParams } : {}),
@@ -678,17 +698,17 @@ router.post('/campaigns', async (req, res) => {
     let recipients;
     let excluded;
     try {
-      const result = await resolveAudience(audience, channel);
+      const result = await resolveAudience(audience, channel, tenantId);
       excluded = result.excluded;
       recipients = result.ids.length;
       if (recipients) await insertRecipients(camp.id, result.ids);
     } catch (e) {
-      await supabase.from('campaigns').delete().eq('id', camp.id); // nao deixa campanha pela metade
+      await supabase.from('campaigns').delete().eq('id', camp.id).eq('tenant_id', tenantId); // nao deixa campanha pela metade
       throw e;
     }
 
     if (!recipients) {
-      await supabase.from('campaigns').delete().eq('id', camp.id);
+      await supabase.from('campaigns').delete().eq('id', camp.id).eq('tenant_id', tenantId);
       const detail = excluded
         ? ` (sem opt-in: ${excluded.no_opt_in}, descadastrados: ${excluded.opted_out}, invalidos: ${excluded.invalid})`
         : audience.mode === 'tag' ? ` para a etiqueta "${audience.tag}"` : '';
@@ -744,16 +764,17 @@ const REPORT_STATUSES = ['queued', 'sent', 'delivered', 'read', 'replied', 'fail
 
 router.get('/campaigns/:id/report', async (req, res) => {
   try {
+    const tenantId = req.agent.tenant_id;
     const status = String(req.query.status || '');
     if (status && !REPORT_STATUSES.includes(status)) return bad(res, 'status invalido');
 
-    const { data: c, error } = await supabase.from('campaigns').select('*').eq('id', req.params.id).maybeSingle();
+    const { data: c, error } = await supabase.from('campaigns').select('*').eq('id', req.params.id).eq('tenant_id', tenantId).maybeSingle();
     if (error) throw error;
     if (!c) return res.status(404).json({ error: 'campanha nao encontrada' });
 
     const one = async (table, columns, id) => {
       if (!id) return null;
-      const { data, error: e } = await supabase.from(table).select(columns).eq('id', id).maybeSingle();
+      const { data, error: e } = await supabase.from(table).select(columns).eq('id', id).eq('tenant_id', tenantId).maybeSingle();
       if (e) throw e;
       return data;
     };
@@ -820,11 +841,12 @@ const COPY_FIELDS = [
 
 router.post('/campaigns/:id/duplicate', async (req, res) => {
   try {
-    const { data: c, error } = await supabase.from('campaigns').select('*').eq('id', req.params.id).maybeSingle();
+    const tenantId = req.agent.tenant_id;
+    const { data: c, error } = await supabase.from('campaigns').select('*').eq('id', req.params.id).eq('tenant_id', tenantId).maybeSingle();
     if (error) throw error;
     if (!c) return res.status(404).json({ error: 'campanha nao encontrada' });
 
-    const copy = { name: `${c.name} (cópia)`, status: 'draft', created_by: req.agent?.id || null };
+    const copy = { name: `${c.name} (cópia)`, tenant_id: tenantId, status: 'draft', created_by: req.agent?.id || null };
     for (const f of COPY_FIELDS) if (c[f] !== null && c[f] !== undefined) copy[f] = c[f];
     // Datas que ja passaram nao sao copiadas (a copia venceria ou dispararia na hora)
     for (const f of ['scheduled_at', 'expires_at']) if (c[f] && Date.parse(c[f]) > Date.now()) copy[f] = c[f];
@@ -838,7 +860,7 @@ router.post('/campaigns/:id/duplicate', async (req, res) => {
     try {
       await insertRecipients(camp.id, ids);
     } catch (e) {
-      await supabase.from('campaigns').delete().eq('id', camp.id);
+      await supabase.from('campaigns').delete().eq('id', camp.id).eq('tenant_id', tenantId);
       throw e;
     }
     res.json({ ok: true, campaign: camp, recipients: ids.length });
@@ -849,6 +871,16 @@ router.post('/campaigns/:id/duplicate', async (req, res) => {
 
 router.get('/campaigns/:id/recipients', async (req, res) => {
   try {
+    const tenantId = req.agent.tenant_id;
+    const { data: camp, error: eCamp } = await supabase
+      .from('campaigns')
+      .select('id')
+      .eq('id', req.params.id)
+      .eq('tenant_id', tenantId)
+      .maybeSingle();
+    if (eCamp) throw eCamp;
+    if (!camp) return res.status(404).json({ error: 'campanha nao encontrada' });
+
     let q = supabase
       .from('campaign_recipients')
       .select('id,status,error,sent_at,contact:contacts(name,phone,jid)')
@@ -867,15 +899,16 @@ router.get('/campaigns/:id/recipients', async (req, res) => {
 // { team_id: "uuid" | null } muda a equipe que recebe as respostas (nao vale para campanha encerrada)
 router.post('/campaigns/:id/team', async (req, res) => {
   try {
+    const tenantId = req.agent.tenant_id;
     const teamId = req.body?.team_id || null;
-    const { data: c } = await supabase.from('campaigns').select('id,status').eq('id', req.params.id).maybeSingle();
+    const { data: c } = await supabase.from('campaigns').select('id,status').eq('id', req.params.id).eq('tenant_id', tenantId).maybeSingle();
     if (!c) return res.status(404).json({ error: 'campanha nao encontrada' });
     if (['done', 'canceled'].includes(c.status)) return bad(res, 'campanha ja encerrada');
     if (teamId) {
-      const { data: team } = await supabase.from('teams').select('id').eq('id', teamId).maybeSingle();
+      const { data: team } = await supabase.from('teams').select('id').eq('id', teamId).eq('tenant_id', tenantId).maybeSingle();
       if (!team) return bad(res, 'equipe nao encontrada');
     }
-    const { error } = await supabase.from('campaigns').update({ team_id: teamId }).eq('id', c.id);
+    const { error } = await supabase.from('campaigns').update({ team_id: teamId }).eq('id', c.id).eq('tenant_id', tenantId);
     if (error) throw error;
     res.json({ ok: true });
   } catch (e) {
@@ -898,17 +931,19 @@ const rawBody = express.raw({ type: () => true, limit: MAX_BYTES + 1024 });
 // ATENCAO: estas rotas ficam ANTES de "/campaigns/:id/:action" para nao serem confundidas com ela.
 router.post('/campaigns/:id/media', rawBody, async (req, res) => {
   try {
+    const tenantId = req.agent.tenant_id;
     const { data: c, error } = await supabase
       .from('campaigns')
       .select('id,status,channel_id')
       .eq('id', req.params.id)
+      .eq('tenant_id', tenantId)
       .maybeSingle();
     if (error) throw error;
     if (!c) return res.status(404).json({ error: 'campanha nao encontrada' });
     if (!['draft', 'paused'].includes(c.status)) {
       return bad(res, 'so e possivel trocar o anexo de uma campanha em rascunho ou pausada');
     }
-    const { data: ch } = await supabase.from('channels').select('driver').eq('id', c.channel_id).maybeSingle();
+    const { data: ch } = await supabase.from('channels').select('driver').eq('id', c.channel_id).eq('tenant_id', tenantId).maybeSingle();
     if (ch?.driver === 'meta_cloud') {
       return bad(res, 'no WhatsApp oficial a campanha usa um modelo aprovado; anexos ainda nao sao suportados nesse canal');
     }
@@ -928,7 +963,8 @@ router.post('/campaigns/:id/media', rawBody, async (req, res) => {
     const { error: e2 } = await supabase
       .from('campaigns')
       .update({ media_path: path, media_mime: mime, media_name: name, media_size: buffer.length, note: null })
-      .eq('id', c.id);
+      .eq('id', c.id)
+      .eq('tenant_id', tenantId);
     if (e2) throw e2;
     res.json({ ok: true, media: { name, mime, size: buffer.length, kind } });
   } catch (e) {
@@ -938,14 +974,16 @@ router.post('/campaigns/:id/media', rawBody, async (req, res) => {
 
 router.post('/campaigns/:id/media/remove', async (req, res) => {
   try {
-    const { data: c, error } = await supabase.from('campaigns').select('id,status').eq('id', req.params.id).maybeSingle();
+    const tenantId = req.agent.tenant_id;
+    const { data: c, error } = await supabase.from('campaigns').select('id,status').eq('id', req.params.id).eq('tenant_id', tenantId).maybeSingle();
     if (error) throw error;
     if (!c) return res.status(404).json({ error: 'campanha nao encontrada' });
     if (!['draft', 'paused'].includes(c.status)) return bad(res, 'so e possivel remover o anexo de uma campanha em rascunho ou pausada');
     const { error: e2 } = await supabase
       .from('campaigns')
       .update({ media_path: null, media_mime: null, media_name: null, media_size: null })
-      .eq('id', c.id);
+      .eq('id', c.id)
+      .eq('tenant_id', tenantId);
     if (e2) throw e2;
     res.json({ ok: true });
   } catch (e) {
@@ -962,10 +1000,11 @@ const TRANSITIONS = {
 
 router.post('/campaigns/:id/:action', async (req, res) => {
   try {
+    const tenantId = req.agent.tenant_id;
     const t = Object.hasOwn(TRANSITIONS, req.params.action) ? TRANSITIONS[req.params.action] : null;
     if (!t) return res.status(404).json({ error: 'acao desconhecida' });
 
-    const { data: c, error } = await supabase.from('campaigns').select('id,status').eq('id', req.params.id).maybeSingle();
+    const { data: c, error } = await supabase.from('campaigns').select('id,status').eq('id', req.params.id).eq('tenant_id', tenantId).maybeSingle();
     if (error) throw error;
     if (!c) return res.status(404).json({ error: 'campanha nao encontrada' });
     // A API oficial ja inicia ao criar: um "start" repetido do painel nao e erro
@@ -980,7 +1019,8 @@ router.post('/campaigns/:id/:action', async (req, res) => {
     const { error: e2 } = await supabase
       .from('campaigns')
       .update({ status: t.to, note: null, pause_reason: null })
-      .eq('id', c.id);
+      .eq('id', c.id)
+      .eq('tenant_id', tenantId);
     if (e2) throw e2;
     res.json({ ok: true, status: t.to });
   } catch (e) {
