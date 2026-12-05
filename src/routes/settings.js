@@ -4,6 +4,7 @@ import { requireAdmin } from '../services/auth.js';
 
 // requireAdmin vai em cada rota (e nao em router.use): este router e montado na raiz de /api
 // e um router.use bloquearia os atendentes nas rotas registradas depois dele.
+// Isolamento: TODA leitura/escrita aqui e filtrada por req.agent.tenant_id.
 const router = Router();
 
 const ACCOUNT_FIELDS = ['trade_name', 'company_type', 'legal_name', 'cnpj', 'email', 'phone', 'cep', 'address'];
@@ -11,21 +12,51 @@ const REQUIRED_FIELDS = new Set(['trade_name', 'company_type']);
 const SCHEDULE_FIELDS = ['business_hours', 'timezone', 'auto_reply_enabled', 'auto_reply_message'];
 const CATEGORIES = ['marketing', 'utility', 'authentication', 'service'];
 const MAX_PERIOD_DAYS = 366;
+const DEFAULT_TIMEZONE = 'America/Sao_Paulo';
 
 const httpError = (status, message) => Object.assign(new Error(message), { status });
 const fail = (res, e) => res.status(e.status || 500).json({ error: e.message || String(e) });
 const pick = (obj, fields) => Object.fromEntries(fields.map((f) => [f, obj?.[f] ?? null]));
 
-async function loadSettings() {
-  const { data, error } = await supabase.from('company_settings').select('*').eq('id', 1).maybeSingle();
+// Empresa do usuario logado (id vem do atendente; nome e so para o registro inicial)
+const scopeOf = (req) => {
+  const id = req.agent?.tenant_id;
+  if (!id) throw httpError(401, 'nao autorizado');
+  return { id, name: req.tenant?.name || null };
+};
+
+// Leitura pura: nao cria nada
+async function readSettings(tenantId) {
+  const { data, error } = await supabase.from('company_settings').select('*').eq('tenant_id', tenantId).maybeSingle();
   if (error) throw error;
   return data;
 }
 
-async function saveSettings(patch) {
+// Le e, se a empresa ainda nao tem registro (tenant novo), cria sob demanda
+async function loadSettings(tenant) {
+  const existing = await readSettings(tenant.id);
+  if (existing) return existing;
+
+  // ignoreDuplicates: duas requisicoes simultaneas nao brigam pelo mesmo tenant
+  const { error } = await supabase
+    .from('company_settings')
+    .upsert(
+      { tenant_id: tenant.id, trade_name: tenant.name, timezone: DEFAULT_TIMEZONE },
+      { onConflict: 'tenant_id', ignoreDuplicates: true }
+    );
+  if (error) throw error;
+
+  const created = await readSettings(tenant.id);
+  if (!created) throw httpError(500, 'nao foi possivel criar as configuracoes da empresa');
+  return created;
+}
+
+async function saveSettings(tenant, patch) {
+  await loadSettings(tenant); // garante o registro do tenant
   const { data, error } = await supabase
     .from('company_settings')
-    .upsert({ id: 1, ...patch, updated_at: new Date().toISOString() }, { onConflict: 'id' })
+    .update({ ...patch, updated_at: new Date().toISOString() })
+    .eq('tenant_id', tenant.id)
     .select()
     .single();
   if (error) throw error;
@@ -162,12 +193,13 @@ function categoryOf(message) {
 }
 
 // Le em paginas: o Supabase limita a quantidade de linhas por consulta
-async function fetchOutbound(start, end) {
+async function fetchOutbound(tenantId, start, end) {
   const all = [];
   for (;;) {
     const { data, error } = await supabase
       .from('messages')
       .select('id,type,channel_id,sent_by,meta_category,conversation:conversations(*)')
+      .eq('tenant_id', tenantId)
       .eq('direction', 'out')
       .in('status', ['sent', 'delivered', 'read']) // falhas e envios pendentes nao sao consumo
       .gte('created_at', start.toISOString())
@@ -181,10 +213,15 @@ async function fetchOutbound(start, end) {
   }
 }
 
-async function lookupById(table, columns, ids) {
+// Sempre limitado ao tenant: um id de outra empresa nunca vira nome na resposta
+async function lookupById(table, columns, ids, tenantId) {
   const found = new Map();
   for (let i = 0; i < ids.length; i += 100) {
-    const { data, error } = await supabase.from(table).select(columns).in('id', ids.slice(i, i + 100));
+    const { data, error } = await supabase
+      .from(table)
+      .select(columns)
+      .eq('tenant_id', tenantId)
+      .in('id', ids.slice(i, i + 100));
     if (error) throw error;
     for (const row of data) found.set(row.id, row);
   }
@@ -195,7 +232,7 @@ const GROUPS = {
   channel: {
     keyOf: (m) => m.channel_id,
     table: 'channels',
-    columns: '*', // so name, type e instance_name saem na resposta
+    columns: 'id,name,type,instance_name', // so isso sai na resposta; nada de credenciais do canal
     describe: (c) => ({ label: c?.name || 'Canal removido', sublabel: [c?.type, c?.instance_name].filter(Boolean).join(' · ') }),
     empty: { label: 'Sem canal', sublabel: '' },
   },
@@ -217,7 +254,7 @@ const GROUPS = {
 
 const zeroCounts = () => ({ marketing: 0, utility: 0, authentication: 0, service: 0, unclassified: 0, total: 0 });
 
-async function buildReport(messages, group) {
+async function buildReport(tenantId, messages, group) {
   const spec = GROUPS[group];
   // Evita um relatorio "tudo Sem equipe" caso a coluna tenha outro nome no banco
   if (group === 'team' && messages.some((m) => m.conversation && !('team_id' in m.conversation))) {
@@ -236,7 +273,7 @@ async function buildReport(messages, group) {
     }
   }
 
-  const info = await lookupById(spec.table, spec.columns, [...buckets.keys()].filter((id) => id !== null));
+  const info = await lookupById(spec.table, spec.columns, [...buckets.keys()].filter((id) => id !== null), tenantId);
   const rows = [...buckets]
     .map(([id, counts]) => ({ id, ...(id === null ? spec.empty : spec.describe(info.get(id))), ...counts }))
     .sort((a, b) => b.total - a.total || a.label.localeCompare(b.label, 'pt-BR'));
@@ -247,12 +284,13 @@ async function buildReport(messages, group) {
 
 router.get('/settings', requireAdmin, async (req, res) => {
   try {
-    const settings = await loadSettings();
-    if (!settings) throw httpError(500, 'configuracoes nao encontradas: rode a migracao 13');
+    const tenant = scopeOf(req);
+    const settings = await loadSettings(tenant);
     res.json({
       account: pick(settings, ACCOUNT_FIELDS),
       schedule: pick(settings, SCHEDULE_FIELDS),
       admin_name: req.agent.name,
+      tenant: req.tenant ? pick(req.tenant, ['name', 'plan', 'status', 'trial_ends_at', 'limits']) : null,
     });
   } catch (e) {
     fail(res, e);
@@ -261,7 +299,8 @@ router.get('/settings', requireAdmin, async (req, res) => {
 
 router.post('/settings/account', requireAdmin, async (req, res) => {
   try {
-    const saved = await saveSettings(parseAccount(req.body || {}));
+    const tenant = scopeOf(req);
+    const saved = await saveSettings(tenant, parseAccount(req.body || {}));
     res.json({ ok: true, account: pick(saved, ACCOUNT_FIELDS) });
   } catch (e) {
     fail(res, e);
@@ -270,7 +309,8 @@ router.post('/settings/account', requireAdmin, async (req, res) => {
 
 router.post('/settings/schedule', requireAdmin, async (req, res) => {
   try {
-    const saved = await saveSettings(parseSchedule(req.body || {}));
+    const tenant = scopeOf(req);
+    const saved = await saveSettings(tenant, parseSchedule(req.body || {}));
     res.json({ ok: true, schedule: pick(saved, SCHEDULE_FIELDS) });
   } catch (e) {
     fail(res, e);
@@ -279,12 +319,13 @@ router.post('/settings/schedule', requireAdmin, async (req, res) => {
 
 router.get('/reports/consumption', requireAdmin, async (req, res) => {
   try {
+    const tenant = scopeOf(req);
     const group = req.query.group || 'channel';
     if (!Object.hasOwn(GROUPS, group)) throw httpError(400, 'group deve ser channel, team ou author');
-    const settings = await loadSettings();
-    const timeZone = settings?.timezone || 'America/Sao_Paulo';
+    const settings = await readSettings(tenant.id); // leitura pura: relatorio nao cria registro
+    const timeZone = settings?.timezone || DEFAULT_TIMEZONE;
     const { from, to, start, end } = parsePeriod(req.query, timeZone);
-    const { rows, totals } = await buildReport(await fetchOutbound(start, end), group);
+    const { rows, totals } = await buildReport(tenant.id, await fetchOutbound(tenant.id, start, end), group);
     res.json({ period: { from, to, timezone: timeZone }, group, rows, totals });
   } catch (e) {
     fail(res, e);
