@@ -75,7 +75,7 @@ export function renderMessage(template, contact) {
 async function nextRecipient(campaignId) {
   const { data, error } = await supabase
     .from('campaign_recipients')
-    .select('id, contact:contacts(id,name,phone,opt_in,opted_out)')
+    .select('id, contact:contacts(id,name,phone,jid,opt_in,opted_out)')
     .eq('campaign_id', campaignId)
     .eq('status', 'pending')
     .order('seq', { ascending: true })
@@ -115,6 +115,11 @@ async function campaignMedia(c) {
   return entry;
 }
 
+const isTelegramContact = (contact) => /^-?\d+@telegram$/.test(contact?.jid || '');
+
+// Erros do Telegram que sao do destinatario (nao indicam canal com problema)
+const TELEGRAM_UNREACHABLE = /bot was blocked|chat not found|user is deactivated|can't initiate conversation/i;
+
 async function sendOne(c, channel, recipient, contact, media) {
   const text = renderMessage(c.message_body, contact);
   try {
@@ -140,15 +145,17 @@ async function sendOne(c, channel, recipient, contact, media) {
       return;
     }
 
-    // Confirma o endereco real do numero (com ou sem o nono digito). Sem WhatsApp = ignora.
-    const jid = await resolveJid(channel, contact.phone);
+    // Telegram: o chat_id ja e o endereco, sem consulta de numero.
+    // WhatsApp: confirma o endereco real (com ou sem o nono digito). Sem WhatsApp = ignora.
+    const jid = channel.driver === 'telegram' ? contact.jid : await resolveJid(channel, contact.phone);
     if (!jid) {
       await markRecipient(recipient.id, 'skipped', 'sem WhatsApp');
       nextAt.set(c.id, Date.now() + 2000); // so uma consulta a cada 2 s, sem esperar o delay inteiro
       return;
     }
     const conversation = await getOrCreateConversation(channel.id, jid, contact.id);
-    // Com anexo, o texto vira a legenda do arquivo
+    // Com anexo, o texto vira a legenda do arquivo.
+    // sendText/sendMediaMessage entregam pelo driver do canal (telegramDriver no Telegram) e gravam o historico.
     const msg = media
       ? await sendMediaMessage({
           channel,
@@ -172,6 +179,11 @@ async function sendOne(c, channel, recipient, contact, media) {
       .eq('id', recipient.id);
     failStreak.set(c.id, 0);
   } catch (e) {
+    if (channel.driver === 'telegram' && TELEGRAM_UNREACHABLE.test(String(e.message))) {
+      await markRecipient(recipient.id, 'skipped', String(e.message).slice(0, 300));
+      nextAt.set(c.id, Date.now() + 2000);
+      return;
+    }
     await markRecipient(recipient.id, 'failed', String(e.message).slice(0, 300));
     const n = (failStreak.get(c.id) || 0) + 1;
     failStreak.set(c.id, n);
@@ -180,7 +192,7 @@ async function sendOne(c, channel, recipient, contact, media) {
         .from('campaigns')
         .update({
           status: 'paused',
-          note: 'Pausada automaticamente: 3 falhas seguidas. Confira se o WhatsApp esta conectado e inicie de novo.',
+          note: `Pausada automaticamente: 3 falhas seguidas. Confira se o ${channel.driver === 'telegram' ? 'Telegram' : 'WhatsApp'} esta conectado e inicie de novo.`,
         })
         .eq('id', c.id);
       failStreak.set(c.id, 0);
@@ -210,6 +222,11 @@ async function processCampaign(c) {
     return;
   }
 
+  if (channel.driver === 'instagram') {
+    await supabase.from('campaigns').update({ status: 'paused', note: 'O Instagram nao permite disparo em massa.' }).eq('id', c.id);
+    return;
+  }
+
   let media = null;
   if (c.media_path && channel.driver !== 'meta_cloud') {
     try {
@@ -232,8 +249,9 @@ async function processCampaign(c) {
       return;
     }
     const contact = r.contact;
-    if (!contact || !contact.phone) {
-      await markRecipient(r.id, 'failed', 'sem telefone');
+    const telegram = channel.driver === 'telegram';
+    if (!contact || (telegram ? !isTelegramContact(contact) : !contact.phone)) {
+      await markRecipient(r.id, 'failed', telegram ? 'sem chat_id do Telegram' : 'sem telefone');
       continue;
     }
     if (contact.opted_out) {
