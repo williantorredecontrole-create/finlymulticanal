@@ -61,9 +61,10 @@
 .ph-tag{align-self:center;font-size:10.5px;background:rgba(255,255,255,.7);padding:3px 9px;border-radius:8px;color:#54656f}
 /* opcoes do publico */
 .cx-opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:14px 0}
-.cx-opt{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:14px;border-radius:14px;border:1.5px solid var(--cx-line);background:var(--cx-soft);color:inherit;cursor:pointer;font:inherit;height:auto}
+.cx-opts>*{min-width:0}
+.cx-opt{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:14px;border-radius:14px;border:1.5px solid var(--cx-line);background:var(--cx-soft);color:inherit;cursor:pointer;font:inherit;height:auto;min-width:0;overflow:hidden;box-sizing:border-box}
 .cx-opt .ic{width:20px;height:20px;color:var(--cx-brand)}
-.cx-opt b{font-size:14px}.cx-opt small{color:var(--cx-mute);font-weight:400;line-height:1.3}
+.cx-opt b{font-size:14px;max-width:100%;white-space:normal;word-break:break-word}.cx-opt small{display:block;max-width:100%;color:var(--cx-mute);font-weight:400;line-height:1.3;white-space:normal;word-break:break-word;overflow-wrap:anywhere}
 .cx-opt.on{border-color:var(--cx-brand);background:rgba(5,150,105,.1)}
 .cx-pane{margin-top:6px}
 /* relatorio */
@@ -330,12 +331,12 @@
     <button type="button" class="modal-x" data-close aria-label="Fechar" title="Fechar"><span data-ic="x"></span></button>
     <div class="modal-ic"><span data-ic="users"></span></div>
     <h2 id="audTitle">Definir público</h2>
-    <p class="hint">Escolha como montar a lista de destinatários. Só recebe quem autorizou (opt-in).</p>
+    <p class="hint">Escolha como montar a lista de destinatários.</p>
     <div class="cx-opts" id="audOpts" role="radiogroup" aria-label="Tipo de público">
       <button type="button" class="cx-opt" data-m="tag" role="radio"><span data-ic="tag"></span><b>Filtro por contato</b><small>Todos os contatos de uma etiqueta (tag)</small></button>
       <button type="button" class="cx-opt" data-m="list" role="radio"><span data-ic="list"></span><b>Lista de números</b><small>Cole os números e veja os nomes já cadastrados</small></button>
       <button type="button" class="cx-opt" data-m="csv" role="radio"><span data-ic="file-text"></span><b>Importar planilha (CSV)</b><small>Suba um arquivo com nome e telefone</small></button>
-      <button type="button" class="cx-opt" data-m="all" role="radio"><span data-ic="users"></span><b>Todos os contatos</b><small>Toda a base com opt-in</small></button>
+      <button type="button" class="cx-opt" data-m="all" role="radio"><span data-ic="users"></span><b>Todos os contatos</b><small>Toda a base de contatos</small></button>
     </div>
     <div class="cx-pane" data-p="tag" hidden>
       <label class="field">Etiqueta <select id="audTag"></select></label>
@@ -354,8 +355,6 @@
       <p class="hint" id="audCsvOut"></p>
     </div>
     <div class="cx-pane" data-p="all" hidden><p class="hint" id="audAllInfo"></p></div>
-    <label class="check" id="audOptBox" hidden><input id="audOpt" type="checkbox"><span>Confirmo que estes números autorizaram receber mensagens (opt-in)</span></label>
-    <p class="hint" id="audOptHint" hidden>Sem a confirmação, só recebem os números que já têm opt-in na base.</p>
     <div class="err form-err" id="audErr"></div>
     <div class="row end">
       <button type="button" data-close>Cancelar</button>
@@ -739,14 +738,13 @@ function setAudMode(m) {
   S.audMode = m;
   document.querySelectorAll('#audOpts .cx-opt').forEach((b) => { const on = b.dataset.m === m; b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); });
   document.querySelectorAll('#modalAud .cx-pane').forEach((p) => { p.hidden = p.dataset.p !== m; });
-  const ext = m === 'list' || m === 'csv';
-  $('audOptBox').hidden = !ext; $('audOptHint').hidden = !ext; $('audErr').textContent = '';
+  $('audErr').textContent = '';
 }
 $('audOpts').onclick = (e) => { const b = e.target.closest('.cx-opt'); if (b) setAudMode(b.dataset.m); };
 
 async function openAudience() {
   S.audTmp = null;
-  $('audList').value = ''; $('audListOut').textContent = ''; $('audFile').value = ''; $('audCsvOut').textContent = ''; $('audOpt').checked = false;
+  $('audList').value = ''; $('audListOut').textContent = ''; $('audFile').value = ''; $('audCsvOut').textContent = '';
   setAudMode(S.aud ? S.aud.mode : '');
   openModal('modalAud');
   try {
@@ -756,12 +754,12 @@ async function openAudience() {
     if (!tags.length) sel.append(new Option('Nenhuma etiqueta cadastrada', ''));
     sel._tags = tags;
     if (S.aud && S.aud.mode === 'tag') sel.value = S.aud.payload.tag;
-    $('audTagInfo').textContent = tags.length ? 'Só entram contatos com opt-in. Quem se descadastrou fica de fora.' : 'Cadastre etiquetas na tela Contatos.';
+    $('audTagInfo').textContent = tags.length ? 'Quem se descadastrou fica de fora.' : 'Cadastre etiquetas na tela Contatos.';
   } catch (e) { $('audTagInfo').textContent = 'Erro ao carregar etiquetas: ' + e.message; }
   try {
     S.summary = await api('/contacts/summary');
-    $('audAllInfo').textContent = `Toda a base com opt-in: ${fmtN(S.summary.opt_in)} contatos (de ${fmtN(S.summary.total)} cadastrados). Descadastrados ficam de fora.`;
-  } catch (_) { $('audAllInfo').textContent = 'Todos os contatos com opt-in.'; }
+    $('audAllInfo').textContent = `Toda a base de contatos: ${fmtN(S.summary.opt_in)} contatos (de ${fmtN(S.summary.total)} cadastrados). Descadastrados ficam de fora.`;
+  } catch (_) { $('audAllInfo').textContent = 'Toda a base de contatos.'; }
 }
 $('btnAud').onclick = openAudience;
 
@@ -789,10 +787,9 @@ async function resolveList() {
       found: r.found_count || 0,
     };
     const outCount = (r.items || []).filter((i) => i.opted_out).length;
-    const noOpt = items.filter((i) => i.found && !i.opt_in).length;
     out.className = 'ok';
     out.textContent = `${fmtN(r.total)} números válidos | ${fmtN(r.found_count)} nomes encontrados automaticamente na base` +
-      (r.invalid ? ` | ${fmtN(r.invalid)} inválidos` : '') + (outCount ? ` | ${outCount} descadastrados (removidos)` : '') + (noOpt ? ` | ${noOpt} sem opt-in na base` : '');
+      (r.invalid ? ` | ${fmtN(r.invalid)} inválidos` : '') + (outCount ? ` | ${outCount} descadastrados (removidos)` : '');
   } catch (e) { if (seq === listSeq) { out.textContent = 'Erro: ' + e.message; out.className = 'err'; } }
 }
 $('audFile').onchange = async () => {
@@ -813,15 +810,15 @@ $('audOk').onclick = () => {
   if (m === 'tag') {
     const sel = $('audTag'), tag = sel.value, info = (sel._tags || []).find((t) => t.tag === tag);
     if (!tag) { err.textContent = 'Escolha uma etiqueta.'; return; }
-    S.aud = { mode: 'tag', payload: { mode: 'tag', tag, opt_in: true }, title: `Etiqueta "${tag}"`, sub: info ? `${fmtN(info.eligible)} contatos elegíveis (com opt-in) de ${fmtN(info.total)}` : 'Contatos com opt-in' };
+    S.aud = { mode: 'tag', payload: { mode: 'tag', tag, opt_in: true }, title: `Etiqueta "${tag}"`, sub: info ? `${fmtN(info.eligible)} contatos elegíveis de ${fmtN(info.total)}` : 'Contatos da etiqueta' };
   } else if (m === 'all') {
-    S.aud = { mode: 'all', payload: { mode: 'all', opt_in: true }, title: 'Todos os contatos', sub: S.summary ? `${fmtN(S.summary.opt_in)} contatos com opt-in` : 'Toda a base com opt-in' };
+    S.aud = { mode: 'all', payload: { mode: 'all', opt_in: true }, title: 'Todos os contatos', sub: S.summary ? `${fmtN(S.summary.opt_in)} contatos` : 'Toda a base de contatos' };
   } else {
     if (!S.audTmp || !S.audTmp.items.length) { err.textContent = m === 'list' ? 'Cole ao menos um número válido.' : 'Carregue uma planilha com contatos válidos.'; return; }
     const n = S.audTmp.items.length;
-    S.aud = { mode: m, payload: { mode: m, items: S.audTmp.items, opt_in: $('audOpt').checked },
+    S.aud = { mode: m, payload: { mode: m, items: S.audTmp.items, opt_in: true },
       title: m === 'list' ? `Lista de números (${fmtN(n)})` : `Planilha ${S.audTmp.file || 'CSV'} (${fmtN(n)})`,
-      sub: m === 'list' ? `${fmtN(S.audTmp.found)} nomes encontrados na base` + ($('audOpt').checked ? ' | opt-in confirmado' : ' | só recebem os que já têm opt-in') : ($('audOpt').checked ? 'Opt-in confirmado' : 'Só recebem os que já têm opt-in') };
+      sub: m === 'list' ? `${fmtN(S.audTmp.found)} nomes encontrados na base` : 'Contatos importados da planilha' };
   }
   $('modalAud').hidden = true;
   renderAudSum();
