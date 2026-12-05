@@ -52,13 +52,13 @@ router.get('/me', (req, res) => res.json({ agent: req.agent }));
 
 // ---------- conversas ----------
 
-async function contactIdsMatching(q) {
+async function contactIdsMatching(q, tenantId) {
   const digits = q.replace(/\D/g, '');
   const parts = [`name.ilike.%${q}%`];
   if (digits.length >= 3) parts.push(`phone.ilike.%${digits}%`);
   const handle = q.replace(/^@+/, '');
   if (handle) parts.push(`instagram_username.ilike.%${handle}%`);
-  const { data, error } = await supabase.from('contacts').select('id').or(parts.join(',')).limit(200);
+  const { data, error } = await supabase.from('contacts').select('id').eq('tenant_id', tenantId).or(parts.join(',')).limit(200);
   if (error) throw error;
   return data.map((c) => c.id);
 }
@@ -69,10 +69,11 @@ async function myTeamIds(agentId) {
   return (data || []).map((r) => r.team_id);
 }
 
-async function unreadConversations() {
+async function unreadConversations(tenantId) {
   const { count } = await supabase
     .from('conversations')
     .select('id', { count: 'exact', head: true })
+    .eq('tenant_id', tenantId)
     .eq('status', 'open')
     .eq('awaiting_reply', false)
     .gt('unread_count', 0);
@@ -82,13 +83,15 @@ async function unreadConversations() {
 // filter: all (abertas) | mine | unassigned | unread | closed      q: busca por nome/telefone
 router.get('/inbox/conversations', async (req, res) => {
   try {
+    const tenantId = req.agent.tenant_id;
     const filter = String(req.query.filter || 'all');
     const q = String(req.query.q || '').replace(/[%,()*\\:]/g, ' ').trim().slice(0, 40);
-    const unread = await unreadConversations();
+    const unread = await unreadConversations(tenantId);
 
     let query = supabase
       .from('conversations')
       .select(CONV_FIELDS)
+      .eq('tenant_id', tenantId)
       .order('last_message_at', { ascending: false, nullsFirst: false })
       .limit(100);
 
@@ -116,7 +119,7 @@ router.get('/inbox/conversations', async (req, res) => {
     } else if (team !== 'all' && /^[\w-]{1,64}$/.test(team)) query = query.eq('team_id', team);
 
     if (q) {
-      const ids = await contactIdsMatching(q);
+      const ids = await contactIdsMatching(q, tenantId);
       if (!ids.length) return res.json({ items: [], unread_conversations: unread });
       query = query.in('contact_id', ids);
     }
@@ -132,9 +135,10 @@ router.get('/inbox/conversations', async (req, res) => {
 // ---------- iniciar conversa ativa ----------
 
 // Dados do modal "Nova conversa": numeros de WhatsApp conectados e modelos aprovados
-router.get('/inbox/start-options', async (_req, res) => {
+router.get('/inbox/start-options', async (req, res) => {
   try {
-    const { data: channels, error } = await supabase.from('channels').select('*').in('driver', START_DRIVERS).order('created_at');
+    const tenantId = req.agent.tenant_id;
+    const { data: channels, error } = await supabase.from('channels').select('*').eq('tenant_id', tenantId).in('driver', START_DRIVERS).order('created_at');
     if (error) throw error;
     const usable = (channels || []).filter(isConnected);
     const metaIds = usable.filter((c) => c.driver === 'meta_cloud').map((c) => c.id);
@@ -144,6 +148,7 @@ router.get('/inbox/start-options', async (_req, res) => {
         .from('message_templates')
         .select('id,channel_id,name,language,body_text,params_count,status,supported')
         .in('channel_id', metaIds)
+        .eq('tenant_id', tenantId)
         .eq('status', 'APPROVED')
         .order('name');
       if (e2) throw e2;
@@ -159,6 +164,7 @@ router.get('/inbox/start-options', async (_req, res) => {
 // { channel_id, phone, name?, text?, template_id?, template_params? }
 router.post('/inbox/conversations/start', async (req, res) => {
   try {
+    const tenantId = req.agent.tenant_id;
     const b = req.body || {};
     const text = String(b.text || '').trim();
     const name = String(b.name || '').trim().slice(0, 100);
@@ -166,7 +172,7 @@ router.post('/inbox/conversations/start', async (req, res) => {
     if (!b.channel_id) return bad(res, 'escolha o numero de WhatsApp');
     if (text.length > 4000) return bad(res, 'mensagem muito longa (maximo 4000 caracteres)');
 
-    const { data: channel, error: eCh } = await supabase.from('channels').select('*').eq('id', b.channel_id).maybeSingle();
+    const { data: channel, error: eCh } = await supabase.from('channels').select('*').eq('id', b.channel_id).eq('tenant_id', tenantId).maybeSingle();
     if (eCh) throw eCh;
     if (!channel) return res.status(404).json({ error: 'canal nao encontrado' });
     if (!START_DRIVERS.includes(channel.driver)) return bad(res, 'este canal nao permite iniciar conversa (use um numero de WhatsApp)');
@@ -179,6 +185,7 @@ router.post('/inbox/conversations/start', async (req, res) => {
     const { data: matches, error: eFind } = await supabase
       .from('contacts')
       .select('*')
+      .eq('tenant_id', tenantId)
       .in('phone', phoneVariants(phone));
     if (eFind) throw eFind;
     let contact = (matches || []).find((c) => c.phone === phone) || matches?.[0] || null;
@@ -188,6 +195,7 @@ router.post('/inbox/conversations/start', async (req, res) => {
       const { data, error } = await supabase
         .from('conversations')
         .select('*')
+        .eq('tenant_id', tenantId)
         .eq('channel_id', channel.id)
         .eq('contact_id', contact.id)
         .order('last_message_at', { ascending: false, nullsFirst: false })
@@ -210,6 +218,7 @@ router.post('/inbox/conversations/start', async (req, res) => {
           .from('message_templates')
           .select('*')
           .eq('id', templateId)
+          .eq('tenant_id', tenantId)
           .eq('channel_id', channel.id)
           .maybeSingle();
         if (error) throw error;
@@ -236,17 +245,17 @@ router.post('/inbox/conversations/start', async (req, res) => {
     if (!contact) {
       const { data, error } = await supabase
         .from('contacts')
-        .insert({ jid: `${phone}@s.whatsapp.net`, phone, name: name || null })
+        .insert({ tenant_id: tenantId, jid: `${phone}@s.whatsapp.net`, phone, name: name || null })
         .select('*')
         .single();
       if (error) throw error;
       contact = data;
     } else if (name && !contact.name) {
-      const { error } = await supabase.from('contacts').update({ name }).eq('id', contact.id);
+      const { error } = await supabase.from('contacts').update({ name }).eq('id', contact.id).eq('tenant_id', tenantId);
       if (error) throw error;
     }
 
-    const conversation = existing || (await getOrCreateConversation(channel.id, jid, contact.id));
+    const conversation = existing || (await getOrCreateConversation(channel.id, jid, contact.id, tenantId));
 
     if (template) {
       await sendTemplateMessage({ channel, conversation, template, params: values, sentBy: req.agent.id });
@@ -258,7 +267,7 @@ router.post('/inbox/conversations/start', async (req, res) => {
     const patch = { status: 'open', closed_at: null, awaiting_reply: false };
     if (!conversation.assigned_to && req.agent.id) patch.assigned_to = req.agent.id;
     if (!conversation.team_id) patch.team_id = req.agent.team_id || null;
-    const { error: eUp } = await supabase.from('conversations').update(patch).eq('id', conversation.id);
+    const { error: eUp } = await supabase.from('conversations').update(patch).eq('id', conversation.id).eq('tenant_id', tenantId);
     if (eUp) throw eUp;
 
     res.json({ ok: true, conversation_id: conversation.id });
@@ -267,15 +276,16 @@ router.post('/inbox/conversations/start', async (req, res) => {
   }
 });
 
-async function getConversation(id) {
-  const { data, error } = await supabase.from('conversations').select(CONV_FIELDS).eq('id', id).maybeSingle();
+async function getConversation(id, tenantId) {
+  const { data, error } = await supabase.from('conversations').select(CONV_FIELDS).eq('id', id).eq('tenant_id', tenantId).maybeSingle();
   if (error) throw error;
   return data;
 }
 
 router.get('/inbox/conversations/:id', async (req, res) => {
   try {
-    const conversation = await getConversation(req.params.id);
+    const tenantId = req.agent.tenant_id;
+    const conversation = await getConversation(req.params.id, tenantId);
     if (!conversation) return res.status(404).json({ error: 'conversa nao encontrada' });
 
     const { data, error } = await supabase
@@ -284,6 +294,7 @@ router.get('/inbox/conversations/:id', async (req, res) => {
         'id,direction,type,body,status,error,created_at,campaign_id,media_path,media_mime,media_name,media_size,sender:agents(name)'
       )
       .eq('conversation_id', conversation.id)
+      .eq('tenant_id', tenantId)
       .order('created_at', { ascending: false })
       .limit(200);
     if (error) throw error;
@@ -310,7 +321,8 @@ router.get('/inbox/conversations/:id', async (req, res) => {
 
 router.post('/inbox/conversations/:id/read', async (req, res) => {
   try {
-    const { error } = await supabase.from('conversations').update({ unread_count: 0 }).eq('id', req.params.id);
+    const tenantId = req.agent.tenant_id;
+    const { error } = await supabase.from('conversations').update({ unread_count: 0 }).eq('id', req.params.id).eq('tenant_id', tenantId);
     if (error) throw error;
     res.json({ ok: true });
   } catch (e) {
@@ -320,6 +332,7 @@ router.post('/inbox/conversations/:id/read', async (req, res) => {
 
 router.post('/inbox/conversations/:id/reply', async (req, res) => {
   try {
+    const tenantId = req.agent.tenant_id;
     const t0 = Date.now();
     const text = String(req.body?.text || '').trim();
     if (!text) return bad(res, 'escreva a mensagem');
@@ -330,6 +343,7 @@ router.post('/inbox/conversations/:id/reply', async (req, res) => {
       .from('conversations')
       .select('*, channel:channels(*)')
       .eq('id', req.params.id)
+      .eq('tenant_id', tenantId)
       .maybeSingle();
     if (error) throw error;
     if (!found) return res.status(404).json({ error: 'conversa nao encontrada' });
@@ -345,7 +359,7 @@ router.post('/inbox/conversations/:id/reply', async (req, res) => {
       sentBy: req.agent.id,
       delay: 0, // atendente ja digitou: sem "digitando..." artificial
       deferBookkeeping: true,
-      afterSend: claim ? () => supabase.from('conversations').update({ assigned_to: req.agent.id }).eq('id', conversation.id) : null,
+      afterSend: claim ? () => supabase.from('conversations').update({ assigned_to: req.agent.id }).eq('id', conversation.id).eq('tenant_id', tenantId) : null,
     });
     res.set('Server-Timing', `total;dur=${Date.now() - t0}`);
     res.json({ ok: true, message });
@@ -370,6 +384,7 @@ const rawBody = express.raw({ type: () => true, limit: MAX_BYTES + 1024 });
 
 router.post('/inbox/conversations/:id/media', rawBody, async (req, res) => {
   try {
+    const tenantId = req.agent.tenant_id;
     const buffer = req.body;
     if (!Buffer.isBuffer(buffer) || !buffer.length) return bad(res, 'arquivo vazio');
     if (buffer.length > MAX_BYTES) return res.status(413).json({ error: 'arquivo muito grande (maximo 20 MB)' });
@@ -383,6 +398,7 @@ router.post('/inbox/conversations/:id/media', rawBody, async (req, res) => {
       .from('conversations')
       .select('*, channel:channels(*)')
       .eq('id', req.params.id)
+      .eq('tenant_id', tenantId)
       .maybeSingle();
     if (error) throw error;
     if (!found) return res.status(404).json({ error: 'conversa nao encontrada' });
@@ -398,7 +414,7 @@ router.post('/inbox/conversations/:id/media', rawBody, async (req, res) => {
       fileName,
       caption,
       sentBy: req.agent.id,
-      afterSend: claim ? () => supabase.from('conversations').update({ assigned_to: req.agent.id }).eq('id', conversation.id) : null,
+      afterSend: claim ? () => supabase.from('conversations').update({ assigned_to: req.agent.id }).eq('id', conversation.id).eq('tenant_id', tenantId) : null,
     });
     res.json({ ok: true, message });
   } catch (e) {
@@ -411,10 +427,12 @@ const INLINE_OK = /^(image\/(jpeg|png|gif|webp)|audio\/[\w.+-]+|video\/[\w.+-]+|
 
 router.get('/media/:id', async (req, res) => {
   try {
+    const tenantId = req.agent.tenant_id;
     const { data: m, error } = await supabase
       .from('messages')
       .select('media_path,media_mime,media_name')
       .eq('id', req.params.id)
+      .eq('tenant_id', tenantId)
       .maybeSingle();
     if (error) throw error;
     if (!m?.media_path) return res.status(404).json({ error: 'midia nao encontrada' });
@@ -438,6 +456,7 @@ router.get('/media/:id', async (req, res) => {
 // { name, language, params: ["valor da variavel 1", ...] }
 router.post('/inbox/conversations/:id/template', async (req, res) => {
   try {
+    const tenantId = req.agent.tenant_id;
     const { name, language, params } = req.body || {};
     if (!name || !language) return bad(res, 'escolha o modelo');
 
@@ -445,6 +464,7 @@ router.post('/inbox/conversations/:id/template', async (req, res) => {
       .from('conversations')
       .select('*, channel:channels(*)')
       .eq('id', req.params.id)
+      .eq('tenant_id', tenantId)
       .maybeSingle();
     if (error) throw error;
     if (!found) return res.status(404).json({ error: 'conversa nao encontrada' });
@@ -455,6 +475,7 @@ router.post('/inbox/conversations/:id/template', async (req, res) => {
       .from('message_templates')
       .select('*')
       .eq('channel_id', channel.id)
+      .eq('tenant_id', tenantId)
       .eq('name', name)
       .eq('language', language)
       .maybeSingle();
@@ -472,7 +493,7 @@ router.post('/inbox/conversations/:id/template', async (req, res) => {
       template: tpl,
       params: values,
       sentBy: req.agent.id,
-      afterSend: claim ? () => supabase.from('conversations').update({ assigned_to: req.agent.id }).eq('id', conversation.id) : null,
+      afterSend: claim ? () => supabase.from('conversations').update({ assigned_to: req.agent.id }).eq('id', conversation.id).eq('tenant_id', tenantId) : null,
     });
     res.json({ ok: true, message });
   } catch (e) {
@@ -483,12 +504,13 @@ router.post('/inbox/conversations/:id/template', async (req, res) => {
 // { agent_id: "uuid" } atribui; { agent_id: null } deixa sem atendente
 router.post('/inbox/conversations/:id/assign', async (req, res) => {
   try {
+    const tenantId = req.agent.tenant_id;
     const agentId = req.body?.agent_id || null;
     if (agentId) {
-      const { data: target } = await supabase.from('agents').select('id,active').eq('id', agentId).maybeSingle();
+      const { data: target } = await supabase.from('agents').select('id,active').eq('id', agentId).eq('tenant_id', tenantId).maybeSingle();
       if (!target || !target.active) return bad(res, 'atendente invalido ou inativo');
     }
-    const { error } = await supabase.from('conversations').update({ assigned_to: agentId }).eq('id', req.params.id);
+    const { error } = await supabase.from('conversations').update({ assigned_to: agentId }).eq('id', req.params.id).eq('tenant_id', tenantId);
     if (error) throw error;
     res.json({ ok: true });
   } catch (e) {
@@ -499,20 +521,26 @@ router.post('/inbox/conversations/:id/assign', async (req, res) => {
 // { team_id: "uuid" } envia para a equipe; { team_id: null } tira da equipe
 router.post('/inbox/conversations/:id/team', async (req, res) => {
   try {
+    const tenantId = req.agent.tenant_id;
     const teamId = req.body?.team_id || null;
     const { data: conv, error } = await supabase
       .from('conversations')
       .select('id,assigned_to,team_id')
       .eq('id', req.params.id)
+      .eq('tenant_id', tenantId)
       .maybeSingle();
     if (error) throw error;
     if (!conv) return res.status(404).json({ error: 'conversa nao encontrada' });
 
     if (!teamId) {
-      const { error: e2 } = await supabase.from('conversations').update({ team_id: null }).eq('id', conv.id);
+      const { error: e2 } = await supabase.from('conversations').update({ team_id: null }).eq('id', conv.id).eq('tenant_id', tenantId);
       if (e2) throw e2;
       return res.json({ ok: true, assigned_to: conv.assigned_to });
     }
+    // A equipe de destino precisa ser do mesmo tenant
+    const { data: team, error: eTeam } = await supabase.from('teams').select('id').eq('id', teamId).eq('tenant_id', tenantId).maybeSingle();
+    if (eTeam) throw eTeam;
+    if (!team) return bad(res, 'equipe nao encontrada');
     const r = await routeToTeam(conv, teamId);
     if (!r) return bad(res, 'equipe nao encontrada');
     res.json({ ok: true, assigned_to: r.assignedTo });
@@ -524,13 +552,14 @@ router.post('/inbox/conversations/:id/team', async (req, res) => {
 // { status: "open" | "closed" }
 router.post('/inbox/conversations/:id/status', async (req, res) => {
   try {
+    const tenantId = req.agent.tenant_id;
     const status = req.body?.status;
     if (!['open', 'closed'].includes(status)) return bad(res, 'status invalido');
     const patch =
       status === 'closed'
         ? { status, closed_at: new Date().toISOString(), unread_count: 0 }
         : { status, closed_at: null };
-    const { data, error } = await supabase.from('conversations').update(patch).eq('id', req.params.id).select('id').maybeSingle();
+    const { data, error } = await supabase.from('conversations').update(patch).eq('id', req.params.id).eq('tenant_id', tenantId).select('id').maybeSingle();
     if (error) throw error;
     if (!data) return res.status(404).json({ error: 'conversa nao encontrada' });
     res.json({ ok: true });
@@ -543,10 +572,12 @@ router.post('/inbox/conversations/:id/status', async (req, res) => {
 
 router.get('/agents', async (req, res) => {
   try {
+    const tenantId = req.agent.tenant_id;
     const admin = req.agent.role === 'admin';
     let q = supabase
       .from('agents')
       .select(admin ? 'id,name,email,role,active,created_at' : 'id,name,role,active')
+      .eq('tenant_id', tenantId)
       .order('name');
     if (!admin) q = q.eq('active', true);
     const { data, error } = await q;
@@ -559,7 +590,7 @@ router.get('/agents', async (req, res) => {
 
 router.post('/agents', requireAdmin, async (req, res) => {
   try {
-    const agent = await createAgent(req.body || {});
+    const agent = await createAgent({ ...(req.body || {}), tenant_id: req.agent.tenant_id });
     res.json({ ok: true, agent });
   } catch (e) {
     fail(res, e);
@@ -569,11 +600,13 @@ router.post('/agents', requireAdmin, async (req, res) => {
 // { name?, role?, active?, password? }
 router.post('/agents/:id/update', requireAdmin, async (req, res) => {
   try {
+    const tenantId = req.agent.tenant_id;
     const { name, role, active, password } = req.body || {};
     const { data: target, error } = await supabase
       .from('agents')
       .select('id,role,active')
       .eq('id', req.params.id)
+      .eq('tenant_id', tenantId)
       .maybeSingle();
     if (error) throw error;
     if (!target) return res.status(404).json({ error: 'atendente nao encontrado' });
@@ -597,6 +630,7 @@ router.post('/agents/:id/update', requireAdmin, async (req, res) => {
       const { count } = await supabase
         .from('agents')
         .select('id', { count: 'exact', head: true })
+        .eq('tenant_id', tenantId)
         .eq('role', 'admin')
         .eq('active', true)
         .neq('id', target.id);
@@ -609,7 +643,7 @@ router.post('/agents/:id/update', requireAdmin, async (req, res) => {
       if (e2) throw e2;
     }
     if (Object.keys(patch).length) {
-      const { error: e3 } = await supabase.from('agents').update(patch).eq('id', target.id);
+      const { error: e3 } = await supabase.from('agents').update(patch).eq('id', target.id).eq('tenant_id', tenantId);
       if (e3) throw e3;
     }
     invalidateAgent(target.id);
