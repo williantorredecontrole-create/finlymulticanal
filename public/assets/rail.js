@@ -36,6 +36,7 @@
   // ---------- icones (traco fino, estilo Lucide) ----------
   var ICONS = {
     message: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+    contact: '<path d="M16 2v2"/><path d="M8 2v2"/><rect width="18" height="18" x="3" y="4" rx="2"/><circle cx="12" cy="11" r="3"/><path d="M7 19a5 5 0 0 1 10 0"/>',
     instagram: '<rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/>',
     megaphone: '<path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>',
     users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
@@ -156,13 +157,14 @@
   }
 
   // ---------- itens do menu ----------
+  // main: aparece na barra inferior do celular. Os demais vao para a gaveta "Mais".
   var NAV = [
-    { section: 'Atendimento' },
-    { id: 'inbox', href: '/inbox', label: 'Conversas', icon: 'message', badge: true },
-    { id: 'campanhas', href: '/campanhas', label: 'Campanhas', icon: 'megaphone', admin: true },
+    { id: 'inbox', href: '/inbox', label: 'Conversas', icon: 'message', badge: true, main: true },
+    { id: 'contatos', href: '/contatos', label: 'Contatos', icon: 'contact', admin: true, main: true },
+    { id: 'campanhas', href: '/campanhas', label: 'Campanhas', icon: 'megaphone', admin: true, main: true },
+    { id: 'automacao', href: '/automacao', label: 'Automação &amp; IA', short: 'Automação', icon: 'sparkles', admin: true, main: true },
+    { section: 'Configuração', admin: true },
     { id: 'modelos', href: '/modelos', label: 'Modelos', icon: 'file-text', admin: true },
-    { section: 'Administração', admin: true },
-    { id: 'automacao', href: '/automacao', label: 'Automação & IA', icon: 'sparkles', admin: true },
     { id: 'equipes', href: '/equipes', label: 'Equipes', icon: 'users', admin: true },
     { id: 'conexoes', href: '/conexoes', label: 'Conexões', icon: 'plug', admin: true }
   ];
@@ -175,23 +177,135 @@
     return '';
   }
 
+  function labelHtml(it) {
+    return it.short ? '<span class="lf">' + it.label + '</span><span class="ls">' + it.short + '</span>' : it.label;
+  }
+
   function build(rail) {
     var cur = activeId();
+    var extraOn = false;
     var html = '<div class="brand">' + logo(30) + '<span>WConecta</span></div><nav aria-label="Menu principal">';
     NAV.forEach(function (it) {
-      if (it.section) { html += '<div class="rail-label"' + (it.admin ? ' data-admin hidden' : '') + '>' + it.section + '</div>'; return; }
-      html += '<a class="nav' + (it.id === cur ? ' on' : '') + '" href="' + it.href + '" data-nav="' + it.id + '"' +
-        (it.id === cur ? ' aria-current="page"' : '') + (it.admin ? ' data-admin hidden' : '') + ' title="' + it.label + '">' +
-        svgMarkup(it.icon) + '<span>' + it.label + '</span>' +
+      if (it.section) { html += '<div class="rail-label nav-extra"' + (it.admin ? ' data-admin hidden' : '') + '>' + it.section + '</div>'; return; }
+      if (it.id === cur && !it.main) extraOn = true;
+      html += '<a class="nav' + (it.main ? '' : ' nav-extra') + (it.id === cur ? ' on' : '') + '" href="' + it.href + '" data-nav="' + it.id + '"' +
+        (it.id === cur ? ' aria-current="page"' : '') + (it.admin ? ' data-admin hidden' : '') + ' title="' + it.label.replace('&amp;', '&') + '">' +
+        svgMarkup(it.icon) + '<span>' + labelHtml(it) + '</span>' +
         (it.badge ? '<i class="badge" id="navBadge" hidden></i>' : '') + '</a>';
     });
-    html += '</nav><div class="rail-foot"><div class="me">' +
+    html += '<button type="button" class="nav more-btn' + (extraOn ? ' on' : '') + '" id="moreBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="railSheet">' +
+      svgMarkup('more') + '<span>Mais</span></button></nav>' +
+      '<div class="rail-foot"><div class="me">' +
       '<span class="avatar" id="meAvatar" aria-hidden="true">?</span>' +
       '<div class="me-info"><span id="who"></span><span class="me-role" id="meRole"></span></div>' +
       '<button type="button" id="themeBtn" class="icon-btn theme-btn" title="Alternar tema" aria-label="Alternar tema claro/escuro"></button>' +
       '<button type="button" id="logout" class="icon-btn danger" title="Sair" aria-label="Sair">' + svgMarkup('log-out') + '</button>' +
       '</div></div>';
     rail.innerHTML = html;
+  }
+
+  // ---------- CSS do menu responsivo ----------
+  var LINE = 'color-mix(in srgb,currentColor 14%,transparent)';
+  var SOFT = 'color-mix(in srgb,currentColor 6%,transparent)';
+  var CSS = [
+    '#rail .more-btn,#rail .ls{display:none}',
+    '#railSheet{position:fixed;inset:0;z-index:1000}',
+    '#railSheet[hidden]{display:none}',
+    '#railSheet .rs-bd{position:absolute;inset:0;background:rgba(0,0,0,.45);opacity:0;transition:opacity .2s}',
+    '#railSheet .rs-panel{position:absolute;left:0;right:0;bottom:0;max-height:86vh;overflow:auto;border-radius:20px 20px 0 0;padding:10px 16px calc(16px + env(safe-area-inset-bottom,0px));transform:translateY(100%);transition:transform .24s cubic-bezier(.2,.8,.2,1);box-shadow:0 -14px 44px rgba(0,0,0,.28);border:1px solid ' + LINE + ';border-bottom:0}',
+    '#railSheet.open .rs-bd{opacity:1}',
+    '#railSheet.open .rs-panel{transform:none}',
+    '#railSheet .rs-grip{width:40px;height:4px;border-radius:4px;background:color-mix(in srgb,currentColor 26%,transparent);margin:0 auto 12px}',
+    '#railSheet .rs-user{display:flex;align-items:center;gap:12px;padding:2px 2px 14px}',
+    '#railSheet .rs-user b{display:block;font-size:15px;font-weight:600}',
+    '#railSheet .rs-user small{opacity:.62;font-size:12.5px}',
+    '#railSheet .rs-title{font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;opacity:.55;margin:2px 2px 8px}',
+    '#railSheet .rs-title[hidden],#railSheet .rs-grid[hidden]{display:none}',
+    '#railSheet .rs-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}',
+    '#railSheet .rs-grid a{display:flex;flex-direction:column;align-items:center;gap:7px;padding:14px 6px;border-radius:14px;text-decoration:none;color:inherit;font-size:12.5px;font-weight:600;border:1px solid ' + LINE + ';background:' + SOFT + '}',
+    '#railSheet .rs-grid a[hidden]{display:none}',
+    '#railSheet .rs-grid a.on{border-color:#059669;color:#059669;background:rgba(5,150,105,.1)}',
+    '#railSheet .rs-act{display:flex;flex-direction:column;gap:8px}',
+    '#railSheet .rs-act button{display:flex;align-items:center;gap:10px;width:100%;padding:13px 14px;border-radius:12px;font:inherit;font-weight:600;cursor:pointer;color:inherit;border:1px solid ' + LINE + ';background:' + SOFT + '}',
+    '#railSheet .rs-act button.out{color:#e11d48}',
+    '#railSheet .ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}',
+    '@media (min-width:821px){#railSheet{display:none!important}}',
+    '@media (max-width:820px){',
+    ' #app #rail{position:fixed!important;left:0;right:0;bottom:0;top:auto!important;width:auto!important;height:auto!important;min-height:0!important;flex-direction:row!important;align-items:stretch!important;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px))!important;z-index:60;border-radius:0!important;border-right:0!important;border-top:1px solid ' + LINE + '}',
+    ' #app #views{padding-bottom:calc(66px + env(safe-area-inset-bottom,0px))}',
+    ' #rail .brand,#rail .rail-label,#rail .rail-foot,#rail .rail-toggle{display:none!important}',
+    ' #rail nav{display:flex!important;flex-direction:row!important;flex:1 1 auto;gap:2px;width:100%;margin:0!important;padding:0!important;overflow:visible}',
+    ' #rail .nav,#rail .more-btn{flex:1 1 0;min-width:0;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:6px 2px!important;font:inherit;font-size:10.5px!important;font-weight:600;line-height:1.15;position:relative;background:none;border:0;border-radius:10px;color:inherit;cursor:pointer;text-decoration:none;text-align:center}',
+    ' #rail .nav .ic,#rail .more-btn .ic{width:22px;height:22px}',
+    ' #rail .nav span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}',
+    ' #rail .nav .badge{position:absolute;top:2px;left:calc(50% + 6px)}',
+    ' #rail .nav.on,#rail .more-btn.on,#rail .more-btn[aria-expanded="true"]{color:#059669}',
+    ' #rail .lf{display:none}',
+    ' #rail .ls{display:inline}',
+    ' #rail .nav-extra,#rail .nav[hidden]{display:none!important}',
+    '}'
+  ].join('\n');
+  function injectCss() {
+    if (document.getElementById('wc-rail-css')) return;
+    var st = document.createElement('style');
+    st.id = 'wc-rail-css';
+    st.textContent = CSS;
+    document.head.appendChild(st);
+  }
+
+  // ---------- gaveta "Mais" (celular) ----------
+  function buildSheet(cur) {
+    if (document.getElementById('railSheet')) return;
+    var links = '';
+    NAV.forEach(function (it) {
+      if (it.section || it.main) return;
+      links += '<a href="' + it.href + '" data-admin hidden' + (it.id === cur ? ' class="on" aria-current="page"' : '') + '>' + svgMarkup(it.icon) + '<span>' + it.label + '</span></a>';
+    });
+    var d = document.createElement('div');
+    d.id = 'railSheet';
+    d.className = 'rs';
+    d.hidden = true;
+    d.innerHTML = '<div class="rs-bd" data-rs-close></div>' +
+      '<div class="rs-panel" role="dialog" aria-modal="true" aria-label="Mais opções">' +
+      '<div class="rs-grip"></div>' +
+      '<div class="rs-user"><span class="avatar" id="rsAvatar" aria-hidden="true">?</span><div><b id="rsWho"></b><small id="rsRole"></small></div></div>' +
+      '<div class="rs-title" data-admin hidden>Configuração</div>' +
+      '<div class="rs-grid" data-admin hidden>' + links + '</div>' +
+      '<div class="rs-act"><button type="button" id="rsTheme"></button>' +
+      '<button type="button" id="rsLogout" class="out">' + svgMarkup('log-out') + '<span>Sair</span></button></div></div>';
+    document.body.appendChild(d);
+  }
+  function sheetOpen() {
+    var s = document.getElementById('railSheet'), rail = document.getElementById('rail');
+    if (!s) return;
+    var cs = getComputedStyle(rail), bg = cs.backgroundColor;
+    if (!bg || bg === 'transparent' || /rgba\(.*,\s*0\)$/.test(bg)) bg = getComputedStyle(document.body).backgroundColor;
+    var panel = s.querySelector('.rs-panel');
+    panel.style.background = bg; panel.style.color = cs.color;
+    s.hidden = false;
+    requestAnimationFrame(function () { s.classList.add('open'); });
+    var mb = document.getElementById('moreBtn'); if (mb) mb.setAttribute('aria-expanded', 'true');
+  }
+  function sheetClose() {
+    var s = document.getElementById('railSheet');
+    if (!s || s.hidden) return;
+    s.classList.remove('open');
+    var mb = document.getElementById('moreBtn'); if (mb) mb.setAttribute('aria-expanded', 'false');
+    setTimeout(function () { if (!s.classList.contains('open')) s.hidden = true; }, 230);
+  }
+  function setupSheet(rail) {
+    var mb = rail.querySelector('#moreBtn'), s = document.getElementById('railSheet');
+    if (!mb || !s) return;
+    mb.addEventListener('click', function () { s.hidden || s.classList.contains('open') ? sheetClose() : sheetOpen(); });
+    s.addEventListener('click', function (e) {
+      if (e.target.closest('[data-rs-close]') || e.target.closest('a')) sheetClose();
+    });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') sheetClose(); });
+    window.addEventListener('resize', function () { if (window.innerWidth > 820) { s.classList.remove('open'); s.hidden = true; } });
+    document.getElementById('rsLogout').addEventListener('click', function () {
+      sheetClose();
+      var lo = document.getElementById('logout'); if (lo) lo.click();
+    });
   }
 
   // ---------- botao de ocultar menu ----------
@@ -213,20 +327,24 @@
     render();
   }
 
-  // ---------- botao de tema ----------
+  // ---------- botao de tema (menu lateral e gaveta) ----------
+  function renderThemeBtns() {
+    var dark = effectiveTheme() === 'dark';
+    var b = document.getElementById('themeBtn');
+    if (b) { b.innerHTML = svgMarkup(dark ? 'sun' : 'moon'); b.title = dark ? 'Usar tema claro' : 'Usar tema escuro'; }
+    var s = document.getElementById('rsTheme');
+    if (s) s.innerHTML = svgMarkup(dark ? 'sun' : 'moon') + '<span>' + (dark ? 'Usar tema claro' : 'Usar tema escuro') + '</span>';
+  }
+  function toggleTheme() {
+    var next = effectiveTheme() === 'dark' ? 'light' : 'dark';
+    store(THEME_KEY, next); applyTheme(next); renderThemeBtns();
+  }
   function setupTheme(rail) {
     var b = rail.querySelector('#themeBtn');
-    if (!b) return;
-    function render() {
-      var dark = effectiveTheme() === 'dark';
-      b.innerHTML = svgMarkup(dark ? 'sun' : 'moon');
-      b.title = dark ? 'Usar tema claro' : 'Usar tema escuro';
-    }
-    b.addEventListener('click', function () {
-      var next = effectiveTheme() === 'dark' ? 'light' : 'dark';
-      store(THEME_KEY, next); applyTheme(next); render();
-    });
-    render();
+    if (b) b.addEventListener('click', toggleTheme);
+    var s = document.getElementById('rsTheme');
+    if (s) s.addEventListener('click', toggleTheme);
+    renderThemeBtns();
   }
 
   // ---------- API publica ----------
@@ -247,7 +365,10 @@
       if (role) role.textContent = admin ? 'Administrador' : 'Atendente';
       var av = document.getElementById('meAvatar');
       if (av) paintAvatar(av, agent.name);
-      var items = document.querySelectorAll('#rail [data-admin]');
+      var rsw = document.getElementById('rsWho'); if (rsw) rsw.textContent = agent.name || '';
+      var rsr = document.getElementById('rsRole'); if (rsr) rsr.textContent = admin ? 'Administrador' : 'Atendente';
+      var rsa = document.getElementById('rsAvatar'); if (rsa) paintAvatar(rsa, agent.name);
+      var items = document.querySelectorAll('#rail [data-admin], #railSheet [data-admin]');
       for (var i = 0; i < items.length; i++) items[i].hidden = !admin;
     }
   };
@@ -260,9 +381,11 @@
     var app = document.getElementById('app');
     var rail = document.getElementById('rail');
     if (!app || !rail) return;
-    if (!rail.children.length) build(rail);   // vazio: monta o menu novo
+    var fresh = !rail.children.length;
+    if (fresh) { injectCss(); build(rail); buildSheet(activeId()); }   // vazio: monta o menu novo (+ gaveta "Mais" do celular)
     setupToggle(app, rail);
     setupTheme(rail);
+    if (fresh) setupSheet(rail);
   }
   if (document.body) mount();
   else document.addEventListener('DOMContentLoaded', mount);
