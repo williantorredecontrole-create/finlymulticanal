@@ -132,13 +132,14 @@ export async function generateReply(bot, turns, extra = {}) {
 
 // ---------- apoio ----------
 
-async function findBot(channelId) {
-  const { data, error } = await supabase
+async function findBot(channelId, tenantId) {
+  let query = supabase
     .from('ai_bots')
     .select('*')
     .eq('active', true)
-    .or(`channel_id.eq.${channelId},channel_id.is.null`)
-    .order('created_at', { ascending: true });
+    .or(`channel_id.eq.${channelId},channel_id.is.null`);
+  if (tenantId) query = query.eq('tenant_id', tenantId);
+  const { data, error } = await query.order('created_at', { ascending: true });
   if (error) throw error;
   const list = data || [];
   return list.find((b) => b.channel_id === channelId) || list.find((b) => !b.channel_id) || null;
@@ -186,7 +187,7 @@ async function runNow({ channel, conversation: incoming, contact, text }) {
   if (error) throw error;
   if (!conversation || conversation.bot_paused || conversation.assigned_to) return;
 
-  const bot = await findBot(channel.id);
+  const bot = await findBot(channel.id, channel.tenant_id);
   if (!bot) return;
 
   let state = conversation.bot_state || {};
